@@ -29,6 +29,22 @@ caíram de 73 para 28 por frame. Os padrões que os causavam (Clear do XDK em 4x
 de profundidade e de cor, resolves sem leitor) vêm da biblioteca D3D do XDK e devem repetir-se em
 outros jogos — é isso que a ferramenta procura.
 
+## Uso rápido: uma rodada de testes num comando
+
+Depois de jogar e tocar em **Exportar logs** em cada aparelho (com os aparelhos ligados por USB):
+
+```
+cd ~/Optxbox && python3 -m optxbox report --adb
+```
+
+O comando puxa o zip mais recente de cada aparelho para `optxbox-logs/<serial>/`, resume tudo em
+algumas dezenas de linhas por aparelho e compara com a rodada anterior guardada na mesma pasta.
+É esse texto que se cola na conversa com o Claude; os zips completos só são precisos quando o
+resumo não chega para explicar um problema (aí anexa-se o zip daquele aparelho).
+
+Com zips já no PC: `python3 -m optxbox report zip1.zip zip2.zip` (e `--previous antigo.zip` para
+comparar com uma rodada escolhida).
+
 ## Instalação
 
 ```fish

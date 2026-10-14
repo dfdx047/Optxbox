@@ -98,6 +98,38 @@ def cmd_shaders(args):
                                   ' (sem xdisasm: so .bin)'))
 
 
+def cmd_report(args):
+    from . import bundle
+    prof = profile.load(args.profile)
+    zips = list(args.zips)
+    if args.adb:
+        pulled = bundle.adb_pull_latest(args.adb_pattern, args.adb_dir, args.adb_dest, args.serial or None)
+        for serial, path in pulled:
+            print('adb %s -> %s' % (serial, path), file=sys.stderr)
+        zips += [p for _, p in pulled]
+    if not zips:
+        sys.exit('nenhum zip (indicar zips ou --adb com aparelhos ligados)')
+    results = [bundle.summarize_bundle(z, args.prefix, args.fight_draws, prof, not args.no_capture)
+               for z in zips]
+    # Com --adb: compara cada aparelho com o zip anterior guardado na mesma pasta (rodada anterior).
+    if args.adb and not args.no_compare:
+        for r in results:
+            folder = os.path.dirname(os.path.abspath(r['source']))
+            older = sorted(f for f in os.listdir(folder) if f.endswith('.zip') and f < os.path.basename(r['source']))
+            if older and r.get('fight'):
+                before = bundle.summarize_bundle(os.path.join(folder, older[-1]), args.prefix, args.fight_draws,
+                                                 prof, False)
+                if before.get('fight') and before['fight']['windows']:
+                    r['comparison'] = perflog.compare(before['fight'], r['fight'])
+                    r['comparison_with'] = older[-1]
+    comparison = None
+    if args.previous:
+        before = bundle.summarize_bundle(args.previous, args.prefix, args.fight_draws, prof, False)
+        if before.get('fight') and results[0].get('fight'):
+            comparison = perflog.compare(before['fight'], results[0]['fight'])
+    _emit(args, bundle.report_md(results, comparison), {'results': results, 'comparison': comparison})
+
+
 def cmd_profile(args):
     sys.stdout.write(profile.dump() + '\n')
 
@@ -167,6 +199,23 @@ def build_parser():
     p = sub.add_parser('d3dmap', help='mapa estatico das funcoes D3D do XDK no codigo gerado (copia de d3d_map.py)',
                        add_help=False)
     p.set_defaults(fn=None)
+
+    p = sub.add_parser('report', help='resumo curto de zips de logs exportados (um por aparelho), para colar '
+                       'numa conversa')
+    p.add_argument('zips', nargs='*', help='zips do "Exportar logs" (ou pastas ja extraidas)')
+    p.add_argument('--adb', action='store_true', help='puxar por adb o zip mais recente de cada aparelho ligado')
+    p.add_argument('--serial', action='append', help='so este aparelho (repetivel) com --adb')
+    p.add_argument('--adb-pattern', default='DragonFury-logs-*.zip', help='nome dos zips no aparelho')
+    p.add_argument('--adb-dir', default='/sdcard/Download', help='pasta dos zips no aparelho')
+    p.add_argument('--adb-dest', default='optxbox-logs', help='pasta local onde guardar os zips puxados')
+    p.add_argument('--previous', help='zip da rodada anterior do MESMO aparelho (compara as lutas com o 1.o zip)')
+    p.add_argument('--fight-draws', type=float, default=200.0,
+                   help='janelas com pelo menos N draws/frame contam como luta (omissao 200)')
+    p.add_argument('--prefix', default='dbz3: ', help='prefixo das linhas do runtime (omissao "dbz3: ")')
+    p.add_argument('--no-capture', action='store_true', help='nao analisar as capturas .dfc (mais rapido)')
+    p.add_argument('--no-compare', action='store_true', help='com --adb, nao comparar com a rodada anterior')
+    common(p)
+    p.set_defaults(fn=cmd_report)
 
     p = sub.add_parser('profile', help='imprimir o perfil por omissao (DBZ3) em JSON, para copiar e adaptar')
     p.set_defaults(fn=cmd_profile)

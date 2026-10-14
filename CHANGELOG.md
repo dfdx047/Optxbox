@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — 2026-10-14
+
+- `report`: resumo curto de um ou mais zips do "Exportar logs" (um por aparelho), feito para colar
+  numa conversa em vez de anexar os zips: aparelho, GPU/driver, cvars, desempenho separado em
+  lutas e menus, categorias de GPU, causas dos fins de passe, erros/avisos únicos agrupados,
+  linhas raras do runtime, erros E/F do logcat e os padrões da captura `.dfc` mais recente.
+- `report --adb`: puxa por adb o zip mais recente de cada aparelho ligado (para
+  `optxbox-logs/<serial>/`) e compara cada um com a rodada anterior guardada na mesma pasta.
+- `report --previous <zip>`: compara com um zip anterior escolhido à mão.
+
 ## 0.1.0 — 2026-10-14
 
 Primeira versão, extraída do trabalho de otimização do DBZ3-Android.
