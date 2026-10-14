@@ -39,8 +39,8 @@ cd ~/Optxbox && python3 -m optxbox report --adb
 
 O comando puxa o zip mais recente de cada aparelho para `optxbox-logs/<serial>/`, resume tudo em
 algumas dezenas de linhas por aparelho e compara com a rodada anterior guardada na mesma pasta.
-É esse texto que se cola na conversa com o Claude; os zips completos só são precisos quando o
-resumo não chega para explicar um problema (aí anexa-se o zip daquele aparelho).
+É esse texto que você cola na conversa com o Claude; os zips completos só são necessários quando o
+resumo não basta para explicar um problema (aí você anexa o zip daquele aparelho).
 
 Com zips já no PC: `python3 -m optxbox report zip1.zip zip2.zip` (e `--previous antigo.zip` para
 comparar com uma rodada escolhida).
