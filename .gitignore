@@ -1,0 +1,21 @@
+# capturas e dados de jogo: nunca no repositorio
+*.dfc
+*.dfc.timing.txt
+captures/
+capture/
+logs/
+perf/
+*.xex
+*.iso
+*.bin
+*.log
+game/
+generated/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
