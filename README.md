@@ -36,6 +36,7 @@ Pure Python 3, no dependencies. Runs on the development PC (Linux/fish) and in A
 | Diagnostics: logs, captures, in-game render self-test, Export logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
 | Using OptXbox: test rounds and the optimization loop | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
 | Pattern catalog: A–D (XDK) and E–F (native renderer) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
+| Turnip (Mesa) on Android: supported Snapdragons, loading, env variables, limits, what Dragon Burst does | [TURNIP.md](docs/en/TURNIP.md) | [TURNIP.md](docs/pt-BR/TURNIP.md) |
 
 ## Why: the results
 

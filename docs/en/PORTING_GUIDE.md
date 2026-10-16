@@ -304,7 +304,8 @@ The generated code and the game files never go into git.
   options can be tested without a new build. `env:NAME = value` sets driver variables
   (for example `env:TU_DEBUG = sysmem`).
 - Alternative Vulkan driver (Turnip): the `.so` placed in the app's driver folder is loaded with
-  libadrenotools; removing it returns to the system driver.
+  libadrenotools; removing it returns to the system driver. Supported Snapdragons, builds, env
+  variables and limits: [TURNIP.md](TURNIP.md).
 
 ---
 
@@ -609,7 +610,8 @@ from it. It has not been completed in any of the two ports yet.
 - Recent Turnip usually works (RB2-Android: ~12 ms of GPU on the 8 Gen 2 with the emulated path
   only; Unleashed: `TU_DEBUG=sysmem,nobin` on the 8 Elite). Measure with both drivers.
 - Drivers used by the reference ports: K11MCH1 v26.0.0-rc08 on 6xx/7xx (RB2), StevenMXZ Gen8 on
-  8xx. The Qualcomm system driver as fallback.
+  8xx. The Qualcomm system driver as fallback. Per-Snapdragon table and automatic settings:
+  [TURNIP.md](TURNIP.md#7-what-dragon-burst-does-2026-10-16).
 
 ### 12.3 Mali Valhall (for example Mali-G57)
 

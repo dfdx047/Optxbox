@@ -113,6 +113,7 @@ in DBZ3: on tile-based GPUs, passes per frame tracked fps more closely than any 
 | Line | Meaning |
 |---|---|
 | `dbz3: gpu-diag t=…s frames=… irq_vblank=… irq_cp=… cp_counter=… ring_rptr=… ring_wptr=… vblank_hz=…` | every 2 s: presented frames, interrupts by source, ring buffer pointers |
+| `dbz3: GPU: SoC … Adreno … (…) Turnip <level> [TU_DEBUG=…] kgsl=… driver=…` | once at startup (launcher, logcat): detected Snapdragon and Adreno, Turnip support level, automatic `TU_DEBUG`, whether `/dev/kgsl-3d0` exists, loaded driver (`sistema` = system driver); see [TURNIP.md](TURNIP.md#7-what-dragon-burst-does-2026-10-16) |
 | `dbz3: VdSwap #n` | each guest swap |
 | `dbz3: esperas longas (>= Ns): …` and `dbz3: espera <s>s <kind> "<thread>" …` | at 10 s and 20 s, guest threads stuck in a wait, with the object and how many signals it received |
 

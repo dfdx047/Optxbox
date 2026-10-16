@@ -36,6 +36,7 @@ Python 3 puro, sem dependências. Roda no PC de desenvolvimento (Linux/fish) e e
 | Diagnóstico: logs, capturas, autoteste do render no jogo, Exportar logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
 | Como usar o OptXbox: rodadas de testes e o ciclo de otimização | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
 | Catálogo de padrões: A–D (XDK) e E–F (renderizador nativo) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
+| Turnip (Mesa) no Android: Snapdragons suportados, carregamento, variáveis de ambiente, limites, o que o Dragon Burst faz | [TURNIP.md](docs/en/TURNIP.md) | [TURNIP.md](docs/pt-BR/TURNIP.md) |
 
 ## Por quê: os resultados
 

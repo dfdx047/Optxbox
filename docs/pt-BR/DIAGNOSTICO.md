@@ -113,6 +113,7 @@ de passes por frame acompanhou o fps mais de perto do que qualquer outra métric
 | Linha | Significado |
 |---|---|
 | `dbz3: gpu-diag t=…s frames=… irq_vblank=… irq_cp=… cp_counter=… ring_rptr=… ring_wptr=… vblank_hz=…` | a cada 2 s: frames apresentados, interrupções por fonte, ponteiros do ring buffer |
+| `dbz3: GPU: SoC … Adreno … (…) Turnip <nível> [TU_DEBUG=…] kgsl=… driver=…` | uma vez no início (launcher, logcat): Snapdragon e Adreno detectados, nível de suporte do Turnip, `TU_DEBUG` automático, se `/dev/kgsl-3d0` existe, driver carregado (`sistema` = driver do sistema); veja [TURNIP.md](TURNIP.md#7-o-que-o-dragon-burst-faz-2026-10-16) |
 | `dbz3: VdSwap #n` | cada swap do guest |
 | `dbz3: esperas longas (>= Ns): …` e `dbz3: espera <s>s <tipo> "<thread>" …` | aos 10 s e aos 20 s, as threads do guest presas numa espera, com o objeto e quantos sinais ele recebeu |
 
