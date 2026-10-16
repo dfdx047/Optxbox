@@ -356,3 +356,15 @@ https://github.com/dfdx047/Dragon-Burst
 6. **Pipeline cache per driver (patch 0076).** The driver's pipeline cache is one file per driver,
    `vulkan_driver_pipelines_<driverID>_<version>.bin`, so the system driver and each Turnip build
    keep separate caches.
+
+## 8. Turnip bisect mode (2026-10-17)
+
+Turnip 25.3 (R11) and 26.3 (R6) both show the same bug on the RP5 (Adreno 650): olive background,
+fighters drawn with normal-like colors; with "resolve without memory" off, game textures come out
+striped (wrong tiling). It does not depend on the Dragon Burst optimizations. The launcher's Drivers
+tab has a **Turnip bisect** switch: each game start with an alternative driver applies one step of
+`TurnipSupport.BISECT` (0 baseline, 1 no dynamic rendering / stencil export, 2–4 ir3 nopreamble /
+nouboopt / nofp16, 5 sysmem, 6 noubwc + nolrz, 7 BC decompression, 8 single 512 MB storage buffer,
+9 no robustBufferAccess / VK_EXT_robustness2, 10 flushall + syncdraw, 11 depth float32). The step is
+written to `logs/turnip_bisect.txt` and to the top of `autoteste.txt`, so each self-test zip says
+which step it ran. The step whose image is right names the failing part.

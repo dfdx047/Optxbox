@@ -312,6 +312,15 @@ quad seguinte lê essa textura". Cada resolve custa um fim de passe e uma cópia
 
 ---
 
+### 7.5 Passo 4 sem dynamic rendering (0078)
+
+O driver do sistema do RP5 (Vulkan 1.1) não tem dynamic rendering. O 0078 faz o passo 4 também com
+render passes: para um passe só de cor 0, um `VkRenderPass` da chave do passe (com o bit
+`dbz3_color_0_bgra` quando o resolve troca R/B, o que dá o anexo B8G8R8A8) e um `VkFramebuffer` com a
+vista da textura, do tamanho previsto. O framebuffer é destruído quando a submissão que o usou
+termina (a vista pode morrer com a textura). O pipeline do draw é o mesmo com essa chave, por isso é
+compatível com o render pass. Sem render pass possível, o passe volta ao render target sem banir.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela

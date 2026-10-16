@@ -313,6 +313,15 @@ quad reads that texture". Each resolve costs a pass end and a 3.7 MB copy (on th
 
 ---
 
+### 7.5 Step 4 without dynamic rendering (0078)
+
+The RP5 system driver (Vulkan 1.1) has no dynamic rendering. 0078 runs step 4 with render passes too:
+for a color-0-only pass, a `VkRenderPass` from the pass key (with the `dbz3_color_0_bgra` bit when the
+resolve swaps R/B, giving a B8G8R8A8 attachment) and a `VkFramebuffer` with the texture view at the
+predicted size. The framebuffer is destroyed once the submission that used it completes (the view can
+die with the texture). The draw's pipeline is the same one with that key, so it is compatible with the
+render pass. If no render pass is possible, the pass falls back to the render target without a ban.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
