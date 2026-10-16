@@ -276,6 +276,10 @@ causa provável de um defeito visual.
 | RT diretos: Clear 4x direto em 1x | `dbz3_clear_to_1x` |
 | RT diretos: transferencias saltadas (0073) | `dbz3_rt_direct_drop_transfers` |
 | RT diretos: limpa as imagens irmas (0073) | `dbz3_rt_direct_clear_siblings` |
+| transferencias profundidade->profundidade (0075) | `dbz3_rt_keep_dd` |
+| transferencias cor->profundidade (0075) | `dbz3_rt_keep_cd` |
+| transferencias profundidade->cor (0075) | `dbz3_rt_keep_dc` |
+| transferencias cor->cor (0075) | `dbz3_rt_keep_cc` |
 | uploads antes do passe | `dbz3_hoist_uploads` |
 | resolve: leitura logo no fim | `dbz3_resolve_early_transition` |
 | render targets diretos (DF) | `dbz3_rt_direct` |

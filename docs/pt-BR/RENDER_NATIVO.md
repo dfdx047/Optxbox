@@ -303,6 +303,9 @@ quad seguinte lê essa textura". Cada resolve custa um fim de passe e uma cópia
   `MUTABLE_FORMAT`; a lista de formatos passa a {UNORM, SNORM, B8G8R8A8}; só se o SNORM também
   suportar ser alvo de cor, porque as vistas de amostragem herdam o uso da imagem). Vistas próprias
   de alvo de cor R8G8B8A8 e B8G8R8A8; o log separa "não renderizável" de "vista falhou".
+- **21:12, RG Cube (com o 0074): o passo 4 funciona.** 18 assinaturas, 14 prontas, 13551 passes
+  desenhados direto na textura, 4 banidas pelas reservas, imagem igual no autoteste. O Mali passou a
+  ~24 FPS / 40 ms de GPU com tudo ligado; o passo 4 vale ~4–5 ms.
 - **Regra para outros jogos:** antes de desenhar direto numa textura, ver na captura o
   `RB_COPY_DEST_INFO` dos resolves (endian, `swap`, `exp_bias`, formato). Cada um destes muda os bytes
   na memória e tem de ser reproduzido pelo desenho direto.
@@ -339,6 +342,13 @@ partes do modo direto que não tinham chave própria: **saltar as transferência
 **limpar as imagens irmãs**. O 0073 dá-lhes chave (`dbz3_rt_direct_drop_transfers`,
 `dbz3_rt_direct_clear_siblings`) e regista cada par origem → destino de transferência uma vez.
 Custo: referência 64 ms de GPU (15 FPS, efeitos todos ligados); sem `dbz3_rt_direct` 84–105 ms.
+
+**21:08, RP5 (com o 0074):** numa cena com o fundo longe, fazer **todas** as transferências
+(`dbz3_rt_direct_drop_transfers` desligado) muda 22% da imagem — o fundo fica nítido em vez de
+desfocado —, o mesmo que desligar o modo direto. Ou seja: alguma transferência que o modo direto salta
+leva conteúdo que o desfoque (profundidade) precisa. Fazer todas custa ~20 ms no Mali, por isso o
+0075 separa-as por tipo (`dbz3_rt_keep_dd/cd/dc/cc`: profundidade/cor → profundidade/cor) e o
+autoteste testa cada tipo.
 
 A partir do 0073 a referência do autoteste é **a configuração atual** (antes ligava tudo, o que
 escondia diferenças entre a config do Mali e a do Adreno); cada linha troca uma otimização (`sem` =

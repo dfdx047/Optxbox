@@ -304,6 +304,9 @@ quad reads that texture". Each resolve costs a pass end and a 3.7 MB copy (on th
   `MUTABLE_FORMAT`; the format list becomes {UNORM, SNORM, B8G8R8A8}; only if SNORM can also be a
   color target, because sampled views inherit the image usage). Dedicated R8G8B8A8 and B8G8R8A8
   color-target views; the log separates "not renderable" from "view failed".
+- **21:12, RG Cube (with 0074): step 4 works.** 18 signatures, 14 ready, 13551 passes drawn straight
+  into the texture, 4 banned by the fallbacks, same image in the self-test. Mali went to ~24 FPS /
+  40 ms GPU with everything on; step 4 is worth ~4–5 ms.
 - **Rule for other games:** before drawing straight into a texture, check the resolves'
   `RB_COPY_DEST_INFO` in the capture (endian, `swap`, `exp_bias`, format). Each of them changes the
   bytes in memory and has to be reproduced by the direct draw.
@@ -340,6 +343,12 @@ direct mode that had no switch of their own: **dropping transfers between images
 sibling images**. 0073 gives them switches (`dbz3_rt_direct_drop_transfers`,
 `dbz3_rt_direct_clear_siblings`) and logs each transfer source → destination pair once. Cost:
 reference 64 ms GPU (15 FPS, all effects on); without `dbz3_rt_direct` 84–105 ms.
+
+**21:08, RP5 (with 0074):** in a scene with a distant background, doing **all** transfers
+(`dbz3_rt_direct_drop_transfers` off) changes 22% of the image — the background is sharp instead of
+blurred — the same as turning direct mode off. So some transfer that direct mode drops carries
+content the blur (depth) needs. Doing all of them costs ~20 ms on Mali, so 0075 splits them by kind
+(`dbz3_rt_keep_dd/cd/dc/cc`: depth/color → depth/color) and the self-test tries each kind.
 
 From 0073 on, the self-test reference is **the current configuration** (it used to turn everything
 on, which hid differences between the Mali and Adreno configs); each line flips one optimization
