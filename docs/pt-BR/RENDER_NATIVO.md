@@ -321,6 +321,11 @@ vista da textura, do tamanho previsto. O framebuffer é destruído quando a subm
 termina (a vista pode morrer com a textura). O pipeline do draw é o mesmo com essa chave, por isso é
 compatível com o render pass. Sem render pass possível, o passe volta ao render target sem banir.
 
+**17/10 00:42 (RP5, driver da Qualcomm, 0078):** o passo 4 funciona também com render passes —
+106 572 passes desenhados direto na textura, imagem igual. RP5 com efeitos: ~53 FPS / 18 ms de GPU
+(eram 22–25 ms). Dos três pares profundidade → cor, só **D@0 → C pitch 16** muda a imagem; o 0079
+desliga os outros dois por omissão.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela

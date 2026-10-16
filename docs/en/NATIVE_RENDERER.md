@@ -322,6 +322,11 @@ predicted size. The framebuffer is destroyed once the submission that used it co
 die with the texture). The draw's pipeline is the same one with that key, so it is compatible with the
 render pass. If no render pass is possible, the pass falls back to the render target without a ban.
 
+**17/10 00:42 (RP5, Qualcomm driver, 0078):** step 4 works with render passes too — 106,572 passes
+drawn straight into the texture, same image. RP5 with effects: ~53 FPS / 18 ms GPU (was 22–25 ms).
+Of the three depth → color pairs only **D@0 → C pitch 16** changes the image; 0079 turns the other
+two off by default.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
