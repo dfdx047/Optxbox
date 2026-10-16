@@ -350,6 +350,16 @@ leva conteúdo que o desfoque (profundidade) precisa. Fazer todas custa ~20 ms n
 0075 separa-as por tipo (`dbz3_rt_keep_dd/cd/dc/cc`: profundidade/cor → profundidade/cor) e o
 autoteste testa cada tipo.
 
+**22:17 RP5 / 22:19 RG Cube (com o 0075):** só `com transferências profundidade->cor` corrige a
+imagem (24% e 11,5% dos pixels, o mesmo que desligar o modo direto). Custo: ~3 ms no RP5, ~8 ms no
+Mali. O 0076 liga-as por omissão (`dbz3_rt_keep_dc`). Pares em causa: D0@0 pitch16 → C0@0 pitch13
+e pitch16, D0@720 pitch16 → C0@0 pitch13 (o jogo lê a profundidade como cor a partir do EDRAM).
+Próximo: manter só o par que o desfoque usa.
+
+**Regra:** o modo direto (cada configuração com a sua imagem, sem transferências) só é seguro depois
+de testar **cada tipo** de transferência no autoteste: o jogo pode ler a profundidade como cor pelo
+EDRAM partilhado, e isso só aparece em cenas com o fundo longe (o desfoque depende dela).
+
 A partir do 0073 a referência do autoteste é **a configuração atual** (antes ligava tudo, o que
 escondia diferenças entre a config do Mali e a do Adreno); cada linha troca uma otimização (`sem` =
 desligada, `com` = ligada) e o relatório começa com a config usada.

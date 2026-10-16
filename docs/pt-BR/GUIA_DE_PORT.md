@@ -155,6 +155,11 @@ de GPU conhecidos).
   **22–24 fps** em luta (GPU 42–44 ms: desenho ~22,7, resolve 12–14, transfer ~2,1).
 - Turnip no Adreno 650: geometria certa só com a memória do guest num único storage buffer de 512 MB
   (fora da especificação); texturas sempre erradas. Abandonado.
+- Burst Limit, 2026-10-16 22:22, RP5 com Turnip v26.3.0-R6: o mesmo sintoma (texturas do jogo
+  erradas, geometria certa) em todos os estados do autoteste. O que só corre no Turnip dos 6xx:
+  memória do guest em 4 storage buffers (128 MB) e texturas BC nativas. O Dragon Burst passou a
+  aplicar sozinho, com driver alternativo, o buffer único de 512 MB e, nos Adreno 6xx, BC
+  descomprimido. A cache de pipelines do driver passou a ser um ficheiro por driver.
 - O frame do jogo: ~400 draws e ~30 shaders; cadeia de brilho 1280 → 320x184 → 160x96 → 80x48;
   silhuetas dos lutadores em 512x512; 15–21 resolves por frame. O jogo inteiro usa ~33 shaders.
 - Os draws mais caros são passes de tela cheia (desfoque dependente da profundidade, FXAA), porque

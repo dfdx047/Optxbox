@@ -350,6 +350,16 @@ blurred — the same as turning direct mode off. So some transfer that direct mo
 content the blur (depth) needs. Doing all of them costs ~20 ms on Mali, so 0075 splits them by kind
 (`dbz3_rt_keep_dd/cd/dc/cc`: depth/color → depth/color) and the self-test tries each kind.
 
+**22:17 RP5 / 22:19 RG Cube (with 0075):** only `com transferencias profundidade->cor` (keeping
+depth → color transfers) fixes the image (24% and 11.5% of pixels, the same as turning direct mode
+off). Cost: ~3 ms on the RP5, ~8 ms on Mali. 0076 turns them on by default (`dbz3_rt_keep_dc`).
+Pairs involved: D0@0 pitch16 → C0@0 pitch13 and pitch16, D0@720 pitch16 → C0@0 pitch13 (the game
+reads depth as color through the EDRAM). Next: keep only the pair the blur uses.
+
+**Rule:** direct mode (each configuration with its own image, no transfers) is only safe after testing
+**each kind** of transfer in the self-test: the game may read depth as color through the shared
+EDRAM, and that only shows in scenes with a distant background (the blur depends on it).
+
 From 0073 on, the self-test reference is **the current configuration** (it used to turn everything
 on, which hid differences between the Mali and Adreno configs); each line flips one optimization
 (`sem` = turned off, `com` = turned on) and the report starts with the config used.
