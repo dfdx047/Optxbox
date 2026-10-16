@@ -297,6 +297,13 @@ quad reads that texture". Each resolve costs a pass end and a 3.7 MB copy (on th
   there is a new bit in the pass key (`dbz3_color_0_bgra`) and a draw inside a BGRA pass uses the same
   pipeline with color 0 as B8G8R8A8. If that pipeline is still compiling, the pass falls back to the
   render target without banning the signature (log `pipeline BGRA ainda a compilar`).
+- **20:30, RG Cube (with 0073):** learning now works — `18 assinaturas (18 prontas)` — but
+  `nao renderizavel 15402`: the post textures have no STORAGE (8888 has the signed R8G8B8A8_SNORM
+  view, so its resolve takes the buffer path) and only STORAGE textures got `COLOR_ATTACHMENT`.
+  **0074:** any 2D 8888 texture without mips can be a color target (the image is already
+  `MUTABLE_FORMAT`; the format list becomes {UNORM, SNORM, B8G8R8A8}; only if SNORM can also be a
+  color target, because sampled views inherit the image usage). Dedicated R8G8B8A8 and B8G8R8A8
+  color-target views; the log separates "not renderable" from "view failed".
 - **Rule for other games:** before drawing straight into a texture, check the resolves'
   `RB_COPY_DEST_INFO` in the capture (endian, `swap`, `exp_bias`, format). Each of them changes the
   bytes in memory and has to be reproduced by the direct draw.

@@ -296,6 +296,13 @@ quad seguinte lê essa textura". Cada resolve custa um fim de passe e uma cópia
   draw dentro de um passe BGRA usa o mesmo pipeline com a cor 0 em B8G8R8A8. Se esse pipeline ainda
   estiver a compilar, o passe volta ao render target sem banir a assinatura (log `pipeline BGRA ainda a
   compilar`).
+- **20:30, RG Cube (com o 0073):** a aprendizagem passou — `18 assinaturas (18 prontas)` — mas
+  `nao renderizavel 15402`: as texturas do pós não têm STORAGE (a 8888 tem a vista com sinal
+  R8G8B8A8_SNORM, por isso o resolve vai pelo caminho do buffer) e só as de STORAGE recebiam
+  `COLOR_ATTACHMENT`. **0074:** qualquer textura 8888 2D sem mips pode ser alvo de cor (a imagem já é
+  `MUTABLE_FORMAT`; a lista de formatos passa a {UNORM, SNORM, B8G8R8A8}; só se o SNORM também
+  suportar ser alvo de cor, porque as vistas de amostragem herdam o uso da imagem). Vistas próprias
+  de alvo de cor R8G8B8A8 e B8G8R8A8; o log separa "não renderizável" de "vista falhou".
 - **Regra para outros jogos:** antes de desenhar direto numa textura, ver na captura o
   `RB_COPY_DEST_INFO` dos resolves (endian, `swap`, `exp_bias`, formato). Cada um destes muda os bytes
   na memória e tem de ser reproduzido pelo desenho direto.
