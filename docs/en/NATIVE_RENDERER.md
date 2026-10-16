@@ -284,7 +284,22 @@ quad reads that texture". Each resolve costs a pass end and a 3.7 MB copy (on th
   comes from another render target.
 - **Status:** in the self-test of 2026-10-16 14:06 on the RG Cube the step did not start (no log line).
   0072 makes the matching also accept the resolve's original EDRAM base and logs why the step does
-  not start. No measured gain yet.
+  not start.
+- **20:04, RG Cube (with 0072):** `aprender falhou: resolve diferente 6055` — **no** resolve qualified.
+  The `.dfc` capture showed why: every 8888 resolve in Burst Limit's post chain has
+  `copy_dest_swap = 1` (the resolve swaps red and blue while copying), and step 4 required `swap = 0`.
+- **Fix (0073):** the swap is now part of the prediction. When the resolve swaps R/B, the pass draws
+  into a **B8G8R8A8 view of the same image** (the texture is now created with `MUTABLE_FORMAT` and a
+  format list R8G8B8A8 + B8G8R8A8; the view has only `COLOR_ATTACHMENT`, via
+  `VkImageViewUsageCreateInfo`, because B8G8R8A8 does not have to support STORAGE). The shader writes
+  the color as it would into the render target and the image ends up with R and B swapped, exactly as
+  the resolve would leave it. With dynamic rendering the attachment format is part of the pipeline, so
+  there is a new bit in the pass key (`dbz3_color_0_bgra`) and a draw inside a BGRA pass uses the same
+  pipeline with color 0 as B8G8R8A8. If that pipeline is still compiling, the pass falls back to the
+  render target without banning the signature (log `pipeline BGRA ainda a compilar`).
+- **Rule for other games:** before drawing straight into a texture, check the resolves'
+  `RB_COPY_DEST_INFO` in the capture (endian, `swap`, `exp_bias`, format). Each of them changes the
+  bytes in memory and has to be reproduced by the direct draw.
 
 ---
 
@@ -310,6 +325,19 @@ targets those resolves.
 **14:06, RG Cube:** with `dbz3_rt_direct` on, Goku (P1, in the air) does not appear and the
 background has a different blur; on the RP5 it does not happen. Step 4 did not start.
 
+**20:04, RG Cube (build with 0072, `dbz3_rt_elide_restores` off on Mali):** Goku shows up, but with
+`dbz3_rt_direct` on Krillin (P2) is half transparent, with the stage drawn over him, and the background
+is blurrier (14.7% of pixels differ). None of the parts already split out changes it (restores, depth
+restore, uploads, resolve transition: all "igual"; 1x Clear: 1.75%). That leaves the two parts of
+direct mode that had no switch of their own: **dropping transfers between images** and **clearing
+sibling images**. 0073 gives them switches (`dbz3_rt_direct_drop_transfers`,
+`dbz3_rt_direct_clear_siblings`) and logs each transfer source → destination pair once. Cost:
+reference 64 ms GPU (15 FPS, all effects on); without `dbz3_rt_direct` 84–105 ms.
+
+From 0073 on, the self-test reference is **the current configuration** (it used to turn everything
+on, which hid differences between the Mali and Adreno configs); each line flips one optimization
+(`sem` = turned off, `com` = turned on) and the report starts with the config used.
+
 ---
 
 ## 9. Lessons learned
@@ -333,6 +361,9 @@ background has a different blur; on the RP5 it does not happen. Step 4 did not s
    only because nothing draws between the resolve and the quad in Burst Limit.
 6. **Learn, then act.** Steps 2 and 4 never skip work on the first frames: they observe the normal
    path, store the destination, and only then replace it, with a fallback on every mismatch.
+7. **A resolve is not just "copy".** `RB_COPY_DEST_INFO` can swap R/B, change endianness or apply an
+   exponent. A native replacement that skips the resolve has to reproduce all of it (step 4 sat idle
+   for a day because of `swap`).
 
 ---
 

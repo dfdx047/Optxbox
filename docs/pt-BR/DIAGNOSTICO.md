@@ -142,6 +142,8 @@ rodar. Todas as linhas têm limite de frequência.
 | `render nativo: o render target ainda era preciso depois do passe <sig> (<motivo>); fica banido` | 4 | um passe posterior precisou do conteúdo do render target |
 | `passo 4: N assinaturas (R prontas, B banidas), F feitos, D desistencias; aprender falhou: …; inicio falhou: …` | 4 | a cada 3000 frames: por que aprender ou começar falhou (resolve diferente, outro alvo; sem previsão, banida, ainda aprendendo, área, texturas, não renderizável) |
 | `passo 4: resolve de outro alvo (base … / … pitch … vs passe … …)` | 4 | o resolve veio de outro render target que não o do passe |
+| `render nativo: pipeline BGRA ainda a compilar, passe … pelo caminho normal (N vezes)` | 4 (0073) | o passe com troca R/B esperou pelo pipeline B8G8R8A8; vai pelo render target sem banir |
+| `rt_direct transferencia saltada/mantida: C0@0 pitch16 1x -> D0@0 pitch16 1x` | RT diretos (0073: cada par uma vez) | que transferências entre imagens o modo direto salta; se uma delas fizer falta, `dbz3_rt_direct_drop_transfers = false` muda a imagem no autoteste |
 
 Se um passo está ligado no launcher e nenhuma das suas linhas aparece no log, ele nunca ativou. Foi
 assim que o autoteste de 2026-10-16 14:06 mostrou que o passo 4 não tinha ligado no RG Cube.
@@ -231,11 +233,14 @@ neste aparelho.
 
 ### 6.2 Como funciona
 
-1. **Congelar.** Guarda o valor atual de cada chave que vai mexer, liga `freeze_game = true` (a imagem
-   da luta fica parada) e liga todas as otimizações da lista.
+1. **Congelar.** Guarda o valor atual de cada chave que vai mexer e liga `freeze_game = true` (a imagem
+   da luta fica parada). Desde o 0073 a referência é **a configuração atual** (antes ligava todas as
+   otimizações da lista, o que escondia as diferenças de config entre aparelhos); chaves que o build
+   não conhece ficam de fora. A config usada vai na 4.ª linha do relatório.
 2. **Referência.** Depois de 3,5 s tira duas capturas de tela com 0,6 s de intervalo. A diferença entre
    elas é o **ruído** (elementos animados que se mexem mesmo com o jogo congelado).
-3. **Uma chave desligada de cada vez.** Para cada otimização: liga todas menos ela, espera 3,5 s, tira
+3. **Uma chave trocada de cada vez.** Para cada otimização: troca só ela (`sem X` se estava ligada,
+   `com X` se estava desligada), espera 3,5 s, tira
    uma captura de tela, compara com a referência, espera 4,5 s. Cada estado dura ~8 s, para pelo menos
    uma janela perf de 5 s cair dentro dele. Um estado final desliga **tudo**.
 4. **Comparar.** As capturas são feitas com `PixelCopy` da superfície do jogo e reduzidas para 320x180
@@ -269,6 +274,8 @@ causa provável de um defeito visual.
 | RT diretos: restauros ignorados | `dbz3_rt_elide_restores` |
 | RT diretos: restauro da profundidade | `dbz3_skip_depth_restore` |
 | RT diretos: Clear 4x direto em 1x | `dbz3_clear_to_1x` |
+| RT diretos: transferencias saltadas (0073) | `dbz3_rt_direct_drop_transfers` |
+| RT diretos: limpa as imagens irmas (0073) | `dbz3_rt_direct_clear_siblings` |
 | uploads antes do passe | `dbz3_hoist_uploads` |
 | resolve: leitura logo no fim | `dbz3_resolve_early_transition` |
 | render targets diretos (DF) | `dbz3_rt_direct` |

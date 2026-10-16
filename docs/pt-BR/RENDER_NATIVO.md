@@ -283,7 +283,22 @@ quad seguinte lê essa textura". Cada resolve custa um fim de passe e uma cópia
   de outro render target.
 - **Estado:** no autoteste de 2026-10-16 14:06 no RG Cube o passo não ligou (nenhuma linha no log). O
   0072 faz a comparação aceitar também a base original do resolve no EDRAM e registra no log por que o
-  passo não liga. Ainda sem ganho medido.
+  passo não liga.
+- **20:04, RG Cube (com o 0072):** `aprender falhou: resolve diferente 6055` — **nenhum** resolve
+  servia. A captura `.dfc` mostrou porquê: todos os resolves 8888 do pós do Burst Limit têm
+  `copy_dest_swap = 1` (o resolve troca vermelho e azul ao copiar), e o passo 4 exigia `swap = 0`.
+- **Correção (0073):** a troca entra na previsão. Quando o resolve troca R/B, o passe desenha numa
+  **vista B8G8R8A8 da mesma imagem** (a textura passa a ser criada com `MUTABLE_FORMAT` e lista de
+  formatos R8G8B8A8 + B8G8R8A8; a vista só tem `COLOR_ATTACHMENT`, via `VkImageViewUsageCreateInfo`,
+  porque o B8G8R8A8 não precisa de suportar STORAGE). O shader escreve a cor como no render target e a
+  imagem fica com R e B trocados, exatamente como o resolve deixaria. Com dynamic rendering o formato
+  do alvo faz parte do pipeline, por isso há um bit novo na chave do passe (`dbz3_color_0_bgra`) e o
+  draw dentro de um passe BGRA usa o mesmo pipeline com a cor 0 em B8G8R8A8. Se esse pipeline ainda
+  estiver a compilar, o passe volta ao render target sem banir a assinatura (log `pipeline BGRA ainda a
+  compilar`).
+- **Regra para outros jogos:** antes de desenhar direto numa textura, ver na captura o
+  `RB_COPY_DEST_INFO` dos resolves (endian, `swap`, `exp_bias`, formato). Cada um destes muda os bytes
+  na memória e tem de ser reproduzido pelo desenho direto.
 
 ---
 
@@ -309,6 +324,19 @@ passo 4 ataca esses resolves.
 **14:06, RG Cube:** com `dbz3_rt_direct` ligado, o Goku (P1, no ar) não aparece e o fundo fica com
 outro desfoque; no RP5 isso não acontece. O passo 4 não ligou.
 
+**20:04, RG Cube (build com o 0072, `dbz3_rt_elide_restores` desligado no Mali):** o Goku aparece,
+mas com `dbz3_rt_direct` ligado o Krillin (P2) fica meio transparente, com o cenário por cima, e o fundo
+mais desfocado (14,7% dos pixels diferentes). Nenhuma das partes já separadas muda isso (restauros,
+restauro da profundidade, uploads, transição do resolve: todas "igual"; Clear 1x: 1,75%). Ficam as duas
+partes do modo direto que não tinham chave própria: **saltar as transferências entre imagens** e
+**limpar as imagens irmãs**. O 0073 dá-lhes chave (`dbz3_rt_direct_drop_transfers`,
+`dbz3_rt_direct_clear_siblings`) e regista cada par origem → destino de transferência uma vez.
+Custo: referência 64 ms de GPU (15 FPS, efeitos todos ligados); sem `dbz3_rt_direct` 84–105 ms.
+
+A partir do 0073 a referência do autoteste é **a configuração atual** (antes ligava tudo, o que
+escondia diferenças entre a config do Mali e a do Adreno); cada linha troca uma otimização (`sem` =
+desligada, `com` = ligada) e o relatório começa com a config usada.
+
 ---
 
 ## 9. Lições aprendidas
@@ -333,6 +361,9 @@ outro desfoque; no RP5 isso não acontece. O passo 4 não ligou.
    porque nada desenha entre o resolve e o quad no Burst Limit.
 6. **Primeiro aprender, depois agir.** Os passos 2 e 4 nunca saltam trabalho nos primeiros frames:
    observam o caminho normal, guardam o destino e só então o substituem, com reserva a cada divergência.
+7. **O resolve não é só "copiar".** O `RB_COPY_DEST_INFO` pode trocar R/B, mudar o endian ou aplicar
+   um expoente. Uma substituição nativa que salta o resolve tem de reproduzir tudo isso (o passo 4
+   ficou um dia sem ligar por causa do `swap`).
 
 ---
 

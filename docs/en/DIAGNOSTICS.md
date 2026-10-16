@@ -142,6 +142,8 @@ All lines are rate-limited.
 | `render nativo: o render target ainda era preciso depois do passe <sig> (<reason>); fica banido` | 4 | a later pass needed the render target contents |
 | `passo 4: N assinaturas (R prontas, B banidas), F feitos, D desistencias; aprender falhou: …; inicio falhou: …` | 4 | every 3000 frames: why learning or starting failed (different resolve, other target; no prediction, banned, still learning, area, textures, not renderable) |
 | `passo 4: resolve de outro alvo (base … / … pitch … vs passe … …)` | 4 | the resolve came from a different render target than the pass |
+| `render nativo: pipeline BGRA ainda a compilar, passe … pelo caminho normal (N vezes)` | 4 (0073) | the R/B-swapped pass waited for the B8G8R8A8 pipeline; it goes through the render target without a ban |
+| `rt_direct transferencia saltada/mantida: C0@0 pitch16 1x -> D0@0 pitch16 1x` | direct RTs (0073: each pair once) | which transfers between images direct mode drops; if one is needed, `dbz3_rt_direct_drop_transfers = false` changes the image in the self-test |
 
 If a step is on in the launcher and none of its lines appear in the log, it never activated. That is
 how the self-test of 2026-10-16 14:06 showed that step 4 had not started on the RG Cube.
@@ -230,11 +232,15 @@ each one is worth on this device.
 
 ### 6.2 How it works
 
-1. **Freeze.** It stores the current value of every switch it will touch, sets `freeze_game = true`
-   (the fight image stays the same) and turns every listed optimization on.
+1. **Freeze.** It stores the current value of every switch it will touch and sets
+   `freeze_game = true` (the fight image stays the same). Since 0073 the reference is **the current
+   configuration** (it used to turn every listed optimization on, which hid config differences between
+   devices); switches the build does not know are left out. The config used is on the report's 4th
+   line.
 2. **Reference.** After 3.5 s it takes two screenshots 0.6 s apart. Their difference is the
    **noise** (animated elements that move even when frozen).
-3. **One switch off at a time.** For each optimization: set all on except that one, wait 3.5 s, take
+3. **One switch flipped at a time.** For each optimization: flip only that one (`sem X` if it was on,
+   `com X` if it was off), wait 3.5 s, take
    a screenshot, compare with the reference, wait 4.5 s. Each state lasts ~8 s so at least one 5 s
    perf window falls inside it. A final state turns **everything** off.
 4. **Compare.** Screenshots are taken with `PixelCopy` from the game surface, scaled to 320x180
@@ -268,6 +274,8 @@ probable cause of a visual bug.
 | RT diretos: restauros ignorados | `dbz3_rt_elide_restores` |
 | RT diretos: restauro da profundidade | `dbz3_skip_depth_restore` |
 | RT diretos: Clear 4x direto em 1x | `dbz3_clear_to_1x` |
+| RT diretos: transferencias saltadas (0073) | `dbz3_rt_direct_drop_transfers` |
+| RT diretos: limpa as imagens irmas (0073) | `dbz3_rt_direct_clear_siblings` |
 | uploads antes do passe | `dbz3_hoist_uploads` |
 | resolve: leitura logo no fim | `dbz3_resolve_early_transition` |
 | render targets diretos (DF) | `dbz3_rt_direct` |
