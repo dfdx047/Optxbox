@@ -106,6 +106,36 @@ frame anterior; se alguém ler de verdade, o resolve volta a ser feito.
 
 ---
 
+## E. Cópia final identidade para o frontbuffer (`E_final_copy_identity`) — render nativo
+
+**O que o jogo faz.** No fim do frame, Clear 4x + um quad que copia a imagem pronta (já com o
+HUD) para o render target, multiplicada por uma cor constante, e um resolve para o frontbuffer.
+No Burst Limit: VS `4666C5A9092B03DD`, PS `EC9B52789DD888F2` (`oC0 = tex · VS c5`).
+
+**Por que custa.** Um passe de tela inteira + um resolve de 1280x720 só para mover a imagem; no
+Mali, 14% do frame.
+
+**Detecção.** Último quad do frame antes do resolve para o frontbuffer, textura do tamanho do
+ecrã, cor constante = (1,1,1,1).
+
+**Troca nativa.** Saltar o quad e o resolve e apresentar a textura direto (passo 1 em
+[RENDER_NATIVO.md](RENDER_NATIVO.md)). Com a cor ≠ branco (fades), caminho normal.
+
+## F. Profundidade linear num quad (`F_linear_depth_quad`) — render nativo
+
+**O que o jogo faz.** Lê a profundidade resolvida num quad de tela inteira e escreve a
+profundidade de vista (`A / (A - d·B)`, A/B nas constantes) num RT de 32 bits float, que é
+resolvido para uma textura lida pelos efeitos (DOF, motion blur, glow).
+
+**Por que custa.** Passe de tela inteira + resolve + a troca de formato do RT (transferência no
+Xenia); no Mali, 22% do frame.
+
+**Detecção.** Quad com textura `24_8` do tamanho do ecrã a escrever num RT `32_FLOAT`, seguido de
+um resolve `32_FLOAT`.
+
+**Troca nativa.** Um compute que lê o RT de profundidade e escreve a fórmula na textura do destino
+(passo 2 em [RENDER_NATIVO.md](RENDER_NATIVO.md)).
+
 ## Achados genéricos
 
 | id | o que é | como é detectado | interruptor DBZ3 |

@@ -73,6 +73,7 @@ Requer Python ≥ 3.8. Externo e opcional: o desmontador de ucode `xdisasm` (fei
 
 Detalhes, significado de cada categoria de GPU e classes de aparelho: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 Catálogo de padrões e como cada um é detectado: [docs/PATTERNS.md](docs/PATTERNS.md).
+Render nativo (trocar passes do jogo por código nativo, passo a passo): [docs/RENDER_NATIVO.md](docs/RENDER_NATIVO.md).
 
 ## Comandos
 
