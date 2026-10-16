@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Documentation reorganized in English (`docs/en/`) and Brazilian Portuguese (`docs/pt-BR/`):
+  porting guide (moved here from Dragon Burst / DBZ3-Android), native renderer method, diagnostics,
+  tool usage and pattern catalog. `README.md` is now in English, with `README.pt-BR.md`.
+- Removed `docs/GUIA_OPTXBOX.md`, `docs/WORKFLOW.md`, `docs/PATTERNS.md` and `docs/RENDER_NATIVO.md`
+  (merged into the new documents).
+
 ## 0.2.0 — 2026-10-14
 
 - `report`: resumo curto de um ou mais zips do "Exportar logs" (um por aparelho), feito para colar

@@ -1,0 +1,370 @@
+# Native Renderer: Step-by-Step Method
+
+**English** · [Português (Brasil)](../pt-BR/RENDER_NATIVO.md)
+
+This document describes how to go from the emulated GPU path (Xenia-derived, with EDRAM emulation)
+to a definitive native renderer, replacing the game's frame one part at a time. Every step has its
+own switch, its own logs and its own test, so the port always has a working fallback. The worked
+example is Dragon Burst (Dragon Ball Z: Burst Limit), steps 1–4.
+
+## Contents
+
+1. [Two levels of work](#1-two-levels-of-work)
+2. [Prerequisites](#2-prerequisites)
+3. [Step A: capture](#3-step-a-capture)
+4. [Step B: frame map](#4-step-b-frame-map)
+5. [Step C: cost per pass](#5-step-c-cost-per-pass)
+6. [Step D: the replacement procedure](#6-step-d-the-replacement-procedure)
+7. [Worked example: Burst Limit steps 1–4](#7-worked-example-burst-limit-steps-14)
+8. [Self-test results (2026-10-16)](#8-self-test-results-2026-10-16)
+9. [Lessons learned](#9-lessons-learned)
+10. [What remains before the renderer is definitive](#10-what-remains-before-the-renderer-is-definitive)
+11. [Checklist for a new game](#11-checklist-for-a-new-game)
+
+---
+
+## 1. Two levels of work
+
+OptXbox is **not** a native renderer. It is a capture and analysis tool: it shows, frame by frame,
+what the game asks of the Xbox 360 GPU (draws, resolves, textures, shaders) and how much each part
+costs on an Android device. That information is used at two levels:
+
+1. **Optimizing the emulation** (the `dbz3_*` switches in [PATTERNS.md](PATTERNS.md), patterns A–D):
+   the game still draws everything as on the Xbox; Xenia just does less useless work.
+2. **Native renderer**: replacing whole parts of the game's frame, one at a time, with code written
+   for the device GPU (a compute shader, one pass instead of several, the final image presented
+   directly). Each replacement is its own switch, which can be turned off for comparison. At the end
+   of this stage only the scene draws remain on the emulated path; post-processing and copies between
+   buffers are native. The final stage replaces the D3D level itself
+   ([section 10](#10-what-remains-before-the-renderer-is-definitive)).
+
+The native renderer is what lets a game run on weak GPUs (Mali), but it does not come in one piece:
+each step needs a capture, a frame map and a test on the devices.
+
+---
+
+## 2. Prerequisites
+
+Do not start a native step until all of these hold:
+
+1. **The image is correct on Vulkan.** In Burst Limit the black fight was a SPIR-V translator bug:
+   `exp_adjust` was read from fetch constant word 4 (the LOD bias) instead of word 3 (patch 0064).
+   A native renderer on top of a wrong image only hides the problem. The method to reach a correct
+   image is in [PORTING_GUIDE.md](PORTING_GUIDE.md#8-phase-3-debugging-wrong-or-black-images).
+2. **The emulation optimizations are on and validated** (direct resolve to texture, direct render
+   targets, `Clear()` 4x → 1x). The native steps reuse their parts (the imageStore resolve compute,
+   the per-configuration render target images).
+3. **The capture records the three extra record types** described in step A.
+4. **The device test set is fixed**: the weakest target devices (Dragon Burst: Retroid Pocket 5 /
+   Adreno 650 and RG Cube / Mali-G57) and one fixed scene.
+
+---
+
+## 3. Step A: capture
+
+Take a two-frame `.dfc` capture in the heaviest scene (in-game menu → System → Capture 2 frames). For
+native work the capture must contain, in addition to registers, draws, resolves, shaders and memory
+(records 1–7):
+
+| Record | Name | Content | Patch (Dragon Burst) | Tool |
+|---|---|---|---|---|
+| 8 | resolve readback | the bytes each resolve of the first captured frame wrote, read back from the GPU (up to 160 MB per capture; the resolve shortcuts are off in that frame so everything goes through memory) | 0058 | `dfc_textures.py --resolves` |
+| 9 | texture event | each texture load and invalidation: kind (1 load, 2 invalidation), base, width, height, format, flags | 0061 | `dfc_textures.py --eventos [--addr X]` |
+| 10 | draw outcome | the line where each draw returned in `IssueDraw` and the result (drawn, skipped, placeholder pipeline) | 0062 | `dfc_textures.py --eventos` |
+
+Record 8 is what makes offline work possible: in Vulkan, resolves never reach guest memory, so
+without readback the textures in the capture are zeros. With it, every intermediate image of the
+frame can be saved as PNG:
+
+```bash
+python3 tools/dfc_textures.py capture.dfc --out resolves --resolves
+```
+
+Each PNG comes with the percentage of non-black pixels (depth and 32_FLOAT targets in grayscale).
+These images are also the reference to validate a native replacement offline. The full record
+format is in [DIAGNOSTICS.md](DIAGNOSTICS.md#4-frame-capture-dfc).
+
+---
+
+## 4. Step B: frame map
+
+Turn the capture into a table of passes in frame order. For each pass note: render target (pitch,
+MSAA, EDRAM base), shaders (VS and PS hashes), what it reads (textures by address) and where it
+resolves to.
+
+```bash
+python3 -m optxbox timeline capture.dfc --frame 0
+python3 -m optxbox timeline capture.dfc --frame 0 --draws
+python3 tools/dfc_textures.py capture.dfc --out resolves --resolves
+```
+
+Burst Limit fight frame (RP5, 332 draws, identical on the Mali):
+
+| Draws | What it is | Target / resolve |
+|---|---|---|
+| 0–23 | 24 colorless points (mask 0, 16x16 scissor) | p1280 1x |
+| 24–53 | shadow / silhouette (1x Clear + 4x Clear p520), resolve 0ECB9000 1024x1024 | p1040 1x |
+| 54 | XDK `Clear()` (VS 0A6D1DD7…, PS 2E372EA2…, 4x p640), pattern A | 4x → 1x |
+| 55–128 | scene, first pass (fighters with a second skinned stream) | p1280 1x |
+| 129–136 | color resolve 0E589000 + depth resolve 0E921000; depth 24_8 → linear depth 32_FLOAT (0F451000) | |
+| 137–211 | Clear + scene, second pass (same draws) | p1280 1x |
+| 212–218 | distortion + aura (sprites using the linear depth), resolve 0DE59000 | |
+| 220–245 | post-processing: bloom (640x360), motion blur, DOF, soft filter (skipped by default) | several |
+| 246–304 | HUD (depth always passes), resolve 0E1F1000 | |
+| 306–307 | 4x Clear (color@0 + depth@0) and copy of 0E1F1000 to the target | |
+| 308–331 | 24 more colorless points, resolve to the frontbuffer 0C000000 | |
+
+---
+
+## 5. Step C: cost per pass
+
+Take a capture with GPU time per draw on the weakest device and add up the time per pass. Each draw
+runs in its own pass during that capture, so values are inflated, but they are comparable with each
+other.
+
+Burst Limit, fight with effects off, Mali-G57:
+
+| Phase | Draws | % of time |
+|---|---:|---:|
+| post-processing (bloom/composition, even with the effects "off") | 25 | 31% |
+| linear depth (scene copy, A55B…, D987… 24_8 → 32_FLOAT) | 8 | 22% |
+| final (4x Clear + copy of 0E1F1000 + resolve to the frontbuffer) | 27 | 14% |
+| shadow/silhouette (p1040) | 30 | 10% |
+| scene second pass + auras | 87 | 8% |
+| HUD | 65 | 7% |
+| scene first pass | 75 | 6% |
+
+**The order of the steps comes from this table**: first what costs most and is easiest to replace
+without changing the image. For Burst Limit the priorities were: (1) present 0E1F1000 directly,
+(2) linear depth computed directly from the depth buffer, (3) the post-processing chain reduced when
+effects are off, (4) the scene first pass only when an effect reads it.
+
+---
+
+## 6. Step D: the replacement procedure
+
+Apply these seven sub-steps to every native step, in this order.
+
+1. **Recognize the pass safely.** In `IssueDraw`, check everything that defines the pass: PS and VS
+   hashes, primitive and index count, render target format and pitch, MSAA, blend, color mask,
+   format and size of the texture read, and the constants that change the result. If any condition
+   fails, the normal path runs. Never skip a draw that was not fully recognized.
+2. **Do the same work natively.** Read the registers needed (shader constants, fetch constants) at the
+   draw and do the work at the right point of the frame, usually at the next resolve, which is where
+   the pass result starts to exist in memory.
+3. **Skip the draw and the resolve only when the replacement is guaranteed** (destination textures
+   exist, pipeline compiled). Otherwise let the normal path run and **learn**: the first frame
+   teaches the destination address; the following ones use it.
+4. **Mark the destination memory as resolved** (`MarkRangeAsResolved`) **before** writing the
+   textures. The texture cache then invalidates old copies, and the native write marks the texture as
+   loaded (`Dbz3EndStorageWrite`). In the opposite order the texture reloads garbage from memory.
+5. **Switch.** A cvar `dbz3_<game>_native_<step>` with `HotReload` lifecycle (so the self-test can
+   toggle it live), plus a launcher option. On by default only after testing on both devices.
+6. **Logs.** One line when the step activates, one line every N frames with counters, and the reason
+   when it cannot run (for example `profundidade linear ainda nao (2)`), all rate-limited. See
+   [DIAGNOSTICS.md](DIAGNOSTICS.md#3-native-renderer-log-lines).
+7. **Test.** Same image (capture before/after and the resolve PNGs, plus the render self-test), FPS
+   and GPU ms on both devices, and the switch turned off must return exactly to the previous
+   behavior.
+
+---
+
+## 7. Worked example: Burst Limit steps 1–4
+
+| Step | Patch | Switch (cvar) | Launcher option |
+|---|---|---|---|
+| 1. Final copy presented directly | 0065 | `dbz3_bl_native_present` | Native renderer: direct final image |
+| 2. Linear depth by compute | 0066, 0067 | `dbz3_bl_native_linear_depth` | Native renderer: linear depth by compute |
+| 3. Lean post-processing | 0068, 0069, 0070 | `dbz3_resolve_dedupe`, `dbz3_skip_null_draws`, `dbz3_bl_native_post_lite`, `dbz3_discard_full_overwrite` | Native renderer: lean post-processing (one option for the four) |
+| 4. Render into texture | 0071, 0072 | `dbz3_render_into_texture` | Native renderer: passes straight into the texture |
+
+### 7.1 Step 1: final copy presented directly (0065)
+
+The end of each fight frame copies the finished image (0E1F1000) to the render target with a quad
+`tex * c5` (VS 4666C5A9092B03DD, PS EC9B52789DD888F2) and resolves it to the frontbuffer. With
+`c5 = (1,1,1,1)` this is an identity copy.
+
+- **Recognition** (`IssueDraw`): PS EC9B…, VS 4666…, quad list of 4, pitch 1280, 1x, opaque blend,
+  mask F, 8888 texture of 1280x720, full scissor, `c5` white. The texture fetch constant is stored
+  and the draw is skipped.
+- **Native work:** in `IssueCopy`, the following resolve to the frontbuffer is skipped (no clear,
+  color, destination = last frontbuffer). In `IssueSwap`, fetch constant 0 is replaced by the stored
+  one before `RequestSwapTexture` (the presenter reads the finished image texture directly) and
+  restored afterwards.
+- **Fallback:** with any other color in `c5` (fades between rounds) the normal path runs.
+- **Logs:** `dbz3: render nativo: imagem final direta (N copias, M resolves saltados)` every 3000
+  presented frames.
+- **Result** (logs of 2026-10-15): Mali 18–20 FPS / GPU 50–54 ms with effects off; RP5 47–54 FPS with
+  effects on. In the self-test of 2026-10-16 the step was worth 1.4 ms on the RG Cube.
+
+### 7.2 Step 2: linear depth by compute (0066, fixed in 0067)
+
+After the depth resolve (0E921000) the game draws a full-screen quad (VS 36FB87D3…, PS D9872B5A…)
+that reads the resolved depth (k_24_8) and writes `A / (A - d·B)` (A = c255.x = 10000,
+B = c255.y = 9999: view-space depth) into a 32_FLOAT render target, resolved to the k_32_FLOAT
+texture 0F451000 (read by the bright pass, motion blur and DOF).
+
+- **Recognition:** PS D987…, VS 36FB…, 32_FLOAT render target, 24_8 texture of 1280x720. A and B are
+  read from `SHADER_CONSTANT_256_X + 255*4` (pixel shader constants start at index 256).
+- **Readiness check:** destination learned, k_32_FLOAT textures with STORAGE usage, depth in a single
+  render target (`GetSingleOwner`). Only then is the draw skipped.
+- **Learning:** on the first frame the normal resolve teaches the destination address.
+- **Native work:** at the next resolve (color 32_FLOAT → 0F451000, no clear, no exponent bias):
+  `MarkRangeAsResolved`, barrier on the depth render target for compute reads, then a compute
+  (imageStore variant 6) reads the depth **directly from the render target** and writes the formula
+  into each destination texture.
+- **Fallback:** if something does not match (destination, depth in another render target) the
+  normal path runs and the step learns again.
+- **Pieces that were needed besides the compute:** `VK_IMAGE_USAGE_STORAGE_BIT` also on k_32_FLOAT
+  textures (the criterion only had 8888 and 24_8), and `Dbz3FindResolveTexture` accepting
+  k_32_FLOAT (R32_SFLOAT, 32 bpb load). Without the second piece the step never became ready and the
+  log showed the destination "learned" every frame (16,000 lines in the logs of 2026-10-16); 0067
+  fixed it and added the reason line `profundidade linear ainda nao (N)`.
+- **Precondition to verify in a new game:** the depth is intact in the render target because there
+  are no draws between its resolve and the quad (see the frame map). Confirm this in the capture
+  before reading from the render target instead of the texture.
+- **Logs:** `profundidade linear -> <address>` when learned; `profundidade linear por compute
+  (N frames, A=… B=…)` every 3000 frames; `profundidade linear falhou (N), volta ao caminho normal`
+  on fallback; `profundidade linear ainda nao (N)` with the reason (1 no single depth source, 2 no
+  destination texture, 3 texture without STORAGE, 4 compute pipeline not ready).
+- **Result** (logs of 2026-10-16 07:08/07:11): RG Cube 19.6 → 21.7 FPS, GPU 50 → 45 ms; RP5 ~50 FPS,
+  GPU 16–19 ms with effects. In the self-test the step was worth 4.5 ms on the RG Cube.
+
+### 7.3 Step 3: lean post-processing (0068, 0069, 0070)
+
+With effects off, the draw overrides skip the blurs but their resolves still run: 12 resolves in
+the post-processing (capture of 2026-10-16 07:07, RG Cube). Step 3 removes work that changes nothing.
+
+- **Null draws** (`dbz3_skip_null_draws`): draws that write nothing (no color, no depth/stencil, no
+  memexport) outside occlusion queries are skipped: the 24 points per frame (PS 2E37…, mask 0, no
+  depth).
+- **Duplicate resolves** (`dbz3_resolve_dedupe`): a resolve with no draws since the previous one and
+  the same parameters, to a destination that already holds that image, is skipped (0FF19000 after the
+  DOF is off).
+- **Dead resolves** (`dbz3_resolve_dedupe`): a destination whose writes are read only by skipped draws
+  for 120 consecutive writes stops being resolved (10009000 twice, 0F0B9000, 0DE59000 twice, and the
+  depth 0E921000, which only the step 2 quad read). A drawn draw that reads it again re-enables it
+  (that frame uses the old content). See the lesson on "no reader" in [section 9](#9-lessons-learned).
+- **Motion blur preparation** (`dbz3_bl_native_post_lite`): with motion blur off, its preparation
+  pass (PS 29D1F5CC913EBB07) and its resolve are skipped.
+- **No color load on full overwrite** (`dbz3_discard_full_overwrite`, 0070): a pass that starts with
+  an opaque quad covering the scissor does not load the color (`loadOp` DONT_CARE, render area =
+  scissor). This applies to every post-processing pass and saves bandwidth on tile-based GPUs.
+- **Logs:** `render nativo: N draws nulos, M resolves repetidos e K sem leitor saltados (D destinos
+  sem leitor agora)` every 3000 frames; `resolves: <address> (N KB) sem leitor ha 120 escritas,
+  deixa de ser resolvido`; `resolves: <address> voltou a ser lido, volta a ser resolvido`;
+  `passe sem carregar a cor (WxH em WxH; N ate agora)`.
+- **Result:** ~1.5 ms on the RG Cube in the self-test of 2026-10-16.
+
+### 7.4 Step 4: render into texture (0071, diagnostics in 0072)
+
+The Burst Limit post-processing is a chain of "full-screen quad → resolve to a texture → the next
+quad reads that texture". Each resolve costs a pass end and a 3.7 MB copy (on the Mali ~0.8 ms each,
+~17 per frame). Step 4 makes the pass draw directly into the destination texture.
+
+- **Recognition:** a pass that opens with an opaque quad covering the scissor gets a signature
+  (shaders, target, scissor, and what the quad samples).
+- **Learning:** while the pass runs normally, the resolve that ends it tells which texture it goes to.
+  After **3 frames with the same result** for a signature, the next pass with that signature draws
+  directly into that texture (8888 textures can be color attachments) and the resolve is skipped.
+- **Native work:** the texture view is used as the pass color attachment
+  (COLOR_ATTACHMENT_OPTIMAL); at the end, the memory is marked as resolved and the texture as loaded
+  and ready for reading.
+- **Fallback and bans:** the step gives up and **bans the signature** if another resolve comes, the
+  pass targets something else before the resolve, the texture is sampled inside the pass itself, a
+  draw falls outside the area, or the frame ends. It also bans the signature if a later normal pass
+  needs the render target contents that went to the texture instead.
+- **Requirement:** dynamic rendering. The RP5 system driver is Vulkan 1.1 without it, so step 4 does
+  not run there.
+- **Logs:** `render nativo: passes desenhados direto na textura: N (D desistencias, S assinaturas)`;
+  `desenho direto na textura <address> abandonado (<reason>); assinatura <sig> banida`;
+  `o render target ainda era preciso depois do passe <sig> (<reason>); fica banido`. Since 0072:
+  `passo 4: N assinaturas (R prontas, B banidas), F feitos, D desistencias; aprender falhou: ...;
+  inicio falhou: ...` every 3000 frames, and `passo 4: resolve de outro alvo (...)` when the resolve
+  comes from another render target.
+- **Status:** in the self-test of 2026-10-16 14:06 on the RG Cube the step did not start (no log line).
+  0072 makes the matching also accept the resolve's original EDRAM base and logs why the step does
+  not start. No measured gain yet.
+
+---
+
+## 8. Self-test results (2026-10-16)
+
+The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
+a fight and turns one optimization off at a time.
+
+**13:40, RP5 and RG Cube, effects on:** no optimization changes the image. RG Cube:
+
+| State | GPU ms per frame |
+|---|---:|
+| reference (everything on) | 43.6 (22.4 FPS) |
+| step 1 off | +1.4 |
+| step 2 off | +4.5 |
+| step 3 off | ~+1.5 |
+| direct render targets off | 79 |
+| resolve without memory off | 69 |
+
+In the reference state, drawing was 28 ms in 16 passes and resolves 13.7 ms at 17.5 per frame. Step 4
+targets those resolves.
+
+**14:06, RG Cube:** with `dbz3_rt_direct` on, Goku (P1, in the air) does not appear and the
+background has a different blur; on the RP5 it does not happen. Step 4 did not start.
+
+---
+
+## 9. Lessons learned
+
+1. **Never edit a published patch.** `apply-patches.sh` marks a patch as applied, so a changed version
+   does not enter on machines that already applied it. The first fix to 0066 was lost this way; it
+   had to ship as 0067.
+2. **Check dynamic rendering support before relying on it.** The Adreno 650 system driver is
+   Vulkan 1.1; a step that needs dynamic rendering (step 4) must detect it and stay off there.
+3. **"No reader" is not "dead".** The first version of the dead-resolve rule stopped resolving any
+   destination nobody read for 120 writes. On the RP5, the bloom target 100F9000 had no reader for
+   2 s between rounds (the composition does not run) and was read again afterwards. 0069 changed the
+   rule to "read **only by skipped draws**" (effect draws skipped by the overrides, the step 2 quad);
+   writes with no reader at all no longer count.
+4. **A self-test catches what a single device hides.** The Mali-specific problem with direct render
+   targets (a fighter missing) did not appear on the RP5. 0072 made each part of the direct render
+   targets (restores, depth restore, 1x Clear, uploads, resolve transition) a live switch so the
+   self-test can isolate it. Until the part is identified, `dbz3_rt_elide_restores` is on only on
+   Adreno (Dragon Burst launcher).
+5. **Confirm the capture's assumptions in the new game.** Step 2 reads depth from the render target
+   only because nothing draws between the resolve and the quad in Burst Limit.
+6. **Learn, then act.** Steps 2 and 4 never skip work on the first frames: they observe the normal
+   path, store the destination, and only then replace it, with a fallback on every mismatch.
+
+---
+
+## 10. What remains before the renderer is definitive
+
+In order:
+
+1. **Post-processing chain in compute** (Burst Limit step 3b): the whole chain in one compute (outline
+   ABBF, bloom B0133E/F59256, mask CAC24, DOF/color AA377), validated off the device against the
+   resolve images from the captures. With effects off the chain reduces to copying the scene to the
+   HUD target.
+2. **Scene passes:** the scene first pass only when an effect reads it; shadow resolution and filter
+   adjustable (graphics presets, see the
+   [fixed rule](PORTING_GUIDE.md#13-fixed-rule-for-every-port)).
+3. **D3D-level renderer:** replace the rendering at the XDK D3D library level, as planned for
+   Budokai 3 (hooks on the ~42 D3D functions, a command queue consumed by a Vulkan render thread,
+   resolves without copy, game shaders translated offline). The method is in
+   [PORTING_GUIDE.md, section 11.2](PORTING_GUIDE.md#112-stage-2-d3d-level-renderer-the-reusable-method).
+   At this point the emulated path stays only for what the D3D level does not see (memexport, direct
+   PM4, EDRAM reads without a resolve).
+
+---
+
+## 11. Checklist for a new game
+
+- [ ] Correct image on Vulkan (no translator bugs; compare with the PC D3D12 build if there is one).
+- [ ] Captures with resolve readback (8), texture events (9) and draw outcomes (10).
+- [ ] Frame map (a table like the one in section 4) and cost per pass on the weakest device.
+- [ ] Catalog patterns (A–D) and native patterns (E, F) looked for first; the XDK ones (`Clear()`,
+  final copy to the frontbuffer) repeat across games.
+- [ ] Each step with full recognition, destination learning, fallback, a HotReload switch, logs and a
+  test on every device.
+- [ ] Render self-test passed on every device (no optimization changes the image).
+- [ ] Fixed rule of the ports ([PORTING_GUIDE.md, section 13](PORTING_GUIDE.md#13-fixed-rule-for-every-port)):
+  graphics presets by GPU weight, 120 FPS mode, widescreen when viable.

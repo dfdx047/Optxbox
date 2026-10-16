@@ -84,7 +84,7 @@ def timeline_md(data):
          '%d shaders, %.1f MB de memoria capturada, tempo por draw: %s. %s' % (
              data['shaders'], data['memory_mb'], 'sim' if data['timing'] else 'nao', ' '.join(data['texts'])), '',
          'Legenda: `P` passe (draws seguidos no mesmo RT), `R` resolve, `S` swap. Etiquetas: A/B/C/D padroes '
-         '(docs/PATTERNS.md), D* = resolve lido so por restauros, fx:* efeito conhecido. ms = tempo por draw da '
+         '(docs/en/PATTERNS.md, docs/pt-BR/PADROES.md), D* = resolve lido so por restauros, fx:* efeito conhecido. ms = tempo por draw da '
          'captura (cada draw no seu passe: inflacionado, serve para comparar).', '']
     for fr in data['frames']:
         L.append('## Frame %d — %d draws, %d resolves, %d passes (minimo), %d trocas de RT' % (

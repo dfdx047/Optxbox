@@ -1,99 +1,122 @@
 # OptXbox
 
-Ferramenta de linha de comando para a **fase de otimização de GPU** de jogos de Xbox 360
-recompilados estaticamente (ReXGlue SDK, emulação de GPU derivada do Xenia sobre Vulkan) e
-portados para Android.
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-Portar o código é a parte fácil. O que tomou quase todo o tempo no port do
-**Dragon Ball Z Budokai 3 HD** (DBZ3-Android) foi otimizar a GPU em telemóveis com GPUs tiler
-(Adreno, Mali). O trabalho foi sempre o mesmo ciclo manual:
+Command-line tool and documentation for the **GPU optimization phase** of Android ports of statically
+recompiled Xbox 360 games (ReXGlue SDK, Xenia-derived GPU emulation over Vulkan), from the emulated GPU
+path to a native renderer.
 
-> capturar → ler a linha do tempo do frame → reconhecer um padrão → escrever um interruptor → medir
+Porting the code is the easy part. Almost all the time in the **Dragon Ball Z Budokai 3 HD** port
+(Dragon Fury, DBZ3-Android) went into optimizing the GPU on phones with tile-based GPUs (Adreno, Mali).
+The work was always the same manual loop:
 
-O OptXbox transforma esse ciclo em poucos comandos. As saídas são Markdown (para ler e colar
-numa conversa com um assistente de IA como o Claude) e JSON (para scripts), e são
-determinísticas: a mesma captura gera sempre o mesmo relatório.
+> capture → read the frame timeline → recognize a pattern → write a switch → measure
 
-Python 3 puro, sem dependências. Roda no PC de desenvolvimento (Linux/fish) e em sandboxes de IA.
+OptXbox turns that loop into a few commands. Its output is Markdown (to read, or to paste into a
+conversation with an AI assistant such as Claude) and JSON (for scripts), and it is deterministic: the
+same capture always produces the same report. The report labels are in Portuguese.
 
-## Por quê: o DBZ3 em números
+Pure Python 3, no dependencies. Runs on the development PC (Linux/fish) and in AI sandboxes.
 
-- **Snapdragon 865 (Adreno 650), driver do sistema:** de ~37 fps na luta para **60 fps travados**
-  (GPU ~16 ms por frame).
-- **Unisoc T770 (Mali-G57), driver do sistema:** de **13 para 22–24 fps** na luta.
+## Start here
 
-A maior parte veio de **cortar quebras de passe de render**, não de shaders: numa GPU tiler cada
-fim de passe grava e recarrega a cor e a profundidade do ecrã (~0,5 ms por vez no Mali-G57 a
-1280x720), e a emulação do EDRAM da Xenos gera dezenas deles por frame. No Mali, os fins de passe
-caíram de 73 para 28 por frame. Os padrões que os causavam (Clear do XDK em 4x MSAA, restauros
-de profundidade e de cor, resolves sem leitor) vêm da biblioteca D3D do XDK e devem repetir-se em
-outros jogos — é isso que a ferramenta procura.
+1. Read the [Porting Guide](docs/en/PORTING_GUIDE.md) to set up the project and get a correct first
+   image.
+2. Add the logs and captures listed in [Diagnostics](docs/en/DIAGNOSTICS.md) to the port.
+3. Install OptXbox and run your first test round with the [Tool guide](docs/en/TOOL.md).
+4. Optimize the emulated path with the [Pattern Catalog](docs/en/PATTERNS.md).
+5. Replace passes natively, step by step, with the [Native Renderer method](docs/en/NATIVE_RENDERER.md).
 
-## Uso rápido: uma rodada de testes num comando
+## Documentation
 
-Depois de jogar e tocar em **Exportar logs** em cada aparelho (com os aparelhos ligados por USB):
+| Document | English | Português (Brasil) |
+|---|---|---|
+| Porting guide: Xbox 360 → Android, from project setup to the native renderer | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
+| Native renderer: step-by-step method, with the Burst Limit steps 1–4 | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
+| Diagnostics: logs, captures, in-game render self-test, Export logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
+| Using OptXbox: test rounds and the optimization loop | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
+| Pattern catalog: A–D (XDK) and E–F (native renderer) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
+
+## Why: the results
+
+**Dragon Fury (Budokai 3 HD):**
+
+- **Snapdragon 865 (Adreno 650), system driver:** from ~37 fps in a fight to **60 fps** (GPU ~14.5 ms
+  per frame).
+- **Unisoc T770 (Mali-G57), system driver:** from **13 to 22–24 fps** in a fight.
+
+Most of it came from **cutting render pass breaks**, not from shaders: on a tile-based GPU each pass
+end stores and reloads the screen color and depth (~0.5 ms each time on the Mali-G57 at 1280x720), and
+the emulation of the Xenos EDRAM produces dozens of them per frame. On the Mali, pass ends fell from 73
+to 28 per frame. The patterns that caused them (XDK `Clear()` at 4x MSAA, depth and color restores,
+resolves without a reader) come from the XDK D3D library, which is what the tool looks for.
+
+**Dragon Burst (Burst Limit):** the same optimizations carried over (Snapdragon 865: 12–16 → 41–57 fps
+in a fight with effects on), and the first native renderer steps took the Mali-G57 to a 43.6 ms /
+22.4 fps reference in the render self-test of 2026-10-16.
+
+## Quick use: one test round in one command
+
+After playing and tapping **Export logs** on each device (with the devices connected over USB):
 
 ```
 cd ~/Optxbox && python3 -m optxbox report --adb
 ```
 
-O comando puxa o zip mais recente de cada aparelho para `optxbox-logs/<serial>/`, resume tudo em
-algumas dezenas de linhas por aparelho e compara com a rodada anterior guardada na mesma pasta.
-É esse texto que você cola na conversa com o Claude; os zips completos só são necessários quando o
-resumo não basta para explicar um problema (aí você anexa o zip daquele aparelho).
+The command pulls the most recent zip from each device into `optxbox-logs/<serial>/`, summarizes each
+device in a few dozen lines, and compares with the previous round stored in the same folder. That text
+is what you paste into the conversation; the full zips are needed only when the summary is not enough to
+explain a problem.
 
-Com zips já no PC: `python3 -m optxbox report zip1.zip zip2.zip` (e `--previous antigo.zip` para
-comparar com uma rodada escolhida).
+With zips already on the PC: `python3 -m optxbox report zip1.zip zip2.zip` (and `--previous old.zip` to
+compare with a chosen round). For Dragon Burst add `--adb-pattern "DragonBurst-logs-*.zip"`.
 
-## Instalação
+## Installation
 
 ```fish
-git clone <este repositório> optxbox
+git clone https://github.com/dfdx047/Optxbox.git optxbox
 cd optxbox
-python3 -m optxbox --help          # sem instalar
-pip install -e .                   # opcional: instala o comando `optxbox`
+python3 -m optxbox --help          # without installing
+pip install -e .                   # optional: installs the `optxbox` command
 ```
 
-Requer Python ≥ 3.8. Externo e opcional: o desmontador de ucode `xdisasm` (feito a partir do
-`shader.cpp` + `translator_disasm.cpp` do SDK; uso `xdisasm s <arquivo.bin>`) para o comando
-`shaders`.
+Requires Python 3.8 or later. External and optional: the ucode disassembler `xdisasm` (built from the
+SDK's `shader.cpp` + `translator_disasm.cpp`; usage `xdisasm s <file.bin>`) for the `shaders` command.
 
-## Fluxo em passos
+## Workflow in steps
 
-1. **Linha de base:** jogue o cenário fixo uns minutos e exporte o log.
+1. **Baseline:** play the fixed scene for a few minutes and export the log.
    `optxbox perf dragonfury_last.log --min-draws 200`
-2. **Captura:** "Capturar 2 frames" no app, no mesmo cenário.
-   `optxbox timeline captura.dfc --frame 0`
-3. **Análise:** `optxbox analyze captura.dfc --device mali` → tabela "O que tentar".
-4. **Interruptor:** `optxbox analyze captura.dfc --json -o a.json && optxbox cvars --from-analysis a.json`
-   → copie uma linha para o `cvars.txt` do app (ou escreva o interruptor no runtime, se o padrão
-   for novo).
-5. **Medir:** `optxbox compare base.log depois.log --min-draws 200`, e conferir a imagem.
-6. Repita a partir do 2.
+2. **Capture:** "Capture 2 frames" in the app, in the same scene.
+   `optxbox timeline capture.dfc --frame 0`
+3. **Analyze:** `optxbox analyze capture.dfc --device mali` → "O que tentar" (what to try) table.
+4. **Switch:** `optxbox analyze capture.dfc --json -o a.json && optxbox cvars --from-analysis a.json`
+   → copy one line into the app's `cvars.txt` (or write the switch in the runtime if the pattern is new).
+5. **Measure:** `optxbox compare base.log after.log --min-draws 200`, and check the image.
+6. Repeat from step 2.
 
-Detalhes, significado de cada categoria de GPU e classes de aparelho: [docs/WORKFLOW.md](docs/WORKFLOW.md).
-Catálogo de padrões e como cada um é detectado: [docs/PATTERNS.md](docs/PATTERNS.md).
-Render nativo (trocar passes do jogo por código nativo, passo a passo): [docs/RENDER_NATIVO.md](docs/RENDER_NATIVO.md).
+Details in [TOOL.md](docs/en/TOOL.md).
 
-## Comandos
+## Commands
 
-| comando | o que faz |
+| Command | What it does |
 |---|---|
-| `optxbox timeline <captura.dfc> [--frame N] [--draws]` | linha do tempo por frame: passes por configuração de RT, resolves (origem, tamanho, destino, leitores), swap |
-| `optxbox analyze <captura.dfc> [--device mali\|adreno6xx\|generic] [--json]` | padrões A–D, aliasing de EDRAM, resolves por tamanho, passes de tela cheia, shaders por draws, candidatos a pós-processamento, lista ordenada "o que tentar" |
-| `optxbox perf <log> [--min-draws N] [--max-draws N] [--device NOME]` | avg/p50/p95 de fps, GPU ms e cada categoria, fins de passe e causas, resolves por tamanho |
-| `optxbox compare <logA> <logB> [filtros]` | diferença B − A das mesmas métricas, marcando melhor/pior |
-| `optxbox cvars (--from-analysis a.json \| <captura.dfc>) [--include-optional] [--min-ms X]` | bloco de `cvars.txt` com comentários; efeitos que mudam a imagem saem comentados |
-| `optxbox shaders <captura.dfc> --dump PASTA [--disasm xdisasm]` | extrai o ucode de cada shader (`vs_<hash>.bin`/`ps_<hash>.bin`) e desmonta se houver `xdisasm` |
-| `optxbox d3dmap --generated <generated/> [--sdk SDK] [--anchor sub_X]` | mapa estático das funções D3D do XDK no código gerado pelo ReXGlue (cópia incluída do `tools/d3d_map.py` do DBZ3-Android) |
-| `optxbox profile` | imprime o perfil por omissão (DBZ3) em JSON, para adaptar a outro jogo com `--profile` |
+| `optxbox report [zips…] [--adb]` | short summary of Export logs zips (one per device), compared with the previous round |
+| `optxbox timeline <capture.dfc> [--frame N] [--draws]` | timeline per frame: passes per render target configuration, resolves (source, size, destination, readers), swap |
+| `optxbox analyze <capture.dfc> [--device mali\|adreno6xx\|generic] [--json]` | patterns A–D, EDRAM aliasing, resolves by size, full-screen passes, shaders by draws, post-processing candidates, ordered "what to try" list |
+| `optxbox perf <log> [--min-draws N] [--max-draws N] [--device NAME]` | avg/p50/p95 of fps, GPU ms and each category, pass ends and causes, resolves by size |
+| `optxbox compare <logA> <logB> [filters]` | difference B − A of the same metrics, marked better/worse |
+| `optxbox cvars (--from-analysis a.json \| <capture.dfc>) [--include-optional] [--min-ms X]` | `cvars.txt` block with comments; effects that change the image come out commented |
+| `optxbox shaders <capture.dfc> --dump DIR [--disasm xdisasm]` | extracts each shader's ucode (`vs_<hash>.bin` / `ps_<hash>.bin`) and disassembles it if `xdisasm` exists |
+| `optxbox d3dmap --generated <generated/> [--sdk SDK] [--anchor sub_X]` | static map of the XDK D3D functions in ReXGlue generated code (included copy of DBZ3-Android's `tools/d3d_map.py`) |
+| `optxbox profile` | prints the default profile (DBZ3) as JSON, to adapt to another game with `--profile` |
 
-Opções comuns: `--json`, `-o/--out ARQUIVO`, `--profile perfil.json`; `timeline`/`analyze`
-leem `<captura>.timing.txt` automaticamente se existir (`--timing` para outro caminho).
+Common options: `--json`, `-o/--out FILE`, `--profile profile.json`; `timeline` and `analyze` read
+`<capture>.timing.txt` automatically if it exists (`--timing` for another path).
 
-### Exemplos (dados reais do DBZ3, saída cortada)
+### Examples (real DBZ3 data, output trimmed)
 
-`optxbox timeline 20261014-002630.dfc --frame 0` (Mali-G57, luta):
+`optxbox timeline 20261014-002630.dfc --frame 0` (Mali-G57, fight):
 
 ```text
 P1   p640 4x C@0 D@1328          2 draws  vs=1 ps=1 tex=0  scissor 0,0-8192,8192  ms 10.78  @draw 0 [A]
@@ -128,7 +151,7 @@ P26  p1280 1x C@0 D@1328         1 draws  vs=1 ps=1 tex=1  scissor 0,0-1280,720 
 Cadeia de resolves a descer de tamanho (provavel brilho): 320x184 -> 160x96 -> 80x48
 ```
 
-`optxbox perf dragonfury_last.log --min-draws 200` (Mali-G57, só janelas de luta):
+`optxbox perf dragonfury_last.log --min-draws 200` (Mali-G57, fight windows only):
 
 ```text
 GPU: Mali-G57 (Vulkan 1.3.225) | janelas de 5 s com gpu_ms: 13 de 40 | filtro: min_draws=200.0
@@ -142,7 +165,7 @@ Causas de fim de passe: barreira de imagem (amostrar) 12.4, mudanca_de_render_ta
 barreira de imagem (render target) 3.2, command_processor.cpp:6103 1.8, ...
 ```
 
-`optxbox cvars --from-analysis a.json` (trecho):
+`optxbox cvars --from-analysis a.json` (excerpt):
 
 ```text
 # [B_depth_restore_as_color] Restauro da profundidade desenhado como cor (color base = depth base): 4.00 ocorr./frame, ~6.00 fins de passe/f poupados, ~2.53 ms/f estimados; tempo por draw 2.87 ms/f
@@ -154,102 +177,47 @@ dbz3_skip_depth_restore = true
 # dbz3_fx_bloom = false
 ```
 
-### Como ler as estimativas
+### Reading the estimates
 
-"ms/f est." = fins de passe poupados × custo de um fim de passe no aparelho (`--device`), escalado
-pela área do alvo. É uma heurística para **ordenar**, não uma previsão: subestima as
-transferências 4x → 1x (o padrão A deu ~8 ms/f de ganho real no Mali) e os achados não somam.
-"ms/f captura" soma o tempo por draw da captura, em que cada draw roda no seu próprio passe
-(inflacionado). A medida que vale é sempre o `compare` antes/depois.
+"ms/f est." = pass ends saved × the cost of one pass end on the device (`--device`), scaled by the target
+area. It is a heuristic to **order** findings, not a prediction: it underestimates 4x → 1x transfers
+(pattern A gave ~8 ms/f of real gain on the Mali) and findings do not add up. "ms/f captura" adds the
+time per draw of the capture, where each draw runs in its own pass (inflated). The measure that counts
+is always `compare` before/after.
 
-## Contrato de instrumentação
+## Instrumentation contract
 
-O OptXbox não fala com o aparelho: lê o que o runtime do port escreve. O port tem de
-implementar isto (a implementação de referência são os patches do DBZ3-Android ao ReXGlue SDK
-v0.10: 0016/0017/0018/0022 linha `perf`, 0027 captura, 0033/0043 fins de passe por causa, 0034 tempo por draw, 0032
-`rt_direct`).
+OptXbox does not talk to the device: it reads what the port's runtime writes. The port must implement
+the perf and pass-end log lines every 5 s, the two-frame `.dfc` capture, optionally the per-draw timing
+file, and an Export logs zip. The reference implementation is the set of patches from DBZ3-Android and
+Dragon Burst to ReXGlue SDK v0.10 (0016/0017/0018/0022 `perf` line, 0027 capture, 0033/0043 pass ends by
+cause, 0034 time per draw, 0032 `rt_direct`; Dragon Burst 0058/0061/0062 for capture records 8–10).
 
-### Captura `.dfc` (2 frames)
+The full formats (capture records 1–10, every log line, the Export logs zip) are in
+[DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md). The default log prefix is `dbz3: ` (`--prefix` for another).
+The GPU name comes from the SDK line `Vulkan device '<name>': API …`.
 
-Arquivo binário little-endian: `b"DFC1"` e depois registros `<u32 tipo><u32 tamanho><corpo>`.
+## Known limitations
 
-| tipo | nome | corpo |
-|---|---|---|
-| 1 | regs | `u32 n`, n × (`u32 índice`, `u32 valor`): registos da GPU escritos desde o último registro |
-| 2 | draw | `u32 prim, u32 index_count, u32 ib_32bit, u32 ib_endian, u32 ib_base, u32 ib_size, u64 vs_hash, u64 ps_hash, u32 draw_index` |
-| 3 | copy | resolve, com o estado de registos atual (`RB_COPY_*`, scissor). O draw anterior com `RB_MODECONTROL = 6` é o retângulo do resolve |
-| 4 | swap | `u32 frontbuffer, u32 largura, u32 altura, u32 frame_index` |
-| 5 | shader | `u32 tipo (0 VS, 1 PS), u64 hash, u32 n_dwords`, ucode Xenos em dwords na ordem do host |
-| 6 | memory | `u32 endereço físico, u32 n`, n bytes de memória do guest lida pelos draws seguintes (vértices, índices, texturas) |
-| 7 | text | comentário UTF-8 (ex. `dbz3 capture frames=2`) |
-
-Os hashes são os do Xenia (`ucode_data_hash`), os mesmos que os interruptores do runtime usam.
-
-Opcional: `<captura>.dfc.timing.txt` com uma linha por draw da captura,
-`draw ms acima_do_minimo vs ps prim indices rt_pitch rt_base msaa`, medido com cada draw no seu
-próprio passe.
-
-### Linhas de log (a cada janela de 5 s)
-
-```
-<prefixo>perf fps=… frames=… max_frame_ms=… cp_wait=…ms/f gpu_ms avg=… max=… >16.7=N >20=N
-    | outros=…ms desenho=…ms/Np transfer=…ms/Np resolve=…ms/Np texturas=…ms/Np swap=…ms/Np draws=N
-    | pior: … | resolves=R/f (X Mpx, atalho=…, sem_memoria=…) WxH:n … | cargas=…
-<prefixo>fins de passe N/f | <causa>:<linha> X/f | …
-<prefixo>perfil por draw: N draws, X ms (custo fixo por passe Y ms) | PS <hash> Xms/Nd | …
-<prefixo>rt_direct: N resolves eliminados, M restauros ignorados (F frames)
-```
-
-O prefixo por omissão é `dbz3: ` (`--prefix` para outro). O nome do GPU vem da linha do SDK
-`Vulkan device '<nome>': API …`. Cada categoria de GPU é a soma do tempo de GPU (timestamps) dos
-passes atribuídos a ela; o `/Np` é o número desses passes por frame.
-
-## Limitações conhecidas
-
-- A captura vê registos, draws, resolves e memória — **não** vê uploads, barreiras nem os passes
-  extras que o runtime cria. O modelo de passes da captura é o mínimo; os fins de passe reais
-  vêm do `perf`.
-- Vértices só são lidos em draws com ≤ 6 vértices e formatos float de 32 bits (o suficiente
-  para retângulos de tela cheia). MRT (`RB_COLOR1..3`) não é considerado.
-- Os padrões e os nomes dos interruptores foram validados num só jogo (DBZ3). Os hashes do
-  Clear do XDK devem repetir-se em jogos com a mesma versão do D3D, mas isso ainda não foi
-  confirmado.
+- The capture sees registers, draws, resolves and memory, **not** uploads, barriers or the extra passes
+  the runtime creates. The capture pass model is the minimum; the real pass ends come from `perf`.
+- Vertices are read only in draws with ≤ 6 vertices and 32-bit float formats (enough for full-screen
+  rectangles). MRT (`RB_COLOR1..3`) is not considered.
+- The patterns and switch names were validated in DBZ3 and carried over to Burst Limit. The XDK
+  `Clear()` hashes differ between XDK versions (Burst Limit uses another pair); the default profile
+  lists only the DBZ3 pair, and without a matching hash the detection uses the shape of the draw.
+- The native renderer patterns E and F are documented but not yet detected by `analyze`.
 
 ## Roadmap
 
-- Gerar automaticamente os hooks do renderizador nativo / interruptores a partir do mapa do
-  `d3dmap` e dos padrões encontrados.
-- Relatório HTML com a linha do tempo navegável.
-- Biblioteca de padrões crescendo por jogo; próximos alvos: **Dragon Ball Raging Blast** e os
-  jogos de **Naruto** do Xbox 360.
-- Custos por fim de passe medidos para mais GPUs (Adreno 7xx/8xx, Mali G610/G710).
+- Generate the native renderer hooks and switches automatically from the `d3dmap` map and the patterns
+  found.
+- Automatic detection of the native renderer patterns E and F.
+- HTML report with a navigable timeline.
+- Pattern library growing per game; next targets: **Dragon Ball Raging Blast** and the Xbox 360
+  **Naruto** games.
+- Pass-end costs measured for more GPUs (Adreno 7xx/8xx, Mali G610/G710).
 
----
+## License
 
-## English summary
-
-**OptXbox** is a stdlib-only Python 3 CLI that speeds up the GPU *optimization* phase of
-Android ports of statically-recompiled Xbox 360 games (ReXGlue SDK, Xenia-derived GPU
-emulation over Vulkan). It turns the manual loop *capture → read frame timeline → recognize
-pattern → write a switch → measure* into a few commands with deterministic Markdown/JSON output
-that pastes cleanly into a conversation with an AI coding assistant.
-
-- `timeline` — per-frame render passes, resolves (source, size, destination, readers), swap.
-- `analyze` — detects XDK D3D patterns that break render passes on tiler GPUs: (A) `Clear()` as a
-  half-width 4x MSAA rect, (B) depth restored as color, (C) color copy + identity restore
-  (verified from decoded vertex data, not just the shader hash), (D) resolves with no reader;
-  plus EDRAM aliasing, resolve stats, heavy full-screen shaders, known effects and bloom chains.
-  Ranks "what to try" with the DBZ3 switch names.
-- `perf` / `compare` — summarize and diff the runtime's 5-second perf lines (fps, GPU ms per
-  category, pass ends per frame by cause).
-- `cvars` — emits a commented `cvars.txt` snippet; switch names come from a JSON profile
-  (default: DBZ3).
-- `shaders`, `d3dmap`, `profile` — ucode extraction (optional `xdisasm`), static D3D function
-  map of ReXGlue-generated code, profile template.
-
-Results that motivated it (DBZ3-Android): Snapdragon 865 from ~37 fps to a locked 60;
-Mali-G57 from 13 to 22–24 fps — mostly by cutting render-pass breaks. The game build must
-implement the instrumentation contract above (capture format + log lines); the DBZ3-Android
-patches to ReXGlue SDK v0.10 are the reference implementation.
-
-License: MIT, © 2026 dfdx047.
+MIT, © 2026 dfdx047.

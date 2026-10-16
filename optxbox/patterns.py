@@ -1,6 +1,6 @@
 """Deteccao de padroes numa captura .dfc e estimativa do custo em fins de passe.
 
-Padroes do D3D do XDK vistos no DBZ3 (ver docs/PATTERNS.md):
+Padroes do D3D do XDK vistos no DBZ3 (ver docs/pt-BR/PADROES.md):
   A  Clear() = retangulo 4x MSAA de meia largura, seguido de draws a 1x no mesmo EDRAM
   B  restauro da profundidade desenhado como cor (color base == depth base)
   C  copia da cor + restauro identidade (resolve -> passe noutro RT -> copia de volta)
