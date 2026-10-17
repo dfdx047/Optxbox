@@ -356,16 +356,14 @@ the logic is validated.
 
 **Status in Dragon Burst:**
 
-- The launcher offers 30/60/120 FPS (`frame_rate`, a Burst Limit Recompiled cvar: "30" original,
-  "60" is the PC patch). With 120 the app notes: "120 FPS is only smoother on a 120 Hz screen and
-  needs a strong GPU. The game keeps its normal speed."
-- **Android side:** the display refresh mode must follow the chosen FPS. Today
-  `GameActivity.requestSixtyHz` **always forces 60 Hz** (`preferredRefreshRate = 60`, the 60 Hz mode
-  by id, `Surface.setFrameRate(60, FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)`), whatever `frame_rate` is;
-  this is being fixed. Dragon Fury has the same method (its ESTADO: "120 Hz presenting the same
-  frame", and the 8/25 ms judder on a 120 Hz screen that led to requesting 60 Hz).
-- Another agent is implementing it right now: real 120 through `frame_rate` and a **frame
-  interpolation** option.
+- The launcher offers 30 / 60 / 120 (native) / 120 (interpolated); the two 120 options appear only on
+  110 Hz+ screens (patch 0092, [FRAME_RATE.md](FRAME_RATE.md)).
+- **Android side:** until 0092, `GameActivity.requestSixtyHz` **always forced 60 Hz**
+  (`preferredRefreshRate = 60`, the 60 Hz mode by id, `Surface.setFrameRate(60,
+  FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)`), whatever `frame_rate` was, so 120 never reached the
+  screen. Now `requestDisplayRate(hz)` follows the output rate with the same method. Dragon Fury has
+  the same 60 Hz code (its ESTADO: "120 Hz presenting the same frame", and the 8/25 ms judder on a
+  120 Hz screen that led to requesting 60 Hz) and needs the same change.
 - Budget: a real 120 FPS needs ≤ 8.3 ms GPU per frame; the RP5 is at ~13.5–14.5 ms in BL and
   ~14.5 ms in DBZ3. Hence interpolation as an option.
 
@@ -374,8 +372,25 @@ frame limit and what depends on a fixed frame time are still to be found.
 
 ### 120 FPS — Dragon Burst implementation details
 
-> **[TO BE FILLED IN]** This section will be completed when the Dragon Burst implementation is done
-> (real 120 via `frame_rate`, frame interpolation as an option, display mode following the FPS).
+Full write-up: [FRAME_RATE.md](FRAME_RATE.md). In short:
+
+- **Native 120** (`frame_rate = "120"`): the game's frame interval goes to 1 and the guest vblank to
+  120 Hz, so the game renders 120 distinct frames. Burst Limit's simulation follows real time (the PC
+  build offers 120/144/unlocked with fixes for the pause gate, play time and cutscene clocks), so the
+  speed stays normal by design; it is marked experimental (not checked on our side for cutscenes and
+  online, and it needs ≤ 8.3 ms of GPU per frame).
+- **Interpolated 120** (`frame_rate = "60"` + `dbz3_frame_interpolation`): SDK patch 0092 generates a
+  frame halfway between each two game frames in the Vulkan presenter, on the guest output before
+  FSR: symmetric block motion search (1/16 then 1/4 resolution, luma + chroma), per-pixel choice
+  among block vectors with a coherence check, unchanged pixels kept (HUD), scene cuts and occlusions
+  fall back. Both frames are queued to a FIFO swapchain, which spaces them by one vblank; one display
+  frame (8.3 ms) of latency. Estimated 1-1.5 ms on the Odin 3, 2-4 ms on an Adreno 650.
+- Perf line: `game_fps=` and `presented_fps=`, plus `interp=gerados:N sem_gerar:N gpu:X.XXms
+  recurso:X% cortes:N`. Self-test: an `Apresentacao:` line with the present mode, display Hz and
+  interpolation state.
+- For Dragon Fury: the SDK part and the app shell (`requestDisplayRate`, `DisplayRates`,
+  `FrameMode`, the two JNI calls) carry over as they are; interpolated 120 needs only a steady 60;
+  native 120 needs Budokai 3's fixed per-frame steps found first.
 
 ---
 
@@ -446,6 +461,6 @@ Condensed from [NATIVE_RENDERER.md §7.9, §9](NATIVE_RENDERER.md#9-lessons-lear
   check the `Rendering below 1x` lines and `cargas` near 0 at 540p.
 - [ ] Presets by SoC (table in §6.3) adjusted to B3 measurements.
 - [ ] 120 FPS: display mode follows the FPS (do not force 60 Hz); real 120 only with the timing logic
-  fixed; interpolation as an option (see the section to be filled in).
+  fixed; interpolation as an option ([FRAME_RATE.md](FRAME_RATE.md) §7).
 - [ ] Developer options behind a developer mode, if needed.
 - [ ] Final logs export from each device kept with the date.

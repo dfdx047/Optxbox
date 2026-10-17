@@ -657,6 +657,15 @@ Todo port com renderizador nativo tem de trazer, no launcher:
    frames do jogo (vblank / intervalo do swap) e corrigir tudo o que depende de um tempo fixo por frame
    (física, animações, temporizadores, lógica por tick). Sem a correção do tempo o jogo roda acelerado,
    então o modo só entra quando a lógica estiver validada.
+   Publique como duas opções, que só aparecem em telas de 110 Hz ou mais
+   ([TAXA_DE_QUADROS.md](TAXA_DE_QUADROS.md), patch 0092 do Dragon Burst): **120 (nativo)**, o próprio
+   jogo a 120 (experimental até o tempo ser validado com cronômetro), e **120 (interpolado)**, o jogo a
+   60 com um quadro gerado entre cada dois pelo presenter Vulkan (não depende do jogo: busca de
+   movimento na saída do guest, HUD mantido pelos pixels que não mudam, cortes de cena e oclusões caem
+   no recurso; cerca de 1-3 ms de GPU e um quadro da tela de latência). A activity do Android tem de
+   pedir o modo da tela que corresponde à taxa de saída (pelo id do modo mais `Surface.setFrameRate`),
+   nunca 60 Hz fixos, e informar a taxa real ao runtime; a linha perf mostra `game_fps` e
+   `presented_fps` lado a lado.
 3. **Widescreen / ultrawide** quando for viável. Exige mexer na câmera e no HUD do motor do jogo, por
    isso é por jogo e só quando o custo compensar. Para escalar isso a muitos jogos seria preciso uma
    ferramenta que encontre a matriz de projeção e os layouts de HUD automaticamente (ainda não

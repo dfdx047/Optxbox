@@ -356,16 +356,14 @@ depois de a lógica estar validada.
 
 **Estado no Dragon Burst:**
 
-- O launcher tem 30/60/120 FPS (`frame_rate`, cvar do Burst Limit Recompiled: "30" original, "60" é
-  o patch do PC). Com 120 o app avisa: "120 FPS só fica mais fluido numa tela de 120 Hz e pede uma
-  GPU forte. O jogo mantém a velocidade normal."
-- **Lado Android:** o modo de atualização da tela tem de seguir o FPS escolhido. Hoje o
-  `GameActivity.requestSixtyHz` **força 60 Hz sempre** (`preferredRefreshRate = 60`, modo de 60 Hz
-  pelo id, `Surface.setFrameRate(60, FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)`), seja qual for o
-  `frame_rate`; está sendo corrigido. O Dragon Fury tem o mesmo método (no ESTADO dele: "120 Hz a
-  apresentar o mesmo frame", e o judder de 8/25 ms numa tela de 120 Hz que levou a pedir 60 Hz).
-- Outro agente está implementando agora: 120 real via `frame_rate` e uma opção de **interpolação de
-  frames**.
+- O launcher tem 30 / 60 / 120 (nativo) / 120 (interpolado); as duas opções de 120 só aparecem em
+  telas de 110 Hz ou mais (patch 0092, [TAXA_DE_QUADROS.md](TAXA_DE_QUADROS.md)).
+- **Lado Android:** até o 0092 o `GameActivity.requestSixtyHz` **forçava 60 Hz sempre**
+  (`preferredRefreshRate = 60`, modo de 60 Hz pelo id, `Surface.setFrameRate(60,
+  FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)`), fosse qual fosse o `frame_rate`, então o 120 nunca chegava
+  à tela. Agora o `requestDisplayRate(hz)` segue a taxa de saída com o mesmo método. O Dragon Fury tem
+  o mesmo código de 60 Hz (no ESTADO dele: "120 Hz a apresentar o mesmo frame", e o judder de 8/25 ms
+  numa tela de 120 Hz que levou a pedir 60 Hz) e precisa da mesma mudança.
 - Orçamento: 120 FPS reais pedem ≤ 8,3 ms de GPU por frame; o RP5 está em ~13,5–14,5 ms no BL e
   ~14,5 ms no DBZ3. Por isso a interpolação como opção.
 
@@ -374,8 +372,26 @@ limite de frames do Budokai 3 e o que nele depende de tempo fixo.
 
 ### 120 FPS — detalhes da implementação do Dragon Burst
 
-> **[A PREENCHER]** Esta seção será completada quando a implementação do Dragon Burst terminar
-> (120 real via `frame_rate`, interpolação de frames como opção, modo da tela seguindo o FPS).
+Texto completo: [TAXA_DE_QUADROS.md](TAXA_DE_QUADROS.md). Em resumo:
+
+- **120 nativo** (`frame_rate = "120"`): o intervalo de quadros do jogo vai para 1 e o vblank do
+  guest para 120 Hz, então o jogo desenha 120 quadros diferentes. A simulação do Burst Limit segue o
+  tempo real (o build do PC tem 120/144/sem limite, com correções para a trava da pausa, o tempo de
+  jogo e os relógios das cenas), então a velocidade fica normal por construção; está marcado como
+  experimental (cenas e online não conferidos do nosso lado, e precisa de ≤ 8,3 ms de GPU por quadro).
+- **120 interpolado** (`frame_rate = "60"` + `dbz3_frame_interpolation`): o patch 0092 do SDK gera um
+  quadro no meio de cada dois quadros do jogo no presenter Vulkan, na saída do guest antes do FSR:
+  busca de movimento simétrica por blocos (1/16 e depois 1/4 da resolução, luma + cor), escolha por
+  pixel entre vetores de blocos com teste de coerência, pixels que não mudam mantidos (HUD), cortes de
+  cena e oclusões caem no recurso. Os dois quadros vão para um swapchain FIFO, que os separa por um
+  vblank; um quadro da tela (8,3 ms) de latência. Estimativa de 1-1,5 ms no Odin 3 e 2-4 ms numa
+  Adreno 650.
+- Linha perf: `game_fps=` e `presented_fps=`, mais `interp=gerados:N sem_gerar:N gpu:X.XXms
+  recurso:X% cortes:N`. Autoteste: uma linha `Apresentacao:` com o modo de apresentação, os Hz da tela
+  e o estado da interpolação.
+- Para o Dragon Fury: a parte do SDK e o app (`requestDisplayRate`, `DisplayRates`, `FrameMode`, as
+  duas chamadas JNI) passam como estão; o 120 interpolado só precisa de 60 estáveis; o 120 nativo
+  precisa antes dos passos fixos por quadro do Budokai 3.
 
 ---
 
@@ -446,6 +462,6 @@ Condensado de [RENDER_NATIVO.md §7.9, §9](RENDER_NATIVO.md#9-lições-aprendid
   conferir as linhas `Rendering below 1x` e `cargas` perto de 0 a 540p.
 - [ ] Predefinições por SoC (tabela do §6.3) ajustadas pelas medidas do B3.
 - [ ] 120 FPS: modo da tela seguindo o FPS (não forçar 60 Hz); 120 real só com a lógica de tempo
-  corrigida; interpolação como opção (ver a seção a preencher).
+  corrigida; interpolação como opção ([TAXA_DE_QUADROS.md](TAXA_DE_QUADROS.md) §7).
 - [ ] Opções de desenvolvedor atrás de um modo de desenvolvedor, se for o caso.
 - [ ] Export de logs final de cada aparelho guardado com a data.

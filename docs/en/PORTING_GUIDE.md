@@ -655,6 +655,14 @@ Every port with a native renderer must ship, in the launcher:
    game's frame limit (vblank / swap interval) and fix everything that depends on a fixed time per
    frame (physics, animations, timers, per-tick logic). Without the timing fix the game runs fast,
    so the mode is enabled only once the logic is validated.
+   Ship it as two options, shown only on 110 Hz+ screens ([FRAME_RATE.md](FRAME_RATE.md), Dragon
+   Burst patch 0092): **120 (native)**, the game itself at 120 (experimental until the timing is
+   validated with a stopwatch), and **120 (interpolated)**, the game at 60 with a frame generated
+   between each two by the Vulkan presenter (game-agnostic: motion search on the guest output, HUD
+   kept from unchanged pixels, scene cuts and occlusions fall back; about 1-3 ms of GPU and one
+   display frame of latency). The Android activity must request the display mode that matches the
+   output rate (by mode id plus `Surface.setFrameRate`), never a fixed 60 Hz, and report the real
+   rate to the runtime; the perf line shows `game_fps` and `presented_fps` side by side.
 3. **Widescreen / ultrawide** when viable. It requires changing the camera and the HUD in the game
    engine, so it is per game and only when the cost is worth it. Scaling it to many games would need
    a tool that finds the projection matrix and the HUD layouts automatically (not written yet).
