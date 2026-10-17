@@ -547,6 +547,53 @@ Mali de 15–16/10); a ferramenta deteta-os e diz.
   menos onde o passo 4 já os desenha na textura), menos quatro computes 640x360 (11 leituras por
   pixel) e quatro cópias de 0,9 MB: ~0,8–1,2 ms por frame.
 
+### 7.9 Passo 3b, a composição do brilho (0085)
+
+**O que o passe faz** (VS 36FB87D39CDD870F — o mesmo VS do quad do passo 2 —, PS F59256F3F90DE9FF,
+alvo 1280x720): `oC0 = tf1 · c0.x + tf0 · c0.w` com c0 = (8, 0, 0, 1); tf0 = a cena 0DE59000 (ponto,
+o texel do próprio pixel), tf1 = o brilho desfocado 100F9000 (640x360, **bilinear**, borda "halfway").
+O UV (0,5..1280,5)/(1280, 720) põe a amostra de tf1 em ((x+0,5)/2 − 0,5) texels: pesos exatamente
+0,75/0,25 (o texel `(x−1)>>1` e o seguinte; 0,75 no seguinte para x par). Resolvido para 0E1F1000 e,
+na primeira cadeia, outra vez para 0F7E9000 (a mesma imagem); o render target não é lido depois (o
+draw seguinte é o quad do Clear 4x MSAA), por isso saltar o draw não deixa nada velho.
+
+**Trabalho nativo:** `KIND 2`: um `texelFetch` da cena, 4 do brilho, os pesos bilineares como
+produtos de (1−f) e f em fp32, depois `t1·c0.x + t0·c0.w` com `precise`. Cada resolve do render
+target até ao draw seguinte (0E1F1000 e 0F7E9000) corre o compute e copia para as texturas desse
+destino; a instância aprende os dois destinos (as duas cadeias partilham a instância).
+
+**Validação fora do aparelho** (`tools/ref_glow.py`, compara também o segundo resolve):
+**24 draws em 19 capturas** (8 no Mali; 5 com o segundo resolve, igual ao primeiro): **erro máximo
+1**, 0–4494 pixels a ±1 por draw (Adreno ≤ 0,09% dos pixels, Mali ≤ 0,5%; 15 959 em 22,1 milhões no
+total), **todos em empates exatos em .5** (a menos de 5e−5) e sempre com a referência a arredondar
+para cima onde a GPU arredondou para baixo: o resultado bilinear da TMU fica um nada abaixo da média
+exata em alguns empates, o mesmo efeito da redução, aqui ampliado pelo ×8. Excluídos: 4 draws em que
+a composição não correu nessa build. Com pesos exatos a referência não erra fora dos empates, por isso
+a posição da amostra e os pesos estão certos; para ser bit a bit seria preciso a própria TMU (sampler
+de hardware com coordenadas não normalizadas no compute), fica como opção se o aparelho mostrar
+alguma diferença.
+
+- **Reconhecimento:** como nos outros, mais alvo pitch 1280 (viewport 640/640/−360/360), VS c0 =
+  (1280, 720, 0, 0), vértices UV = (x+0,5)·1280 + 0,5, (0,5−y)·720 + 0,5, PS c0.x e c0.w finitos; tf0
+  8888 1280x720 **ponto**, tf1 8888 640x360 bilinear, os dois com borda aresta/halfway. Código 19 =
+  tf1.
+- **Prontidão:** código 3 = a textura da cena 0DE59000 em falta/desatualizada (está em dia quando o
+  resolve da cena passa pelo resolve direto ou pelo passo 4), código 4 = a textura do brilho
+  desatualizada (desfoque desligado ou ainda não ativo).
+- **Logs:** `composicao do brilho -> 0E1F1000 (..., 1 destino(s))` e `-> 0F7E9000 (..., 2
+  destino(s))` ao aprender; `composicao do brilho por compute ativo (0E1F1000 <- 0DE59000 + 100F9000;
+  1280x720, N textura(s), troca R/B 1)` uma vez; `composicao do brilho por compute: P passes, F
+  falhas, ...` (≈3 passes por frame: 2 + 1 resolves); `ainda nao (N)` / `falhou (N)` como antes.
+- **Interruptor:** `dbz3_bl_native_glow_composite` (HotReload, ligado), no autoteste "composicao do
+  brilho por compute (passo 3b)", no launcher com o "pós-processamento enxuto".
+- **Ganho esperado no RP5:** os dois draws (0,47 ms/frame) e a maior parte dos três resolves
+  (1,3–2,0 ms/frame: o passo 4 não fica com este passe, é resolvido duas vezes), menos três computes
+  1280x720 (5 leituras por pixel) e três cópias de 3,7 MB: ~0,8–1,5 ms por frame.
+
+**A cadeia toda** (0080 + 0083–0085) no RP5, pelos custos das capturas: draws 0,9 + 0,33 + 0,84 +
+0,47 ≈ 2,5 ms e resolves 1,2 + 0,3 + 0,6 + 1,3–2,0 ≈ 3,4–4,1 ms por frame (menos o que o passo 4 já
+tira), trocados por 9 computes pequenos e 9 cópias (≈ 24 MB de cópias por frame).
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela

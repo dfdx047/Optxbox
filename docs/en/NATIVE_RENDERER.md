@@ -543,6 +543,52 @@ the tool detects and reports them.
   less where step 4 already draws them into the texture), minus four 640x360 computes (11 fetches per
   pixel) and four 0.9 MB copies: ~0.8–1.2 ms per frame.
 
+### 7.9 Step 3b, the glow composite (0085)
+
+**What the pass does** (VS 36FB87D39CDD870F — the same VS as step 2's quad —, PS F59256F3F90DE9FF,
+target 1280x720): `oC0 = tf1 · c0.x + tf0 · c0.w` with c0 = (8, 0, 0, 1); tf0 = the scene 0DE59000
+(point, the pixel's own texel), tf1 = the blurred glow 100F9000 (640x360, **bilinear**, clamp to
+halfway). The UV (0.5..1280.5)/(1280, 720) puts the tf1 sample at ((x+0.5)/2 − 0.5) texels: weights
+exactly 0.75/0.25 (texel `(x−1)>>1` and the next one; 0.75 on the next one for even x). Resolved to
+0E1F1000 and, in the first chain, again to 0F7E9000 (same image); the render target is not read
+afterwards (the next draw is the 4x MSAA clear quad), so skipping the draw leaves nothing stale.
+
+**Native work:** `KIND 2`: one `texelFetch` of the scene, 4 of the glow, the bilinear weights as
+products of (1−f) and f in fp32, then `t1·c0.x + t0·c0.w` with `precise`. Each resolve of the render
+target until the next draw (both 0E1F1000 and 0F7E9000) runs the compute and copies into that
+destination's textures; the instance learns both destinations (the two chains share the instance).
+
+**Validation off the device** (`tools/ref_glow.py`, also comparing the second resolve):
+**24 draws in 19 captures** (8 Mali; 5 with the second resolve, identical to the first): **max error
+1**, 0–4,494 pixels at ±1 per draw (Adreno ≤ 0.09% of the pixels, Mali ≤ 0.5%; 15,959 out of 22.1
+million in total), **every one of them on an exact .5 tie** (within 5e−5) and always the reference
+rounding up where the GPU rounded down: the TMU's bilinear result is a hair below the exact average
+on some ties, the same effect as in the downsample, magnified here by the ×8. Excluded: 4 draws where
+the composite did not run in that build. With exact weights the reference has no error away from
+ties, so the sample position and weights are right; bit-exactness would need the TMU itself
+(hardware sampler with unnormalised coordinates in the compute), left as an option if the device
+shows any difference.
+
+- **Recognition:** as the others, plus target pitch 1280 (viewport 640/640/−360/360), VS c0 =
+  (1280, 720, 0, 0), vertices UV = (x+0.5)·1280 + 0.5, (0.5−y)·720 + 0.5, PS c0.x and c0.w finite;
+  tf0 8888 1280x720 **point**, tf1 8888 640x360 bilinear, both edge/halfway clamp. Code 19 = tf1.
+- **Readiness:** code 3 = the scene texture 0DE59000 missing/out of date (it is up to date when the
+  scene resolve goes through the direct resolve or step 4), code 4 = the glow texture out of date
+  (blur off or not active yet).
+- **Logs:** `composicao do brilho -> 0E1F1000 (..., 1 destino(s))` and `-> 0F7E9000 (..., 2
+  destino(s))` while learning; `composicao do brilho por compute ativo (0E1F1000 <- 0DE59000 +
+  100F9000; 1280x720, N textura(s), troca R/B 1)` once; `composicao do brilho por compute: P passes,
+  F falhas, ...` (≈3 passes per frame: 2 + 1 resolves); `ainda nao (N)` / `falhou (N)` as before.
+- **Switch:** `dbz3_bl_native_glow_composite` (HotReload, on), self-test "composicao do brilho por
+  compute (passo 3b)", launcher with "lean post-processing".
+- **Expected gain on the RP5:** the two draws (0.47 ms/frame) and most of the three resolves
+  (1.3–2.0 ms/frame: step 4 cannot take this pass, it is resolved twice), minus three 1280x720
+  computes (5 fetches per pixel) and three 3.7 MB copies: ~0.8–1.5 ms per frame.
+
+**The whole chain** (0080 + 0083–0085) on the RP5, from the captured costs: draws 0.9 + 0.33 + 0.84
++ 0.47 ≈ 2.5 ms and resolves 1.2 + 0.3 + 0.6 + 1.3–2.0 ≈ 3.4–4.1 ms per frame (less what step 4
+already removes), replaced by 9 small computes and 9 copies (≈ 24 MB of copies per frame).
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
