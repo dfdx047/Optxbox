@@ -669,6 +669,82 @@ o tempo da captura dá 15–16 ms aos draws da sombra (10–13%), mas o tempo po
 captura vem inflacionado (um flush dos tiles por draw medido); uma corrida A/B de perf no RG Cube é a
 forma de ver se uma sombra de resolução mais baixa conta lá.
 
+### 7.12 Os passos nativos abaixo de 1x (0091)
+
+**O que o 0089 deixou.** Renderizar abaixo de 1x (`draw_resolution_percent`, 0089) mantém os render
+targets em 1x e desenha no canto superior esquerdo, na `percent`; as texturas feitas de dados
+resolvidos são criadas com `DownscaleCeil(tamanho, percent)` e carregadas desse canto. O 0089
+desligava ali todos os passos nativos que dependem do tamanho. No RG Cube (17/10 07:12, 540p = 75%,
+FSR) isso **não deu ganho nenhum**: 20–24 FPS, GPU 42–50 ms, com desenho 17–23 ms, resolves 12–14 ms
+e cargas de textura 8–9 ms (11–13 por frame), contra desenho 27–37, resolves 7–10 e cargas ~0 em 720p
+com os passos nativos ligados. Os pixels economizados foram consumidos pelos passos desligados: toda
+textura resolvida voltava a ser carregada da memória a cada frame (sem o atalho resolve → textura) e o
+passo 4 deixou de tirar resolves. As cargas listadas como `1280x720f6` não eram texturas de 720p: o
+contador mostrava o tamanho do guest de uma textura que no host tem 960x540 (o 0091 mostra o tamanho
+no host).
+
+**O que quebrava em cada passo, e a correção.**
+
+- **Atalho resolve → textura (e o modo sem memória), passo 4.** Procuravam a textura pelo retângulo do
+  resolve (960x544, do host) e comparavam o pitch do destino (1280, do guest) com ele; a textura tem a
+  chave do tamanho do guest (1280x720) e é uma textura `scaled_resolve`. Agora o `ResolveInfo` também
+  traz o retângulo do guest (`dbz3_guest_width/height`, alinhado como o do host); os passos procuram a
+  textura com ele (`scaled_resolve` abaixo de 1x), escrevem o tamanho da textura no host
+  (`Dbz3TextureWidth/Height`) e exigem que o retângulo do host cubra a textura inteira. O framebuffer
+  e a área do passe do passo 4 têm o tamanho da textura no host (antes, o do resolve: 544 linhas para
+  uma imagem de 540), e essas texturas agora podem ser alvo de cor / STORAGE. **Exatos em qualquer
+  percentagem**: copiam texel a texel do canto do render target, que é o que o resolve seguido da carga
+  faz.
+- **Passos que refazem as contas do jogo (1, 2, 3b).** Com a posição s na tela do guest, o centro do
+  pixel do host é i + 0,5 = f·(s + 0,5) (f = percent/100; o meio pixel do Xenia é escalado junto com
+  o viewport). Um quad de tela inteira com UV = UV0 + a·s (texels do guest), amostrando uma textura do
+  host de largura W_h feita de uma largura do guest W_g, lê X = (UV0 + a·s + k)/W_g·W_h, sendo k o
+  deslocamento do VS em texels do guest. Se W_h = f·W_g exato, X = a·(i + 0,5) + f·(UV0 − a/2) + f·k,
+  e todos os quads do Burst Limit têm UV0 = a/2 (redução 1 e 2, os outros 0,5 e 1), então **X =
+  a·(i + 0,5) + f·k**: a fórmula de 1x em texels do host, com os deslocamentos do guest multiplicados
+  por f. Consequências:
+  - Passo 1, passo 2, composição do brilho: k = 0, as mesmas fórmulas nos tamanhos do host.
+  - Contorno: vizinhos com amostra de ponto a ±f: continuam sendo o texel ao lado no host para
+    0,5 < f < 1,5.
+  - Redução e desfoque: amostras bilineares a f·k texels do host (75%: 0,75, 1,5, 2,25, 3, 3,75), não
+    mais texels inteiros. Uma variante `SCALED` dos dois kernels faz o bilinear à mão com esses pesos
+    (exatos quando 16·percent é múltiplo de 100); em 1x ficam os kernels validados (pipelines
+    separados).
+  - Quando W_h é arredondado (67%: 857,6 → 858, 482,4 → 483) as amostras escorregam: na vertical, a
+    partir da linha 402, o próprio quad do jogo lê a linha seguinte. O jogo em 67% perde então uma
+    linha a cada passe de tela inteira, e nenhuma razão de viewport corrige isso ao mesmo tempo para os
+    tamanhos 720 e 360. Um compute não tem como reproduzir isso de forma sensata, então esses passos
+    ficam desligados ali.
+- **Portão por passo.** `Dbz3NativeStepsAtPercent(percent)` (render_target_cache.h): 75%: todos; 67%:
+  só o atalho e o passo 4; 60%: todos menos redução e desfoque; 50%: todos menos o contorno. Cada
+  passo também confere os tamanhos reais das texturas (`ainda nao (7)` no contorno e no brilho, `(5)`
+  na profundidade linear). Linha no arranque: `dbz3: render nativo: a 75% ficam ligados ...;
+  desligados ... (tamanhos de 1280x720 e 640x360 exatos a esta percentagem)`. Em 2x/3x continuam
+  desligados.
+
+**Validação fora do aparelho** (`tools/ref_below1x.py` no Dragon Burst). (1) Para cada passo e cada
+pixel do alvo, calcula as amostras que o draw do jogo faz numa percentagem (a partir dos UV dos
+vértices e do mapeamento do 0089, com os tamanhos reais do `DownscaleCeil`) e as que o compute faz:
+**0 diferentes em 100% e 75%** em todos os passos; em 67% todos diferem (por isso desligados). (2) Com
+as entradas de 5 capturas (Mali e Adreno, 27 draws de redução, desfoque e composição): em 100% o modelo
+do draw reproduz os resolves do jogo (0 pixels; a composição só com os empates .5 já conhecidos,
+215–4.494), o que confere as convenções dos UV; em 75% (as entradas recortadas para o tamanho do host),
+modelo do draw contra o compute `SCALED`: **erro máximo 1, um pixel em 27 draws** (um empate). Isso
+confere a dedução com o mapeamento do 0089; o autoteste no aparelho confere o próprio mapeamento.
+
+**Ganho esperado no RG Cube em 540p:** cargas 8–9 → ~0,2 ms, resolves 12–14 → ~4–6 ms (720p com os
+passos: 7–10 ms para 1,8x os pixels), desenho 17–23 → ~16–19 ms (quads pulados): **GPU ~42–50 →
+~25–29 ms, 30 FPS estáveis no preset Leve**. Em 480p (67%) só rodam o atalho e o passo 4, então 480p
+provavelmente fica mais lento que 540p (sem o passo 2, que valia 4,5 ms em 720p); 60% (768x432)
+manteria todos menos redução e desfoque.
+
+**Para conferir no aparelho (540p):** a linha do arranque com todos os passos ligados; `profundidade
+linear por compute`, `contorno por compute ativo`, `reducao 640 por compute ativo (...; 480x270, ...)`,
+`desfoque 640 por compute ativo (...; 480x270, ...)`, `composicao do brilho por compute ativo (...;
+960x540, ...)`, `feitos` > 0 no passo 4, `atalho=` e `sem_memoria=` > 0 e `cargas` perto de 0 na linha
+perf; no autoteste (referência = a config em 75%, linha nova `Resolucao interna:
+draw_resolution_percent=75`) todas as linhas dos passos nativos **igual**.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela
@@ -753,6 +829,12 @@ desligada, `com` = ligada) e o relatório começa com a config usada.
    uma textura que o passo 4 acabara de desenhar, sem barreira (0088). Ver o mapa do frame antes de
    culpar o quad saltado (`tools/rt_after_quad.py`), e medir a parte de um passe antes de o otimizar
    (7.11: o passe de sombras é 3–7% do tempo de desenho no RP5).
+9. **Abaixo de 1x, o tamanho vem da textura, não do resolve nem de constantes.** A chave da textura
+   guarda o tamanho do guest, a imagem tem `DownscaleCeil` dele e o retângulo do resolve é o do host
+   arredondado a 8: são três tamanhos diferentes (1280x720, 960x540, 960x544). E um contador que mostra
+   o tamanho da chave engana (as "cargas de 1280x720" a 75% eram de 960x540). Antes de ligar um passo
+   que refaz as contas do jogo numa percentagem, calcule onde o draw do jogo amostra
+   (`ref_below1x.py`): a 67% o próprio jogo pula linhas.
 
 ---
 
@@ -815,7 +897,12 @@ Ordem de trabalho no próximo jogo:
    último recurso.
 3. **Passos que acompanham a escala.** Os passos que escrevem texturas do tamanho 1x usam a escala
    do render target nos tamanhos e nos dispatches, e continuam funcionando abaixo de 1x e a 2x/3x em
-   vez de se desligarem. É uma mudança no SDK, não uma por jogo.
+   vez de se desligarem. É uma mudança no SDK, não uma por jogo. **Abaixo de 1x: feito no 0091**
+   ([7.12](#712-os-passos-nativos-abaixo-de-1x-0091)): tamanhos tirados das texturas e dos resolves
+   reais, um portão por passo a partir das posições das amostras (as cópias rodam em qualquer
+   percentagem, os passos que refazem as contas do jogo só onde os tamanhos do host são exatos).
+   Escreva as posições das amostras do passo como X = a·(i + 0,5) + f·k desde o início e confira com o
+   `ref_below1x.py`. Em 2x/3x continuam desligados.
 4. **Lista automática de candidatos.** O `optxbox` lê as duas capturas e o arquivo de tempos e
    imprime as passagens ordenadas por tempo de GPU, cada uma já com as verificações de segurança
    feitas (`rt_after_quad.py` generalizado: quem lê o render target depois, se é sobrescrito por

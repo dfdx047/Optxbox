@@ -668,10 +668,18 @@ Every port with a native renderer must ship, in the launcher:
    540p = 75%, 720p (native), then the integer scales 2x (1440p) and 3x (2160p). There is no 1080p
    (1.5x): above 100% the 1x render targets overflow and Xenia only scales by whole numbers, so say
    so in the UI instead of faking it.
-   Every native-renderer step that writes 1x-sized textures or replaces a game pass by a compute must
-   turn itself off outside exactly 1x (scaled **or** below 1x) and log it once at startup; the steps
-   that do not depend on the size (skipping dead/duplicate resolves, null draws, discarding loads,
-   effect toggles) stay on.
+   Native-renderer steps below 1x (Dragon Burst 0091, [NATIVE_RENDERER.md 7.12](NATIVE_RENDERER.md#712-the-native-steps-below-1x-0091)):
+   every size comes from the real texture and resolve extents (the texture key keeps the guest size;
+   the host size is `DownscaleCeil(size, percent)`), never from 1280x720 constants. Steps that copy
+   the render target texel for texel (resolve → texture shortcut, render into texture) are exact at
+   any percent. Steps that redo the game's sampling (final image, linear depth, contour, glow) are
+   exact only where the host sizes are exact (75% of 1280x720 and 640x360; not 67%), and their
+   guest-texel offsets become percent/100 host texels (bilinear weights instead of whole texels).
+   Gate each step on that, keep the rest off, and log once at startup which are on and off
+   (`dbz3: render nativo: a 75% ficam ligados ...; desligados ...`). At 2x/3x the steps that write
+   resolved textures stay off for now; the size-independent ones (skipping dead/duplicate resolves,
+   null draws, discarding loads, effect toggles) stay on everywhere. Prefer percents that give exact
+   sizes (540p = 75%; 60% = 768x432) over 480p = 67%.
 5. **Presets with recommended processors**: 4-5 presets that change only the options above
    (resolution, game effects, 30/60 FPS, present filter/FSR, anisotropic) and keep the native
    renderer on; each preset card lists the processors it is meant for, and the launcher picks the

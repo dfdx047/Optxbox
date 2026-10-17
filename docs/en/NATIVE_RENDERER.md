@@ -665,6 +665,76 @@ capture timing shows the shadow draws at 15–16 ms (10–13%), but Mali per-dra
 is inflated by a tile flush per timed draw; an A/B perf run on the RG Cube is the way to see whether a
 lower shadow resolution would matter there.
 
+### 7.12 The native steps below 1x (0091)
+
+**What 0089 left.** Rendering below 1x (`draw_resolution_percent`, 0089) keeps the render targets at
+1x and draws into their top-left `percent`; textures made from resolved data are created at
+`DownscaleCeil(size, percent)` and loaded from that corner. 0089 turned every size-dependent native
+step off there. On the RG Cube (17/10 07:12, 540p = 75%, FSR) that gave **no gain**: 20–24 FPS,
+GPU 42–50 ms with drawing 17–23 ms, resolves 12–14 ms and texture loads 8–9 ms (11–13 per frame),
+against drawing 27–37, resolves 7–10 and loads ~0 at 720p with the native steps on. The pixels saved
+were eaten by the steps that switched off: every resolved texture was loaded again from memory each
+frame (no resolve → texture shortcut) and step 4 no longer removed resolves. The loads listed as
+`1280x720f6` were not 720p textures: the counter printed the guest size of a texture that is
+960x540 on the host (0091 prints the host size).
+
+**What broke in each step, and the fix.**
+
+- **Resolve → texture shortcut (and its skip-memory mode), step 4.** They looked the texture up by
+  the resolve rectangle (960x544, host) and compared the destination pitch (1280, guest) with it;
+  the texture is keyed by the guest size (1280x720) and is a `scaled_resolve` texture. `ResolveInfo`
+  now also carries the guest rectangle (`dbz3_guest_width/height`, aligned like the host one); the
+  steps find the texture with it (`scaled_resolve` below 1x), write the texture's host size
+  (`Dbz3TextureWidth/Height`), and require the host rectangle to cover the whole texture. Step 4's
+  framebuffer and pass area are the texture's host extent (it used the resolve size: 544 rows for a
+  540-row image), and these textures may now be colour attachments / STORAGE. **Exact at any
+  percent**: they copy texel for texel from the corner of the render target, which is what the
+  resolve followed by the load does.
+- **Steps that redo the game's arithmetic (1, 2, 3b).** With guest screen position s, the host pixel
+  centre is i + 0.5 = f·(s + 0.5) (f = percent/100; Xenia's half-pixel offset is scaled with the
+  viewport). A full-screen quad with UV = UV0 + a·s (guest texels) sampling a host texture of width
+  W_h made from a guest width W_g reads X = (UV0 + a·s + k)/W_g·W_h, k = the VS offset in guest
+  texels. If W_h = f·W_g exactly, X = a·(i + 0.5) + f·(UV0 − a/2) + f·k, and every Burst Limit quad
+  has UV0 = a/2 (downsample 1 and 2, the others 0.5 and 1), so **X = a·(i + 0.5) + f·k**: the 1x
+  formula in host texels, with the guest-texel offsets scaled by f. Consequences:
+  - Step 1, step 2, glow composite: k = 0, unchanged formulas at the host sizes.
+  - Contour: point-sampled neighbours at ±f: still the adjacent host texel for 0.5 < f < 1.5.
+  - Downsample and blur: bilinear taps at f·k host texels (75%: 0.75, 1.5, 2.25, 3, 3.75), no longer
+    whole texels. A `SCALED` variant of both kernels does the bilinear by hand with those weights
+    (exact when 16·percent is a multiple of 100); 1x keeps the validated kernels (separate pipelines).
+  - When W_h is rounded (67%: 857.6 → 858, 482.4 → 483) the samples drift: vertically, from row
+    402 on, the game's own quad reads the next row. The game at 67% therefore drops a row per
+    full-screen pass, and no viewport ratio fixes it for both the 720 and the 360 sizes. A compute
+    cannot match that and stay sane, so these steps stay off there.
+- **Per-step gate.** `Dbz3NativeStepsAtPercent(percent)` (render_target_cache.h): 75%: all; 67%: only
+  the shortcut and step 4; 60%: all but downsample and blur; 50%: all but the contour. Each step also
+  checks the real texture extents (`ainda nao (7)` for the contour and glow passes, `(5)` for the
+  linear depth). Startup line: `dbz3: render nativo: a 75% ficam ligados ...; desligados ...
+  (tamanhos de 1280x720 e 640x360 exatos a esta percentagem)`. 2x/3x stay off.
+
+**Validation off the device** (`tools/ref_below1x.py` in Dragon Burst). (1) For every step and
+every target pixel it computes the samples the game's draw makes at a given percent (from the
+vertex UVs and the 0089 mapping, with the real `DownscaleCeil` sizes) and the ones the compute
+makes: **0 different at 100% and 75%** for all steps; at 67% all differ (hence off). (2) With the
+inputs of 5 captures (Mali and Adreno, 27 downsample, blur and composite draws): at 100% the model of
+the draw reproduces the game's resolves (0 pixels; the composite only its known .5 ties, 215–4,494),
+which checks the UV conventions; at 75% (the inputs cropped to the host size) model of the draw vs
+the `SCALED` compute: **max error 1, one pixel in 27 draws** (a tie). This checks the derivation
+under the 0089 mapping; the device self-test checks the mapping itself.
+
+**Expected gain on the RG Cube at 540p:** loads 8–9 → ~0.2 ms, resolves 12–14 → ~4–6 ms (720p with the
+steps: 7–10 ms for 1.8x the pixels), drawing 17–23 → ~16–19 ms (skipped quads): **GPU ~42–50 →
+~25–29 ms, a stable 30 FPS in the Light preset**. At 480p (67%) only the shortcut and step 4 run, so
+480p is likely slower than 540p (no step 2, worth 4.5 ms at 720p); 60% (768x432) would keep all but
+downsample and blur.
+
+**To check on the device (540p):** the startup line with every step on; `profundidade linear por
+compute`, `contorno por compute ativo`, `reducao 640 por compute ativo (...; 480x270, ...)`,
+`desfoque 640 por compute ativo (...; 480x270, ...)`, `composicao do brilho por compute ativo (...;
+960x540, ...)`, step 4 `feitos` > 0, `atalho=` and `sem_memoria=` > 0 and `cargas` near 0 in the
+perf line; in the self-test (reference = the config at 75%, new line `Resolucao interna:
+draw_resolution_percent=75`) every native-step line **igual**.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
@@ -747,6 +817,12 @@ on, which hid differences between the Mali and Adreno configs); each line flips 
    texture step 4 had just drawn, without a barrier (0088). Check the frame map before blaming the
    skipped quad (`tools/rt_after_quad.py`), and measure a pass's share before optimizing it (7.11: the
    shadow pass is 3–7% of draw time on the RP5).
+9. **Below 1x, the size comes from the texture, not from the resolve or constants.** The texture key
+   holds the guest size, the image has its `DownscaleCeil`, and the resolve rectangle is the host one
+   rounded up to 8: three different sizes (1280x720, 960x540, 960x544). A counter that prints the key
+   size misleads (the "1280x720 loads" at 75% were 960x540). Before turning on a step that redoes the
+   game's math at a percent, compute where the game's draw samples (`ref_below1x.py`): at 67% the
+   game itself drops rows.
 
 ---
 
@@ -808,7 +884,11 @@ Order of work for the next game:
    4 already works this way. Hash tables per game are the last resort.
 3. **Scale-aware steps.** Steps that write 1x-sized textures take the render-target scale into
    their sizes and dispatches, so they keep working below 1x and at 2x/3x instead of switching off.
-   This is one SDK change, not one per game.
+   This is one SDK change, not one per game. **Below 1x: done in 0091** ([7.12](#712-the-native-steps-below-1x-0091)):
+   sizes from the real texture and resolve extents, a per-step gate from the sampling positions
+   (copies run at any percent, the steps that redo the game's math only where the host sizes are
+   exact). Write the step's sample positions as X = a·(i + 0.5) + f·k from the start, and check
+   them with `ref_below1x.py`. 2x/3x are still off.
 4. **Automatic candidate list.** `optxbox` reads the two captures and the timing file and prints
    the passes ranked by GPU time, each with the safety checks already run (`rt_after_quad.py`
    generalized: who reads the render target afterwards, is it fully overwritten, which textures

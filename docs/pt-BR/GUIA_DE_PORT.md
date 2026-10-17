@@ -671,10 +671,19 @@ Todo port com renderizador nativo tem de trazer, no launcher:
    resoluções, não percentagens: 480p = 67%, 540p = 75%, 720p (nativa) e depois as escalas inteiras
    2x (1440p) e 3x (2160p). Não há 1080p (1,5x): acima de 100% os render targets de 1x transbordam e
    o Xenia só escala por inteiros, então a interface diz isso em vez de fingir.
-   Todo passo do render nativo que escreve texturas do tamanho de 1x ou troca um passe do jogo por
-   um compute tem de se desligar fora de 1x exato (com escala **ou** abaixo de 1x) e dizê-lo uma vez
-   no log do arranque; os que não dependem do tamanho (saltar resolves repetidos/sem leitor, draws
-   nulos, passe sem carregar a cor, efeitos desligáveis) continuam ligados.
+   Passos do render nativo abaixo de 1x (Dragon Burst 0091, [RENDER_NATIVO.md 7.12](RENDER_NATIVO.md#712-os-passos-nativos-abaixo-de-1x-0091)):
+   todo tamanho vem das texturas e dos resolves reais (a chave da textura guarda o tamanho do guest;
+   o tamanho no host é `DownscaleCeil(tamanho, percent)`), nunca de constantes 1280x720. Os passos que
+   copiam o render target texel a texel (atalho resolve → textura, desenho direto na textura) são
+   exatos em qualquer percentagem. Os que refazem a amostragem do jogo (imagem final, profundidade
+   linear, contorno, brilho) só são exatos onde os tamanhos do host são exatos (75% de 1280x720 e de
+   640x360; 67% não), e os deslocamentos em texels do guest passam a percent/100 texels do host (pesos
+   bilineares em vez de texels inteiros). Faça um portão por passo com isso, deixe o resto desligado e
+   registre uma vez no log do arranque quais ficam ligados e desligados (`dbz3: render nativo: a 75%
+   ficam ligados ...; desligados ...`). Em 2x/3x os passos que escrevem texturas resolvidas ficam
+   desligados por enquanto; os que não dependem do tamanho (pular resolves repetidos/sem leitor, draws
+   nulos, passe sem carregar a cor, efeitos desligáveis) continuam ligados em todo lugar. Prefira
+   percentagens que dão tamanhos exatos (540p = 75%; 60% = 768x432) a 480p = 67%.
 5. **Presets com os processadores recomendados**: 4-5 presets que só mudam as opções acima
    (resolução, efeitos do jogo, 30/60 FPS, filtro de apresentação/FSR, anisotrópico) e deixam o
    render nativo ligado; cada cartão de preset lista os processadores para que serve, e o launcher
