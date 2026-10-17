@@ -413,6 +413,94 @@ buffer path is used because the post 8888 textures have no STORAGE (signed view)
   especially in special moves where `c1` is coloured); GPU ms with and without it (expected gain:
   most of the 0.9 ms of the two draws plus their passes, minus the compute and the 3.7 MB copy).
 
+### 7.7 Step 3b, the glow chain: shared module and downsample (0083)
+
+**Frame map of the chain** (all captures, both chains of the frame; `D` = draw reads, `R` = resolve
+writes):
+
+```
+R 0F0B9000 (contour, 0080) -> D B0133E downsample -> R 0FF19000 (640x360)
+  -> D 97906B (VS 66B048, vertical blur)   -> R 10009000
+  -> D 97906B (VS 4212920, horizontal blur) -> R 100F9000
+  -> D F59256 composite (+ scene 0DE59000) -> R 0E1F1000 (+ R 0F7E9000 in the first chain)
+```
+
+0F0B9000, 0FF19000, 10009000 and 100F9000 each have exactly one reader (the next pass of the same
+chain); in frames with depth of field the same 640x360 addresses are rewritten (resolved again)
+before the DOF passes read them. So the chain could be fused, but the intermediate textures are
+still written: each pass is replaced on its own, and if the chain stops half way (a pass not
+recognized, a destination not learned) the next pass on the normal path reads up-to-date textures.
+The extra cost of keeping them is one 0.9 MB buffer-to-image copy per 640x360 pass.
+
+**Shared module** (`dbz3_native_post` in `render_target_cache.cpp`, `Dbz3RecognizePost` and the
+`kDbz3PostSpecs` table in `command_processor.cpp`), the same scheme as the contour (0080) with what
+the device taught us there built in: one GLSL source with one pipeline per kind (`#define KIND`),
+push constants with the per-kind PS constants, two sampled images (`descriptor_set_layout_sampled_image_x2_`),
+a buffer written by the compute and copied into the destination texture(s); destinations learned
+per instance key (kind, VS, source textures), **up to 4 destinations per instance** (the composite
+resolves the same render target twice); the parameters are stored before any "not yet" (the 0082
+bug); the learning resolve is accepted by `color_edram_info.base_tiles` **or**
+`color_original_base` (the 0081 bug). Every resolve of the pass's render target until the next draw
+is served by the compute (a non-matching resolve after the first one ends the pass); a draw that is
+done ends both the skipped pass and the learning (except the learning quad itself).
+
+**Downsample** (VS 82BB812C66526343, PS B0133EF80147AD50, target 640x360): the VS gives the UV
+(1..1281, 1..721)/(1280, 720) and the 3 neighbours +1 texel; tf0 = 0F0B9000 (8888 1280x720, **bilinear**,
+edge clamp). The UV falls exactly between 2x2 texels, so every fetch is the exact average of 4
+texels (weights 0.5, proven on the data: with the sample a texel off, 905–1247 pixels differ). The PS:
+`oC0 = box(0,0) * c0 + max(box(0,0), box(1,0), box(0,1), box(1,1)) * c1`, `box(dx,dy)` = mean of
+texels (2x+dx..2x+dx+1, 2y+dy..2y+dy+1) (c0 = c1 = 1). The compute reads the 3x3 texels with
+`texelFetch`, averages as the filter does (`(a+b)/2`, `(c+d)/2`, then their mean) and keeps the PS's
+operation order with `precise` (the translator emits mul and add with NoContraction).
+
+**Things the data showed** (worth knowing for any 8-bit post pass):
+
+- **Fetch swizzle and resolve swap cancel out.** All post textures are fetched with swizzle BGRA
+  (0o3012) and resolved with R/B swap, so per-channel math needs no permutation. A reference that only
+  swaps the output looks right while the contour is black/alpha-only and breaks on coloured frames
+  (c1 blue): the compute applies the fetch swizzle (flags bit 0/1) and the resolve swap (bit 2).
+- **The unorm-to-float conversion differs per GPU.** Adreno (Qualcomm and Turnip) returns
+  `t * (1/255)` in fp32, Mali `t / 255`; with the wrong one the blur shows 1–5 pixels at ±1. On the
+  device the compute uses `texelFetch`, i.e. the same conversion as the original draw.
+- **The render target rounds half up** (`floor(v*255 + 0.5)` in fp32), checked on hundreds of exact
+  .5 ties per draw.
+- **The texture unit's own filter precision** cannot be reproduced exactly by ALU math: when a
+  bilinear average lands exactly on .5 of a level (odd texel values in coloured contours), the TMU
+  sometimes returns slightly less and the output rounds down. That is the only residue.
+
+**Validation off the device** (`tools/ref_glow.py` in Dragon Burst, numpy with the same math as the
+GLSL; inputs = the resolve readbacks before the draw, output = the resolve after it): **29 draws in 25
+captures** (8 Mali draws, 21 Adreno, 23 with a non-empty image, 103–2,869 exact .5 ties per draw):
+**27 draws with 0 pixels different**; the other two (a coloured contour: RP5 system driver 15/10
+14:14, 52 pixels; Mali 16/10 06:44, 336 pixels) differ by **±1 only, only on exact .5 ties**, all in
+the same direction (TMU precision, above). Max error 1, mean error ≤ 0.0004.
+
+- **Recognition** (any mismatch = normal path): PS and VS hashes; quad list of 4, not indexed;
+  target pitch 640, 1x, 8888, no exponent bias; opaque, mask F, no alpha test / alpha to mask, no
+  stencil, depth off or "always" without writes; full scissor, no window offset; viewport
+  320/320/−180/180; VS c0 = (1280, 720, 0, 0) and c1–c4 bit for bit; the 4 vertices (positions ±0.5,
+  UV = (x+0.5)·1280 + 1, (0.5−y)·720 + 1); PS c0, c1 finite; tf0 8888 2D tiled 1280x720, bilinear
+  (mag and min), no anisotropy, edge clamp, no mips, unsigned, fraction, no exponent, swizzle RGBA or
+  BGRA.
+- **Readiness / logs:** `reducao 640 ainda nao (N)`: 0 path/scale, 1 destination not learned (first
+  frame), 2 destination texture missing, 3 source texture missing/out of date (contour off and no
+  direct resolve), 5 view, 6 pipeline; `reducao 640 ainda nao (quad diferente, 1N)` with N as in the
+  contour (1 indexed, 2 target, 3 blend/mask/depth, 4 scissor/viewport, 5 VS constants, 6 vertices,
+  7 PS constants, 8 tf0). Learning: `reducao 640 -> 0FF19000 (endian 2, troca R/B 1, 1 destino(s))`,
+  or `reducao 640, resolve nao bate: ...` with every field. Active: `reducao 640 por compute ativo
+  (0FF19000 <- 0F0B9000; 640x360, N textura(s), troca R/B 1)` once; `reducao 640 por compute: P
+  passes, F falhas, ainda nao ... (frame N)` every 3000 frames; `reducao 640 falhou (N), volta ao
+  caminho normal` (1 resolve differs, 2 texture, 3 source, 4 view/pipeline, 5 buffer, 6 descriptor,
+  7 a draw before the resolve, 8 destination not learned).
+- **Step 3 / step 4:** as the contour (sources count as read for the dedupe, destination removed from
+  the holders, hook before step 4 so the learning frame still learns when the pass is drawn into the
+  texture; in the active frame there is no pass for step 4).
+- **Switch:** `dbz3_bl_native_downsample` (HotReload, on), self-test "reducao 640 por compute (passo
+  3b)", launcher with "lean post-processing".
+- **Expected gain on the RP5:** the two draws (0.33 ms/frame) and their resolves (0.29 ms/frame, less
+  where step 4 already draws them into the texture), minus two 640x360 computes (9 fetches per
+  pixel) and two 0.9 MB copies: ~0.3–0.5 ms per frame.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes

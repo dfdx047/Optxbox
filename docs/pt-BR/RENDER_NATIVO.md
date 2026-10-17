@@ -413,6 +413,97 @@ cada textura do destino (`Dbz3CopyToResolveTexture`, que a marca como carregada)
   lutadores, sobretudo nos especiais em que o `c1` tem cor); ms de GPU com e sem (ganho esperado: a
   maior parte dos 0,9 ms dos dois draws e dos passes deles, menos o compute e a cópia de 3,7 MB).
 
+### 7.7 Passo 3b, a cadeia do brilho: módulo comum e redução (0083)
+
+**Mapa da cadeia** (todas as capturas, as duas cadeias do frame; `D` = o draw lê, `R` = o resolve
+escreve):
+
+```
+R 0F0B9000 (contorno, 0080) -> D B0133E redução -> R 0FF19000 (640x360)
+  -> D 97906B (VS 66B048, desfoque vertical)   -> R 10009000
+  -> D 97906B (VS 4212920, desfoque horizontal) -> R 100F9000
+  -> D F59256 composição (+ cena 0DE59000) -> R 0E1F1000 (+ R 0F7E9000 na primeira cadeia)
+```
+
+0F0B9000, 0FF19000, 10009000 e 100F9000 têm cada um exatamente um leitor (o passe seguinte da mesma
+cadeia); nos frames com profundidade de campo os mesmos endereços 640x360 são reescritos (resolvidos
+outra vez) antes de os passes do DOF os lerem. A cadeia podia ser fundida, mas as texturas
+intermédias continuam a ser escritas: cada passe é trocado sozinho e, se a cadeia parar a meio (um
+passe não reconhecido, um destino por aprender), o passe seguinte pelo caminho normal lê texturas em
+dia. Mantê-las custa uma cópia de 0,9 MB (buffer → imagem) por passe 640x360.
+
+**Módulo comum** (`dbz3_native_post` em `render_target_cache.cpp`, `Dbz3RecognizePost` e a tabela
+`kDbz3PostSpecs` em `command_processor.cpp`), o mesmo esquema do contorno (0080) com o que o aparelho
+ensinou lá: um só GLSL com um pipeline por tipo (`#define KIND`), push constants com as constantes do
+PS de cada tipo, duas imagens amostradas (`descriptor_set_layout_sampled_image_x2_`), um buffer
+escrito pelo compute e copiado para a(s) textura(s) do destino; destinos aprendidos por chave de
+instância (tipo, VS, texturas lidas), **até 4 destinos por instância** (a composição resolve o mesmo
+render target duas vezes); os parâmetros são guardados antes de qualquer "ainda não" (o erro do
+0082); o resolve que ensina é aceite por `color_edram_info.base_tiles` **ou** `color_original_base`
+(o erro do 0081). Todos os resolves do render target do passe até ao draw seguinte são feitos pelo
+compute (um resolve que não bate depois do primeiro acaba o passe); um draw feito acaba o passe
+saltado e o ensino (salvo o próprio quad que ensina).
+
+**Redução** (VS 82BB812C66526343, PS B0133EF80147AD50, alvo 640x360): o VS dá o UV
+(1..1281, 1..721)/(1280, 720) e os 3 vizinhos a +1 texel; tf0 = 0F0B9000 (8888 1280x720, **bilinear**,
+borda = aresta). O UV cai exatamente entre 2x2 texels, por isso cada leitura é a média exata de 4
+texels (pesos 0,5, provado nos dados: com a amostra a um texel de distância diferem 905–1247 pixels).
+O PS: `oC0 = caixa(0,0) * c0 + max(caixa(0,0), caixa(1,0), caixa(0,1), caixa(1,1)) * c1`,
+`caixa(dx,dy)` = média dos texels (2x+dx..2x+dx+1, 2y+dy..2y+dy+1) (c0 = c1 = 1). O compute lê os
+3x3 texels com `texelFetch`, faz a média como o filtro (`(a+b)/2`, `(c+d)/2`, depois a média das
+duas) e mantém a ordem das operações do PS com `precise` (o tradutor emite mul e add com
+NoContraction).
+
+**O que os dados mostraram** (vale para qualquer passe de pós em 8 bits):
+
+- **O swizzle do fetch e a troca do resolve anulam-se.** Todas as texturas do pós são lidas com
+  swizzle BGRA (0o3012) e resolvidas com troca R/B, por isso as contas por canal não precisam de
+  permutação. Uma referência que só troca a saída parece certa enquanto o contorno é preto/só alfa e
+  falha nos frames coloridos (c1 azul): o compute aplica o swizzle do fetch (bits 0/1 das flags) e a
+  troca do resolve (bit 2).
+- **A conversão unorm → float muda com a GPU.** O Adreno (Qualcomm e Turnip) devolve `t * (1/255)`
+  em fp32, o Mali `t / 255`; com a errada o desfoque mostra 1–5 pixels a ±1. No aparelho o compute usa
+  `texelFetch`, ou seja, a mesma conversão do draw original.
+- **O render target arredonda o meio para cima** (`floor(v*255 + 0,5)` em fp32), confirmado em
+  centenas de empates exatos em .5 por draw.
+- **A precisão do filtro da própria unidade de texturas** não se reproduz exatamente com contas na
+  ALU: quando a média bilinear cai exatamente em .5 de um nível (valores ímpares nos contornos
+  coloridos), a TMU às vezes devolve um pouco menos e a saída arredonda para baixo. É o único resíduo.
+
+**Validação fora do aparelho** (`tools/ref_glow.py` no Dragon Burst, numpy com as mesmas contas do
+GLSL; entradas = as leituras de volta dos resolves antes do draw, saída = o resolve depois dele):
+**29 draws em 25 capturas** (8 draws no Mali, 21 no Adreno, 23 com imagem não vazia, 103–2869
+empates exatos em .5 por draw): **27 draws com 0 pixels diferentes**; os outros dois (contorno
+colorido: RP5 driver do sistema 15/10 14:14, 52 pixels; Mali 16/10 06:44, 336 pixels) diferem
+**só ±1, só em empates exatos em .5**, todos no mesmo sentido (precisão da TMU, acima). Erro máximo 1,
+erro médio ≤ 0,0004.
+
+- **Reconhecimento** (qualquer diferença = caminho normal): hashes do PS e do VS; quad list de 4, sem
+  índices; alvo pitch 640, 1x, 8888, sem expoente; opaco, máscara F, sem alpha test / alpha to mask,
+  sem stencil, profundidade desligada ou "sempre" sem escrita; scissor inteiro, sem window offset;
+  viewport 320/320/−180/180; VS c0 = (1280, 720, 0, 0) e c1–c4 bit a bit; os 4 vértices (posições
+  ±0,5, UV = (x+0,5)·1280 + 1, (0,5−y)·720 + 1); PS c0, c1 finitos; tf0 8888 2D tiled 1280x720,
+  bilinear (mag e min), sem anisotropia, borda = aresta, sem mips, sem sinal, fração, sem expoente,
+  swizzle RGBA ou BGRA.
+- **Prontidão / logs:** `reducao 640 ainda nao (N)`: 0 caminho/escala, 1 destino por aprender (1.º
+  frame), 2 falta a textura do destino, 3 textura lida em falta/desatualizada (contorno desligado e
+  sem resolve direto), 5 vista, 6 pipeline; `reducao 640 ainda nao (quad diferente, 1N)` com N como no
+  contorno (1 com índices, 2 alvo, 3 mistura/máscara/profundidade, 4 scissor/viewport, 5 constantes do
+  VS, 6 vértices, 7 constantes do PS, 8 tf0). Ensino: `reducao 640 -> 0FF19000 (endian 2, troca R/B 1,
+  1 destino(s))`, ou `reducao 640, resolve nao bate: ...` com todos os campos. Ativo: `reducao 640 por
+  compute ativo (0FF19000 <- 0F0B9000; 640x360, N textura(s), troca R/B 1)` uma vez; `reducao 640 por
+  compute: P passes, F falhas, ainda nao ... (frame N)` a cada 3000 frames; `reducao 640 falhou (N),
+  volta ao caminho normal` (1 resolve diferente, 2 textura, 3 textura lida, 4 vista/pipeline, 5 buffer,
+  6 descritor, 7 um draw antes do resolve, 8 destino não aprendido).
+- **Passo 3 / passo 4:** como no contorno (as texturas lidas contam como lidas para o dedupe, o
+  destino sai dos "holders", o gancho vem antes do passo 4 para o frame de ensino aprender mesmo com o
+  passe desenhado direto na textura; no frame ativo não há passe para o passo 4).
+- **Interruptor:** `dbz3_bl_native_downsample` (HotReload, ligado), no autoteste "reducao 640 por
+  compute (passo 3b)", no launcher com o "pós-processamento enxuto".
+- **Ganho esperado no RP5:** os dois draws (0,33 ms/frame) e os resolves deles (0,29 ms/frame, menos
+  onde o passo 4 já os desenha na textura), menos dois computes 640x360 (9 leituras por pixel) e duas
+  cópias de 0,9 MB: ~0,3–0,5 ms por frame.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela
