@@ -745,6 +745,80 @@ linear por compute`, `contorno por compute ativo`, `reducao 640 por compute ativ
 perf; no autoteste (referência = a config em 75%, linha nova `Resolucao interna:
 draw_resolution_percent=75`) todas as linhas dos passos nativos **igual**.
 
+### 7.13 Bans do passo 4 e custo dos resolves no Mali em 540p (0095–0097)
+
+**Dados (Galaxy M54, Exynos 1380 / Mali-G68 MP5, 75%, limite de 30 FPS, todos os efeitos do jogo
+desligados).** Autoteste todo "igual"; luta a 24–27 FPS, GPU 33–40 ms (limitado pela GPU): desenho
+17–18 ms, resolves 11–12 ms com 19 por frame (`atalho=14-16`, `sem_memoria=14-16`), `cargas=0`. Passo
+4: `5 assinaturas (2 prontas, 3 banidas)` com uma única linha de ban no log; passo 3: `0 sem leitor
+saltados`.
+
+**Por que o passo 4 baniu 3 de 5 — não é a percentagem.** As verificações de tamanho do 0091
+(retângulo do resolve de 960x544 contra uma textura de 960x540, "o resolve tem de cobrir a textura")
+passam todas: nenhuma falha `area` ou `texturas`. Um Galaxy S20 FE em 720p (1x) baniu 9 de 12. A causa
+são os **efeitos desligados**: o draw override pula o quad do efeito, mas o resolve dele continua e
+copia o que o render target tem — a imagem do passe anterior. Se esse passe anterior foi desenhado
+direto na textura, o render target não tem a imagem e a assinatura é banida. Mapeando os cinco passes
+do M54 com a captura do RG Cube de 16/10 07:07 (efeitos desligados) e a lista de overrides: f592 →
+0E1F1000 (pronto); cac2 → 0DE59000, depois o quad do motion blur (1D25) é pulado e o resolve dele copia
+o render target para 0E1F1000 (**banido**, "resolvido outra vez"); ec9b em 640 → 0FF19000, os dois
+desfoques do DOF (0A9E) pulados, os resolves deles vão para 10009000 e 0FF19000 (**banido**); aa37 →
+0DE59000, o filtro suave (04FC) pulado e o quad seguinte, com mistura, carrega o render target
+(**banido**, "passe que o carrega"); a cópia final → 0C000000 (pronto). Com DOF e brilho ligados (RP5
+em 1x) esses quads são desenhados e nada disso acontece. Nos cenários com o passe a55b havia ainda um
+ban falso: o resolve da profundidade linear (32_FLOAT na mesma base do EDRAM, quad pulado, calculado
+pelo passo 2) contava como "resolvido outra vez".
+
+**Por que "sem leitor" era 0 — não é a chave guest/host.** O passo 3 identifica as entradas pelo
+início do destino (a base, a mesma em qualquer percentagem) e marca as leituras pela base da textura;
+nenhum tamanho entra. O que morria agora não chega lá: 10009000 e 0FF19000 são escritos pela redução
+640 por compute (que atende os três resolves depois dos desfoques pulados, antes de o passo 3 os ver;
+só 100F9000 é lido — uns 0,3 ms de escritas inúteis, fica assim), e a profundidade 0E921000, nos
+cenários em que o jogo a resolve duas vezes por frame, tem a primeira escrita sobrescrita sem leitor
+nenhum, o que recomeçava a contagem das 120 escritas a cada frame.
+
+**O que são os 11–12 ms de resolves.** No Mali as texturas 8888 não têm STORAGE (a vista SNORM não
+suporta, e o STORAGE desligaria a AFBC), então o atalho fazia compute (render target → buffer linear) +
+`vkCmdCopyBufferToImage`: ~8 MB de tráfego por resolve de 960x540 e duas barreiras, ~0,7 ms cada.
+
+**Patches** (os caminhos novos de GPU ficam **desligados por padrão** até um teste no aparelho; o
+autoteste liga cada um):
+
+- **0095, cópia por desenho** (`dbz3_direct_resolve_draw`): o atalho escreve as texturas sem STORAGE
+  com um desenho — um render pass próprio com a vista de alvo de cor da textura (0074), um triângulo de
+  tela inteira, `texelFetch(render target, gl_FragCoord)`, a vista B8G8R8A8 para a troca R/B como no
+  passo 4. ~4 MB por resolve, sem buffer; exato (UNORM → float → UNORM). Volta ao caminho do buffer
+  quando a textura não é renderizável (`copia por desenho para a textura nao feita (N; ...)`). A linha
+  do arranque passa a calcular a exatidão direto (`Dbz3PostSizesExactAtPercent`; desde o 0094 dizia
+  "arredondados" em 75%).
+- **0096, motivos dos bans e servir a partir da textura.** Cada ban registra uma linha por assinatura
+  com o motivo, o destino e os acertos (em "resolvido outra vez", também o resolve que o causou); a
+  linha periódica do passo 4 ganha `banidas por: ...`. O resolve da profundidade linear deixa de banir.
+  `dbz3_rit_serve_resolves`: um resolve do render target que ficou sem a imagem, sem nada desenhado
+  desde então (nenhum passe, transferência, compute que substitua um quad, resolve pulado ou escrita na
+  textura) e com o mesmo retângulo, formato, endian e troca, recebe a imagem da textura do passo 4 pela
+  cópia por desenho (o destino fica com os mesmos bytes; exige o resolve sem memória); um resolve de
+  volta para o próprio destino da textura não faz nada. Ligar ao vivo faz as assinaturas banidas por
+  "resolvido outra vez" voltarem a aprender. Esperado no M54: 4 prontas, 1 banida (aa37: precisaria
+  repor o render target, o que custa o mesmo que o resolve).
+- **0097, diagnóstico do passo 3** (`resolves (lidas/sem leitor/so saltados): <destino> L/S/P seq N
+  leitor <hash do PS>` a cada 3000 frames; 1 = apresentação, 2 = compute nativo) e
+  `dbz3_resolve_dedupe_unread_neutral`: uma escrita que ninguém leu não recomeça a contagem.
+
+**Ganho esperado no M54 (GPU 33–40 ms):** cópia por desenho em ~8–10 resolves de cor por frame, ~0,7 →
+~0,35 ms cada (−3 ms); servir a partir da textura tira os resolves de 0DE59000 e dois de 0FF19000 e
+troca dois atalhos por cópias (−1 a −1,5 ms); as escritas neutras poupam o resolve da profundidade
+(~0,7 ms) só nos cenários com a escrita dupla. Total ~−4 a −5 ms → **~29–35 ms**: 30 FPS na maior parte
+da luta, sem garantia. O mesmo raciocínio vale para o RG Cube.
+
+**Para conferir no aparelho (540p):** no arranque `(tamanhos de 1280x720 e 640x360 exatos a esta
+percentagem)`; uma linha `passo 4: assinatura ... banida (<motivo>): ...` por assinatura banida e
+`banidas por: resolvido outra vez 2, passe que o carrega 1`; as três linhas novas do autoteste
+**igual**, com o GPU ms de cada. Com os três interruptores em `true`: `copia por desenho para a textura
+ativa`, `copia por desenho para a textura: 1 (960x540, troca R/B 1)`, `resolve do render target servido
+pela textura do passe (0DE59000 -> 0E1F1000, 960x540, ...)`, `resolve para o proprio destino 0FF19000
+sem copia`, `passo 4: 5 assinaturas (4 prontas, 1 banidas)`, `resolve=` ~6–8 ms na linha perf.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela
@@ -835,6 +909,11 @@ desligada, `com` = ligada) e o relatório começa com a config usada.
    o tamanho da chave engana (as "cargas de 1280x720" a 75% eram de 960x540). Antes de ligar um passo
    que refaz as contas do jogo numa percentagem, calcule onde o draw do jogo amostra
    (`ref_below1x.py`): a 67% o próprio jogo pula linhas.
+
+10. **Um quad pulado ainda deixa o resolve dele.** Os draw overrides (efeitos desligados) pulam um
+   quad de tela inteira, mas não o resolve que vem depois, que então copia a imagem do passe anterior
+   para outro destino. Qualquer passo que tira a saída de um passe do render target (passo 4) tem de
+   contar com esse resolve e atendê-lo de onde a imagem foi parar, não banir o passe.
 
 ---
 

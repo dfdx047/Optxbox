@@ -735,6 +735,78 @@ compute`, `contorno por compute ativo`, `reducao 640 por compute ativo (...; 480
 perf line; in the self-test (reference = the config at 75%, new line `Resolucao interna:
 draw_resolution_percent=75`) every native-step line **igual**.
 
+### 7.13 Step 4 bans and resolve cost on Mali at 540p (0095–0097)
+
+**Data (Galaxy M54, Exynos 1380 / Mali-G68 MP5, 75%, 30 FPS cap, every game effect off).** Self-test
+all "igual"; fight at 24–27 FPS, GPU 33–40 ms (GPU-bound): drawing 17–18 ms, resolves 11–12 ms at 19
+per frame (`atalho=14-16`, `sem_memoria=14-16`), `cargas=0`. Step 4: `5 assinaturas (2 prontas, 3
+banidas)` with a single ban line in the log; step 3: `0 sem leitor saltados`.
+
+**Why step 4 banned 3 of 5 — not the percent.** The 0091 size checks (960x544 resolve rectangle vs a
+960x540 texture, "the resolve must cover the texture") all pass: no `area` or `texturas` failures. A
+Galaxy S20 FE at 720p (1x) banned 9 of 12. The cause is **effects being off**: the draw override skips
+the effect's quad, but its resolve still runs and copies whatever the render target holds — the
+previous pass's image. If that previous pass was drawn straight into its texture, the render target
+does not have the image and the signature is banned. Mapping the M54's five passes with the RG Cube
+capture of 16/10 07:07 (effects off) and the override list: f592 → 0E1F1000 (ready); cac2 → 0DE59000,
+then the motion-blur quad (1D25) is skipped and its resolve copies the render target to 0E1F1000
+(**banned**, "resolvido outra vez"); ec9b at 640 → 0FF19000, both DOF blurs (0A9E) skipped, their
+resolves go to 10009000 and 0FF19000 (**banned**); aa37 → 0DE59000, the soft filter (04FC) skipped
+and the next, blended quad loads the render target (**banned**, "passe que o carrega"); the final copy
+→ 0C000000 (ready). With DOF and glow on (RP5 at 1x) those quads are drawn and none of this happens.
+In stages with the a55b pass there was also a false ban: the linear-depth resolve (32_FLOAT on the
+same EDRAM base, quad skipped, computed by step 2) counted as "resolved again".
+
+**Why "no reader" was 0 — not a guest/host key mismatch.** Step 3 keys entries by the destination
+start (the base, the same at any percent) and marks reads by the texture base; no size is involved.
+What used to die now doesn't reach it: 10009000 and 0FF19000 are written by the 640 downsample compute
+(which serves all three resolves after the skipped blurs, before step 3 sees them; only 100F9000 is
+read — about 0.3 ms of useless writes, left as is), and the depth 0E921000, in stages where the game
+resolves it twice per frame, has its first write overwritten with no reader at all, which restarted
+the 120-write count every frame.
+
+**What the 11–12 ms of resolves are.** 8888 textures on Mali have no STORAGE (the SNORM view does not
+support it, and STORAGE would disable AFBC), so the shortcut did compute (render target → linear
+buffer) + `vkCmdCopyBufferToImage`: ~8 MB of traffic per 960x540 resolve plus two barriers, ~0.7 ms
+each.
+
+**Patches** (new GPU paths are **off by default** until a device run; the self-test turns each on):
+
+- **0095, copy by draw** (`dbz3_direct_resolve_draw`): the shortcut writes non-STORAGE textures with a
+  draw — an own render pass with the texture's colour-attachment view (0074), one full-screen
+  triangle, `texelFetch(render target, gl_FragCoord)`, the B8G8R8A8 view for the R/B swap as in step
+  4. ~4 MB per resolve, no buffer; exact (UNORM → float → UNORM). Falls back to the buffer path when
+  the texture is not renderable (`copia por desenho para a textura nao feita (N; ...)`). The startup
+  line now computes exactness directly (`Dbz3PostSizesExactAtPercent`; since 0094 it said
+  "arredondados" at 75%).
+- **0096, ban reasons and serving from the texture.** Every ban logs one line per signature with the
+  reason, destination and hit count (for "resolvido outra vez" also the resolve that caused it); the
+  periodic step 4 line adds `banidas por: ...`. The linear-depth resolve no longer bans.
+  `dbz3_rit_serve_resolves`: a resolve of the render target that lost the image, with nothing drawn
+  since (no pass, transfer, quad-replacing compute, skipped resolve or write to the texture), and the
+  same rectangle, format, endian and swap, gets the image from the step-4 texture through the copy by
+  draw (the destination ends with the same bytes; requires resolve-without-memory); a resolve back to
+  the texture's own destination does nothing. Turning it on live re-learns the signatures banned for
+  "resolvido outra vez". Expected on the M54: 4 ready, 1 banned (aa37: it would need the render
+  target restored, which costs what the resolve costs).
+- **0097, step 3 diagnostics** (`resolves (lidas/sem leitor/so saltados): <dest> R/U/S seq N leitor
+  <PS hash>` every 3000 frames; 1 = presenter, 2 = native compute) and
+  `dbz3_resolve_dedupe_unread_neutral`: a write nobody read does not restart the count.
+
+**Expected gain on the M54 (GPU 33–40 ms):** copy by draw on ~8–10 colour resolves per frame, ~0.7 →
+~0.35 ms each (−3 ms); serving from the texture removes the 0DE59000 and two 0FF19000 resolves and
+turns two shortcuts into copies (−1 to −1.5 ms); the neutral writes save the depth resolve (~0.7 ms)
+only in stages with the double write. Total ~−4 to −5 ms → **~29–35 ms**: 30 FPS most of the fight,
+not guaranteed. Same reasoning for the RG Cube.
+
+**To check on the device (540p):** startup `(tamanhos de 1280x720 e 640x360 exatos a esta
+percentagem)`; one `passo 4: assinatura ... banida (<reason>): ...` line per banned signature and
+`banidas por: resolvido outra vez 2, passe que o carrega 1`; the three new self-test lines **igual**
+with their GPU ms. With the three switches `true`: `copia por desenho para a textura ativa`, `copia
+por desenho para a textura: 1 (960x540, troca R/B 1)`, `resolve do render target servido pela textura
+do passe (0DE59000 -> 0E1F1000, 960x540, ...)`, `resolve para o proprio destino 0FF19000 sem copia`,
+`passo 4: 5 assinaturas (4 prontas, 1 banidas)`, `resolve=` ~6–8 ms in the perf line.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
@@ -823,6 +895,11 @@ on, which hid differences between the Mali and Adreno configs); each line flips 
    size misleads (the "1280x720 loads" at 75% were 960x540). Before turning on a step that redoes the
    game's math at a percent, compute where the game's draw samples (`ref_below1x.py`): at 67% the
    game itself drops rows.
+
+10. **A skipped quad still leaves its resolve.** Draw overrides (effects off) skip a full-screen
+   quad but not the resolve that follows it, which then copies the previous pass's image to another
+   destination. Any step that moves a pass's output away from the render target (step 4) must expect
+   that resolve and serve it from where the image went, not ban the pass.
 
 ---
 

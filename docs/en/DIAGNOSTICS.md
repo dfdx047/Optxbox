@@ -272,6 +272,9 @@ probable cause of a visual bug.
 | preparacao do motion blur (passo 3) | `dbz3_bl_native_post_lite` |
 | passe sem carregar a cor (passo 3) | `dbz3_discard_full_overwrite` |
 | passes direto na textura (passo 4) | `dbz3_render_into_texture` |
+| copia por desenho no atalho resolve -> textura (0095, off by default: the state is "com ...") | `dbz3_direct_resolve_draw` |
+| resolves servidos pela textura do passo 4 (0096, off by default) | `dbz3_rit_serve_resolves` |
+| escritas sem leitor neutras (passo 3) (0097, off by default) | `dbz3_resolve_dedupe_unread_neutral` |
 | RT diretos: restauros ignorados | `dbz3_rt_elide_restores` |
 | RT diretos: restauro da profundidade | `dbz3_skip_depth_restore` |
 | RT diretos: Clear 4x direto em 1x | `dbz3_clear_to_1x` |
