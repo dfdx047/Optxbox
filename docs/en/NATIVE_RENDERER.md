@@ -584,7 +584,7 @@ shows any difference.
   module now does the same when it skips the quad; without it, with the composite skipped, the next
   pass that loads the 1280 target (after the 4x clear) would ban the earlier pass drawn into the
   texture.
-- **Switch:** `dbz3_bl_native_glow_composite` (HotReload, on), self-test "composicao do brilho por
+- **Switch:** `dbz3_bl_native_glow_composite` (HotReload, on; off in 0087, on again in 0090, 7.10), self-test "composicao do brilho por
   compute (passo 3b)", launcher with "lean post-processing".
 - **Expected gain on the RP5:** the two draws (0.47 ms/frame) and most of the three resolves
   (1.3–2.0 ms/frame: step 4 cannot take this pass, it is resolved twice), minus three 1280x720
@@ -607,6 +607,62 @@ is not skipped.
 **59.9 FPS and ~13.5–14.5 ms GPU with effects on** (everything off: 32 FPS / 31 ms). 0088 (a barrier
 before each step 3b compute reads a texture written by step 4, a copy or another compute) fixed the
 yellow image.
+
+### 7.10 The glow composite back on (0090)
+
+**Checking the 0087 claim.** 0087 turned the composite compute off on the theory that a later pass
+(the HUD) loads the 1280x720 render target the skipped quad would have written. The frame map says
+otherwise. `tools/rt_after_quad.py` (Dragon Burst) follows, for each F59256 draw, the later draws on
+the same EDRAM colour base until the first one that overwrites the whole target: **58 composites in
+the 24 captures that have one (both frames of each), 0 loads.** After the composite and its resolves
+the next draw on C@0 is always either the full-screen 4x Clear (rect 640x360 at 4x = the whole
+1280x720) or a full-screen opaque quad (29D1F5, motion-blur prep; or AA377C after a few full-screen
+opaque draws on the 640 target). The HUD reads the composite through the **textures** 0E1F1000 and
+0F7E9000 (EC9B52 quads that sample them), never through the render target.
+
+**Why 0086 and 0087 broke the image.** 0086: the step 4 "render target without the image" mark was
+cleared on the skipped quad (fixed by 0087). 0087: "with composite" differed by 88.6%, the same
+signature as "without contour" (88.8%), the yellow image — the compute read 0DE59000, which step 4
+had drawn straight into the texture, without a barrier. 0088 added that barrier, and its self-test
+(05:21) shows "com composicao do brilho por compute" **igual**, with step 4 still taking its passes
+(0 bans while the composite ran). So the rule of 7.9 stands, and this quad passes it.
+
+**0090** flips `dbz3_bl_native_glow_composite` back to on (SDK default and the launcher, tied to
+"lean post-processing" again). `tools/ref_glow.py` on the two latest RP5 captures: max error 1,
+336–389 pixels at ±1 per draw, all on .5 ties (as in 7.9). Expected gain on the RP5: the 0085
+estimate, ~0.8–1.5 ms per frame (two quads and three 1280x720 resolves, minus three computes and
+copies). The device test must show `composicao do brilho -> 0E1F1000`, `composicao do brilho por
+compute ativo (...)`, the counter with 0 falhas, and in the self-test the line now reads **"sem
+composicao do brilho por compute (passo 3b)" → igual**.
+
+### 7.11 The shadow map pass: measured, left alone
+
+**Frame map** (every capture that has the pass): a clear at pitch 1040 1x (rect x 960..1024, a 64x1024
+strip) and one at pitch 520 4x (480x512 at 4x = 960x1024): together exactly 1024x1024 — the XDK's
+split, **complementary, not redundant** (with `dbz3_clear_to_1x` the 4x one is drawn on the 1x
+image). Then 27–29 draws of the two fighters (VS 75605682 / 3D5BF5 + PS CF0D1D, VS 818BD0 + PS
+323B49; 30–34k indices, 8% of the frame's) into a 1024x1024 8888 target with depth at D@832, and one
+resolve to 0ECB9000, which 14 stage draws per frame sample (PS 36F749, 815BD2, 588262).
+
+**Cost on the RP5** (per-draw timing of the five 16/10 SM8250 captures): the draws take **0.47–0.78
+ms per frame, 3–7% of the frame's draw time**; each costs 0.011–0.08 ms, close to the per-draw
+floor, so they are vertex/overhead bound, not fill bound. The two clears 0.1 ms. The resolve's time in
+capture mode is meaningless (readback); in normal play the perf line puts all 18 resolves at ~6 ms for
+12.6 Mpx, so the 1 Mpx shadow resolve is at most ~0.5 ms.
+
+**Options weighed:**
+- Lower shadow resolution: only the fill-bound parts scale (clears, resolve): ≤ 0.4–0.5 ms at 512x512,
+  for visibly softer shadows. Not worth a quality option.
+- Dropping the 4x clear: not redundant (see above).
+- Step 4 for this pass (draw into 0ECB9000, no resolve): exact, saves the copy (≤ 0.5 ms), but the
+  pass opens with two clear rects instead of one opaque quad, so step 4 does not learn it; teaching it
+  clear-opened passes is a separate, riskier change for a sub-millisecond gain.
+
+**Decision:** nothing shipped for the shadow pass on the RP5. The time in heavy scenes (18–20 ms)
+is elsewhere (scene passes, resolves); a capture of such a scene is needed to find it. On Mali the
+capture timing shows the shadow draws at 15–16 ms (10–13%), but Mali per-draw timing in capture mode
+is inflated by a tile flush per timed draw; an A/B perf run on the RG Cube is the way to see whether a
+lower shadow resolution would matter there.
 
 ## 8. Self-test results (2026-10-16)
 
@@ -685,6 +741,11 @@ on, which hid differences between the Mali and Adreno configs); each line flips 
 7. **A resolve is not just "copy".** `RB_COPY_DEST_INFO` can swap R/B, change endianness or apply an
    exponent. A native replacement that skips the resolve has to reproduce all of it (step 4 sat idle
    for a day because of `swap`).
+8. **When two optimizations break the image the same way, suspect what they share.** In 0087 "with
+   composite" and "without contour" both differed by ~88%: neither was wrong, both computes read a
+   texture step 4 had just drawn, without a barrier (0088). Check the frame map before blaming the
+   skipped quad (`tools/rt_after_quad.py`), and measure a pass's share before optimizing it (7.11: the
+   shadow pass is 3–7% of draw time on the RP5).
 
 ---
 

@@ -588,7 +588,7 @@ alguma diferença.
   dele (sobrescreve tudo) apaga a marca "render target sem a imagem" do passo 4 para esse alvo. O
   módulo agora faz o mesmo quando salta o quad; sem isto, com a composição saltada, o passe seguinte
   que carrega o alvo de 1280 (depois do Clear 4x) banía o passe anterior desenhado direto na textura.
-- **Interruptor:** `dbz3_bl_native_glow_composite` (HotReload, ligado), no autoteste "composicao do
+- **Interruptor:** `dbz3_bl_native_glow_composite` (HotReload, ligado; desligado no 0087, ligado outra vez no 0090, 7.10), no autoteste "composicao do
   brilho por compute (passo 3b)", no launcher com o "pós-processamento enxuto".
 - **Ganho esperado no RP5:** os dois draws (0,47 ms/frame) e a maior parte dos três resolves
   (1,3–2,0 ms/frame: o passo 4 não fica com este passe, é resolvido duas vezes), menos três computes
@@ -611,6 +611,62 @@ render target, ou o passe não se salta.
 parada; **59,9 FPS e ~13,5–14,5 ms de GPU com os efeitos ligados** (tudo desligado: 32 FPS / 31 ms). O
 0088 (barreira antes de cada compute do 3b ler uma textura escrita pelo passo 4, por cópia ou por outro
 compute) corrigiu a imagem amarela.
+
+### 7.10 A composição do brilho ligada outra vez (0090)
+
+**Verificar o que o 0087 dizia.** O 0087 desligou a composição por compute com a ideia de que um passe
+seguinte (o HUD) carrega o render target de 1280x720 que o quad saltado teria escrito. O mapa do frame
+diz outra coisa. O `tools/rt_after_quad.py` (Dragon Burst) segue, para cada draw F59256, os draws
+seguintes na mesma base de cor do EDRAM até ao primeiro que sobrescreve o alvo todo: **58 composições
+nas 24 capturas que as têm (os dois frames de cada), 0 cargas.** Depois da composição e dos resolves
+dela, o draw seguinte em C@0 é sempre o Clear 4x de ecrã inteiro (retângulo 640x360 a 4x = os 1280x720
+todos) ou um quad opaco de ecrã inteiro (29D1F5, preparação do motion blur; ou AA377C depois de alguns
+draws opacos de ecrã inteiro no alvo de 640). O HUD lê a composição pelas **texturas** 0E1F1000 e
+0F7E9000 (quads EC9B52 que as amostram), nunca pelo render target.
+
+**Porque é que o 0086 e o 0087 partiam a imagem.** 0086: a marca do passo 4 "render target sem a
+imagem" era apagada no quad saltado (corrigido no 0087). 0087: "com composição" dava 88,6%, a mesma
+assinatura de "sem contorno" (88,8%), a imagem amarela — o compute lia 0DE59000, que o passo 4 tinha
+desenhado direto na textura, sem barreira. O 0088 pôs essa barreira e o autoteste dele (05:21) mostra
+"com composicao do brilho por compute" **igual**, com o passo 4 a continuar a fazer os passes dele (0
+banidos enquanto a composição corria). A regra do 7.9 mantém-se, e este quad passa nela.
+
+O **0090** volta a ligar `dbz3_bl_native_glow_composite` (padrão do SDK e launcher, outra vez com o
+"pós-processamento enxuto"). `tools/ref_glow.py` nas duas capturas mais recentes do RP5: erro máximo 1,
+336–389 pixels a ±1 por draw, todos em empates .5 (como no 7.9). Ganho esperado no RP5: a estimativa
+do 0085, ~0,8–1,5 ms por frame (dois quads e três resolves de 1280x720, menos três computes e cópias).
+O teste no aparelho tem de mostrar `composicao do brilho -> 0E1F1000`, `composicao do brilho por
+compute ativo (...)`, o contador com 0 falhas e, no autoteste, a linha passa a **"sem composicao do
+brilho por compute (passo 3b)" → igual**.
+
+### 7.11 O passe do mapa de sombras: medido, fica como está
+
+**Mapa do frame** (todas as capturas que têm o passe): um clear a pitch 1040 1x (retângulo x 960..1024,
+uma faixa de 64x1024) e um a pitch 520 4x (480x512 a 4x = 960x1024): juntos dão exatamente 1024x1024 —
+a divisão do XDK, **complementares, não redundantes** (com `dbz3_clear_to_1x` o de 4x é desenhado na
+imagem 1x). Depois 27–29 draws dos dois lutadores (VS 75605682 / 3D5BF5 + PS CF0D1D, VS 818BD0 + PS
+323B49; 30–34 mil índices, 8% dos do frame) num alvo 8888 de 1024x1024 com profundidade em D@832, e um
+resolve para 0ECB9000, que 14 draws do cenário por frame amostram (PS 36F749, 815BD2, 588262).
+
+**Custo no RP5** (tempo por draw das cinco capturas SM8250 de 16/10): os draws levam **0,47–0,78 ms por
+frame, 3–7% do tempo de desenho do frame**; cada um custa 0,011–0,08 ms, perto do mínimo por draw, por
+isso são limitados por vértices/custo fixo, não por preenchimento. Os dois clears 0,1 ms. O tempo do
+resolve em modo de captura não serve (leitura de volta); em jogo normal a linha perf dá ~6 ms aos 18
+resolves de 12,6 Mpx, por isso o resolve de 1 Mpx da sombra é no máximo ~0,5 ms.
+
+**Opções pesadas:**
+- Resolução da sombra mais baixa: só as partes de preenchimento escalam (clears, resolve): ≤ 0,4–0,5 ms
+  a 512x512, com sombras visivelmente mais moles. Não vale uma opção de qualidade.
+- Tirar o clear 4x: não é redundante (ver acima).
+- Passo 4 para este passe (desenhar em 0ECB9000, sem resolve): exato, poupa a cópia (≤ 0,5 ms), mas o
+  passe abre com dois retângulos de clear em vez de um quad opaco, por isso o passo 4 não o aprende;
+  ensiná-lo a passes abertos por clears é outra mudança, mais arriscada, para menos de 1 ms.
+
+**Decisão:** nada entregue para o passe de sombras no RP5. O tempo das cenas pesadas (18–20 ms) está
+noutro lado (passes da cena, resolves); é preciso uma captura de uma cena dessas para o achar. No Mali
+o tempo da captura dá 15–16 ms aos draws da sombra (10–13%), mas o tempo por draw do Mali em modo de
+captura vem inflacionado (um flush dos tiles por draw medido); uma corrida A/B de perf no RG Cube é a
+forma de ver se uma sombra de resolução mais baixa conta lá.
 
 ## 8. Resultados do autoteste (2026-10-16)
 
@@ -691,6 +747,11 @@ desligada, `com` = ligada) e o relatório começa com a config usada.
 7. **O resolve não é só "copiar".** O `RB_COPY_DEST_INFO` pode trocar R/B, mudar o endian ou aplicar
    um expoente. Uma substituição nativa que salta o resolve tem de reproduzir tudo isso (o passo 4
    ficou um dia sem ligar por causa do `swap`).
+8. **Quando duas otimizações partem a imagem da mesma forma, suspeitar do que têm em comum.** No 0087
+   "com composição" e "sem contorno" davam ambos ~88%: nenhuma estava errada, os dois computes liam
+   uma textura que o passo 4 acabara de desenhar, sem barreira (0088). Ver o mapa do frame antes de
+   culpar o quad saltado (`tools/rt_after_quad.py`), e medir a parte de um passe antes de o otimizar
+   (7.11: o passe de sombras é 3–7% do tempo de desenho no RP5).
 
 ---
 
