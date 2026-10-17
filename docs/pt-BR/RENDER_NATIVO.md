@@ -584,6 +584,10 @@ alguma diferença.
   destino(s))` ao aprender; `composicao do brilho por compute ativo (0E1F1000 <- 0DE59000 + 100F9000;
   1280x720, N textura(s), troca R/B 1)` uma vez; `composicao do brilho por compute: P passes, F
   falhas, ...` (≈3 passes por frame: 2 + 1 resolves); `ainda nao (N)` / `falhou (N)` como antes.
+- **Passo 4 (0086):** um quad saltado é um passe opaco de ecrã inteiro; no caminho normal o início
+  dele (sobrescreve tudo) apaga a marca "render target sem a imagem" do passo 4 para esse alvo. O
+  módulo agora faz o mesmo quando salta o quad; sem isto, com a composição saltada, o passe seguinte
+  que carrega o alvo de 1280 (depois do Clear 4x) banía o passe anterior desenhado direto na textura.
 - **Interruptor:** `dbz3_bl_native_glow_composite` (HotReload, ligado), no autoteste "composicao do
   brilho por compute (passo 3b)", no launcher com o "pós-processamento enxuto".
 - **Ganho esperado no RP5:** os dois draws (0,47 ms/frame) e a maior parte dos três resolves

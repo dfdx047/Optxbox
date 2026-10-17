@@ -579,6 +579,11 @@ shows any difference.
   destino(s))` while learning; `composicao do brilho por compute ativo (0E1F1000 <- 0DE59000 +
   100F9000; 1280x720, N textura(s), troca R/B 1)` once; `composicao do brilho por compute: P passes,
   F falhas, ...` (≈3 passes per frame: 2 + 1 resolves); `ainda nao (N)` / `falhou (N)` as before.
+- **Step 4 (0086):** a skipped quad is an opaque full-screen pass; on the normal path its start
+  (full overwrite) clears step 4's "render target without the image" mark for that target. The
+  module now does the same when it skips the quad; without it, with the composite skipped, the next
+  pass that loads the 1280 target (after the 4x clear) would ban the earlier pass drawn into the
+  texture.
 - **Switch:** `dbz3_bl_native_glow_composite` (HotReload, on), self-test "composicao do brilho por
   compute (passo 3b)", launcher with "lean post-processing".
 - **Expected gain on the RP5:** the two draws (0.47 ms/frame) and most of the three resolves
