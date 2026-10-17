@@ -682,6 +682,17 @@ Every port with a native renderer must ship, in the launcher:
    Light (540p, no effects, 30 FPS, FSR 1), Balanced (720p, DOF + glow, 60), High (720p, all
    effects, 60) and Ultra (1440p).
 
+6. **Diagnostics built in, with the render self-test as the main test.** Every app whose code we
+   change ships the diagnostics of [DIAGNOSTICS.md](DIAGNOSTICS.md#1-required-diagnostics): the
+   runtime log lines, the two-frame capture, the self-test and the **Export logs** zip. The self-test
+   is the default test after every build: one run freezes a fight, flips each switch on its own
+   (reference / off / on), measures image change and FPS for each, and exports one zip with the log,
+   the screenshots and `autoteste.txt`. It replaces the old routine of a normal play session plus
+   separate log collection. The normal log and the capture stay, because they are what finds a
+   problem (performance over a whole session, the frame map, cost per draw); the self-test is what
+   proves a change is safe. Developer-only options (switches per native step, capture, bisects) may
+   be hidden from the normal interface behind a developer toggle, but their code and cvars stay.
+
 Each new option enters with a switch in the launcher (for A/B with OptXbox) and with the default
 value chosen from measurements on the weakest target devices (RP5 and RG Cube). Dragon Burst already
 has these five presets by SoC, 480p-4K resolutions and a 30/60/120 FPS choice in its Performance

@@ -685,6 +685,18 @@ Todo port com renderizador nativo tem de trazer, no launcher:
    Leve (540p, sem efeitos, 30 FPS, FSR 1), Equilibrado (720p, DOF + brilho, 60), Alto (720p, todos
    os efeitos, 60) e Ultra (1440p).
 
+6. **Diagnósticos embutidos, com o autoteste do render como teste principal.** Todo app cujo
+   código mexemos leva os diagnósticos de [DIAGNOSTICO.md](DIAGNOSTICO.md#1-diagnósticos-obrigatórios):
+   as linhas de log, a captura de dois frames, o autoteste e o zip de **Exportar logs**. O autoteste é
+   o teste padrão depois de cada build: uma execução congela a luta, troca cada chave sozinha
+   (referência / sem / com), mede a mudança de imagem e o FPS de cada uma e exporta um zip com o log,
+   as capturas de tela e o `autoteste.txt`. Substitui a rotina antiga de jogar normalmente e depois
+   recolher os logs à parte. O log normal e a captura continuam, porque são eles que encontram o
+   problema (desempenho na sessão inteira, mapa do frame, custo por draw); o autoteste é o que prova
+   que uma mudança é segura. As opções só para desenvolvedor (chaves de cada passo nativo, captura,
+   bisects) podem ficar escondidas da interface normal atrás de um modo desenvolvedor, mas o código e
+   as cvars ficam.
+
 Cada opção nova entra com uma chave no launcher (para A/B com o OptXbox) e com o valor padrão escolhido
 pelas medições nos aparelhos mais fracos do alvo (RP5 e RG Cube). O Dragon Burst já tem estes cinco
 presets por SoC, resoluções de 480p a 4K e a escolha de 30/60/120 FPS na aba Desempenho.

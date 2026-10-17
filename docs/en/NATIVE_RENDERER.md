@@ -20,6 +20,7 @@ example is Dragon Burst (Dragon Ball Z: Burst Limit), steps 1–4.
 9. [Lessons learned](#9-lessons-learned)
 10. [What remains before the renderer is definitive](#10-what-remains-before-the-renderer-is-definitive)
 11. [Checklist for a new game](#11-checklist-for-a-new-game)
+12. [Making the process faster for the next game](#12-making-the-process-faster-for-the-next-game)
 
 ---
 
@@ -782,3 +783,38 @@ In order:
 - [ ] Render self-test passed on every device (no optimization changes the image).
 - [ ] Fixed rule of the ports ([PORTING_GUIDE.md, section 13](PORTING_GUIDE.md#13-fixed-rule-for-every-port)):
   graphics presets by GPU weight, 120 FPS mode, widescreen when viable.
+
+---
+
+## 12. Making the process faster for the next game
+
+**What Burst Limit taught (17/10).** Patches 0073–0090 were 18 rounds of build → device → zip →
+fix for the native steps of one game. Each step depended on shader hashes of that game, worked only at
+exactly 1x, and broke the image in ways that only showed on the device (missing barrier, stale marks,
+skipped quads whose render target was loaded later). The steps that paid back most per hour were the
+generic ones that remove emulation waste (dead or duplicate resolves, transfers between direct render
+targets, clears at 1x, null draws, discarded loads): written once, they serve every game and every
+resolution. The per-game compute replacements gave less per hour of work.
+
+Order of work for the next game:
+
+1. **Generic waste removal first, as a default bundle.** Enable the Phase 5 patches and the
+   size-independent native steps (dedupe, null draws, discard, step 4 render-into-texture, which
+   learns by itself) on day one, validated by one self-test run per device. Only passes that are
+   still at the top of the per-draw timing after that are candidates for a game-specific step.
+2. **Patterns instead of hashes.** A new step is written against a shape the SDK can detect (for
+   example "full-screen opaque quad that samples texture X, writes a render target that is resolved
+   to Y and is fully overwritten before any other load"), not against one game's shader hashes. Step
+   4 already works this way. Hash tables per game are the last resort.
+3. **Scale-aware steps.** Steps that write 1x-sized textures take the render-target scale into
+   their sizes and dispatches, so they keep working below 1x and at 2x/3x instead of switching off.
+   This is one SDK change, not one per game.
+4. **Automatic candidate list.** `optxbox` reads the two captures and the timing file and prints
+   the passes ranked by GPU time, each with the safety checks already run (`rt_after_quad.py`
+   generalized: who reads the render target afterwards, is it fully overwritten, which textures
+   sample it) and the existing switch or step that applies. The manual frame-map reading of each
+   step becomes a report.
+5. **Shorter device loop.** One script on the PC does pull → apply patches → build → install on
+   every connected device → wait for the self-test zip in `Download/` → copy it to a dated folder.
+   With the self-test able to start by itself once the fight is detected, one build is one command
+   and one fight per device.

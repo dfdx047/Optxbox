@@ -20,6 +20,7 @@ funciona. O exemplo real é o Dragon Burst (Dragon Ball Z: Burst Limit), passos 
 9. [Lições aprendidas](#9-lições-aprendidas)
 10. [O que falta para o renderizador ser definitivo](#10-o-que-falta-para-o-renderizador-ser-definitivo)
 11. [Checklist para um jogo novo](#11-checklist-para-um-jogo-novo)
+12. [Como deixar o processo mais rápido no próximo jogo](#12-como-deixar-o-processo-mais-rápido-no-próximo-jogo)
 
 ---
 
@@ -787,3 +788,40 @@ Em ordem:
 - [ ] Autoteste do render aprovado em todos os aparelhos (nenhuma otimização muda a imagem).
 - [ ] Regra fixa dos ports ([GUIA_DE_PORT.md, seção 13](GUIA_DE_PORT.md#13-regra-fixa-de-todos-os-ports)):
   presets gráficos por peso na GPU, modo 120 FPS, widescreen quando viável.
+
+---
+
+## 12. Como deixar o processo mais rápido no próximo jogo
+
+**O que o Burst Limit ensinou (17/10).** Os patches 0073–0090 foram 18 voltas de build → aparelho →
+zip → correção para os passos nativos de um só jogo. Cada passo dependia de hashes de shader desse
+jogo, só funcionava a exatamente 1x e quebrava a imagem de formas que só apareciam no aparelho
+(barreira em falta, marcas velhas, quads saltados cujo render target era lido depois). Os passos que
+mais renderam por hora foram os genéricos que tiram o lixo da emulação (resolves mortos ou
+duplicados, transferências entre render targets diretos, clears a 1x, draws nulos, loads
+descartados): escritos uma vez, servem todos os jogos e todas as resoluções. As trocas por compute
+específicas do jogo deram menos por hora de trabalho.
+
+Ordem de trabalho no próximo jogo:
+
+1. **Primeiro a remoção genérica do lixo, como pacote padrão.** Ligar os patches da Fase 5 e os
+   passos nativos que não dependem do tamanho (dedupe, draws nulos, discard, passo 4 render direto
+   na textura, que aprende sozinho) no primeiro dia, validados com um autoteste por aparelho. Só as
+   passagens que continuam no topo do tempo por draw depois disso são candidatas a um passo do jogo.
+2. **Padrões em vez de hashes.** Um passo novo é escrito contra uma forma que o SDK consegue
+   detectar (por exemplo "quad opaco de ecrã inteiro que lê a textura X, escreve um render target
+   que é resolvido para Y e é sobrescrito por inteiro antes de qualquer outra leitura"), não contra
+   os hashes de shader de um jogo. O passo 4 já funciona assim. Tabelas de hashes por jogo ficam como
+   último recurso.
+3. **Passos que acompanham a escala.** Os passos que escrevem texturas do tamanho 1x usam a escala
+   do render target nos tamanhos e nos dispatches, e continuam a funcionar abaixo de 1x e a 2x/3x em
+   vez de se desligarem. É uma mudança no SDK, não uma por jogo.
+4. **Lista automática de candidatos.** O `optxbox` lê as duas capturas e o ficheiro de tempos e
+   imprime as passagens ordenadas por tempo de GPU, cada uma já com as verificações de segurança
+   feitas (`rt_after_quad.py` generalizado: quem lê o render target depois, se é sobrescrito por
+   inteiro, que texturas o leem) e a chave ou passo existente que se aplica. A leitura manual do mapa
+   do frame em cada passo vira um relatório.
+5. **Volta ao aparelho mais curta.** Um script no PC faz pull → patches → build → instala em todos
+   os aparelhos ligados → espera o zip do autoteste em `Download/` → copia para uma pasta com data.
+   Com o autoteste a arrancar sozinho quando a luta é detetada, cada build é um comando e uma luta
+   por aparelho.
