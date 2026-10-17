@@ -37,6 +37,7 @@ Python 3 puro, sem dependências. Roda no PC de desenvolvimento (Linux/fish) e e
 | Como usar o OptXbox: rodadas de testes e o ciclo de otimização | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
 | Catálogo de padrões: A–D (XDK) e E–F (renderizador nativo) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
 | Turnip (Mesa) no Android: Snapdragons suportados, carregamento, variáveis de ambiente, limites, o que o Dragon Burst faz | [TURNIP.md](docs/en/TURNIP.md) | [TURNIP.md](docs/pt-BR/TURNIP.md) |
+| Resumo do Dragon Burst para o Dragon Fury: o que o Burst Limit ensinou (autoteste, logs, sombra, resolução, 120 FPS, Turnip) e a ordem para o Budokai 3 | [BURST_LIMIT_SUMMARY.md](docs/en/BURST_LIMIT_SUMMARY.md) | [RESUMO_BURST_LIMIT.md](docs/pt-BR/RESUMO_BURST_LIMIT.md) |
 
 ## Por quê: os resultados
 
