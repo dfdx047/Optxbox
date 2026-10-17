@@ -661,10 +661,33 @@ Todo port com renderizador nativo tem de trazer, no launcher:
    isso é por jogo e só quando o custo compensar. Para escalar isso a muitos jogos seria preciso uma
    ferramenta que encontre a matriz de projeção e os layouts de HUD automaticamente (ainda não
    escrita).
+4. **Resolução abaixo da nativa** para GPUs fracas (classe Mali-G57): `draw_resolution_percent`
+   (patch 0089 do Dragon Burst, Vulkan, mesmo desenho do D3D12 do fork do BL). Os render targets
+   ficam com o tamanho de 1x e o jogo é desenhado no canto superior esquerdo, na `percent`: viewport
+   e scissor escalados (o scissor para fora), o retângulo do resolve escalado no `GetResolveInfo`
+   (destino no mesmo canto), texturas feitas de dados resolvidos criadas e carregadas desse canto no
+   tamanho menor, o frontbuffer nesse tamanho (o presenter estica-o, o FSR 1 funciona), o
+   `ps_param_gen` devolvido em pixels do guest, amostras de oclusão normalizadas. Mostrar como
+   resoluções, não percentagens: 480p = 67%, 540p = 75%, 720p (nativa) e depois as escalas inteiras
+   2x (1440p) e 3x (2160p). Não há 1080p (1,5x): acima de 100% os render targets de 1x transbordam e
+   o Xenia só escala por inteiros, então a interface diz isso em vez de fingir.
+   Todo passo do render nativo que escreve texturas do tamanho de 1x ou troca um passe do jogo por
+   um compute tem de se desligar fora de 1x exato (com escala **ou** abaixo de 1x) e dizê-lo uma vez
+   no log do arranque; os que não dependem do tamanho (saltar resolves repetidos/sem leitor, draws
+   nulos, passe sem carregar a cor, efeitos desligáveis) continuam ligados.
+5. **Presets com os processadores recomendados**: 4-5 presets que só mudam as opções acima
+   (resolução, efeitos do jogo, 30/60 FPS, filtro de apresentação/FSR, anisotrópico) e deixam o
+   render nativo ligado; cada cartão de preset lista os processadores para que serve, e o launcher
+   escolhe o recomendado pelo SoC (Snapdragon: tabela `SOC_MODEL` -> Adreno; MediaTek/Unisoc/Exynos/
+   Tensor: `SOC_MODEL`). Uma opção mudada à mão mostra "Personalizado". Os níveis saem das medições:
+   o Dragon Burst usa o RP5 (SD865) ~60 FPS a 720p com todos os efeitos (13,5-20 ms de GPU) e o RG
+   Cube (Mali-G57 MC4) 22-24 FPS a 720p com efeitos para pôr Mínimo (480p, sem efeitos, 30 FPS),
+   Leve (540p, sem efeitos, 30 FPS, FSR 1), Equilibrado (720p, DOF + brilho, 60), Alto (720p, todos
+   os efeitos, 60) e Ultra (1440p).
 
 Cada opção nova entra com uma chave no launcher (para A/B com o OptXbox) e com o valor padrão escolhido
-pelas medições nos aparelhos mais fracos do alvo (RP5 e RG Cube). O Dragon Burst já tem presets por SoC
-(Leve / Equilibrado / Alto / Ultra) e a escolha de 30/60/120 FPS na aba Desempenho.
+pelas medições nos aparelhos mais fracos do alvo (RP5 e RG Cube). O Dragon Burst já tem estes cinco
+presets por SoC, resoluções de 480p a 4K e a escolha de 30/60/120 FPS na aba Desempenho.
 
 ---
 

@@ -658,10 +658,33 @@ Every port with a native renderer must ship, in the launcher:
 3. **Widescreen / ultrawide** when viable. It requires changing the camera and the HUD in the game
    engine, so it is per game and only when the cost is worth it. Scaling it to many games would need
    a tool that finds the projection matrix and the HUD layouts automatically (not written yet).
+4. **Resolution below native** for weak GPUs (Mali-G57 class): `draw_resolution_percent` (Dragon
+   Burst patch 0089, Vulkan, same design as the D3D12 one in the BL fork). The render targets keep
+   their 1x size and the game is drawn into their top-left `percent`: viewport and scissor scaled
+   (scissor outwards), the resolve rectangle scaled in `GetResolveInfo` (destination in the same
+   corner), textures made from resolved data created and loaded from that corner at the smaller size,
+   the frontbuffer at that size (the presenter stretches it, FSR 1 works), `ps_param_gen` returned in
+   guest pixels, occlusion samples normalized. Offer it as resolutions, not percentages: 480p = 67%,
+   540p = 75%, 720p (native), then the integer scales 2x (1440p) and 3x (2160p). There is no 1080p
+   (1.5x): above 100% the 1x render targets overflow and Xenia only scales by whole numbers, so say
+   so in the UI instead of faking it.
+   Every native-renderer step that writes 1x-sized textures or replaces a game pass by a compute must
+   turn itself off outside exactly 1x (scaled **or** below 1x) and log it once at startup; the steps
+   that do not depend on the size (skipping dead/duplicate resolves, null draws, discarding loads,
+   effect toggles) stay on.
+5. **Presets with recommended processors**: 4-5 presets that change only the options above
+   (resolution, game effects, 30/60 FPS, present filter/FSR, anisotropic) and keep the native
+   renderer on; each preset card lists the processors it is meant for, and the launcher picks the
+   recommended one from the SoC (Snapdragon: `SOC_MODEL` -> Adreno table; MediaTek/Unisoc/Exynos/
+   Tensor: `SOC_MODEL`). A setting changed by hand shows "Custom". Set the tiers from measurements:
+   Dragon Burst uses RP5 (SD865) ~60 FPS at 720p with every effect (13.5-20 ms GPU) and RG Cube
+   (Mali-G57 MC4) 22-24 FPS at 720p with effects to place Minimum (480p, no effects, 30 FPS),
+   Light (540p, no effects, 30 FPS, FSR 1), Balanced (720p, DOF + glow, 60), High (720p, all
+   effects, 60) and Ultra (1440p).
 
 Each new option enters with a switch in the launcher (for A/B with OptXbox) and with the default
 value chosen from measurements on the weakest target devices (RP5 and RG Cube). Dragon Burst already
-has presets by SoC (Light / Balanced / High / Ultra) and a 30/60/120 FPS choice in its Performance
+has these five presets by SoC, 480p-4K resolutions and a 30/60/120 FPS choice in its Performance
 tab.
 
 ---
