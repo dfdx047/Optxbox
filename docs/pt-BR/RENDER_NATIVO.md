@@ -177,6 +177,7 @@ Aplique estes sete subpassos a cada passo nativo, nesta ordem.
 | 2. Profundidade linear por compute | 0066, 0067 | `dbz3_bl_native_linear_depth` | Renderizador nativo: profundidade linear por compute |
 | 3. Pós-processamento enxuto | 0068, 0069, 0070 | `dbz3_resolve_dedupe`, `dbz3_skip_null_draws`, `dbz3_bl_native_post_lite`, `dbz3_discard_full_overwrite` | Renderizador nativo: pós-processamento enxuto (uma opção para as quatro) |
 | 4. Desenhar direto na textura | 0071, 0072 | `dbz3_render_into_texture` | Renderizador nativo: passes direto na textura |
+| 3b. Máscara do contorno por compute (1.º efeito) | 0080 | `dbz3_bl_native_contour` | (junto com o pós-processamento enxuto) |
 
 ### 7.1 Passo 1: cópia final apresentada direto (0065)
 
@@ -326,6 +327,92 @@ compatível com o render pass. Sem render pass possível, o passe volta ao rende
 (eram 22–25 ms). Dos três pares profundidade → cor, só **D@0 → C pitch 16** muda a imagem; o 0079
 desliga os outros dois por omissão.
 
+### 7.6 Passo 3b, primeiro efeito: máscara do contorno por compute (0080)
+
+**Escolha.** Custo por passe do pós no RP5 (driver do sistema), frame 1 das capturas de 16/10 07:32,
+07:48 e 08:00 (o frame 0 tem as leituras de volta dos resolves e sai inflacionado), somando as duas
+cadeias do frame (o jogo faz a cadeia duas vezes por frame, uma por lutador):
+
+| PS | Passe | Draw ms/frame | Resolve ms/frame |
+|---|---|---:|---:|
+| ABBFE80C449D5F12 | máscara do contorno (1280x720 → 0F0B9000) | **0,89–0,93** | 1,16–1,19 |
+| 404B492AE8FFB3C1 | contorno por ID misturado na cena (último draw do passe da cena) | 0,75–0,76 | (o resolve do passe da cena) |
+| 97906B6915CE1A5E ×2 | desfoque 640x360 | 0,84 | 0,60 |
+| F59256F3F90DE9FF | composição (cena + desfoque → 0E1F1000, 0F7E9000) | 0,46–0,48 | 1,26–1,97 (3 resolves) |
+| B0133EF80147AD50 | redução para 640x360 | 0,33–0,34 | 0,29–0,30 |
+
+O draw do contorno é o draw mais caro do pós (0,45 ms cada, para 8 leituras de textura e ~20
+instruções ALU: o custo está no shader traduzido, não no trabalho) e o resultado é discreto (cores
+constantes ou 0), por isso dá para reproduzi-lo bit a bit.
+
+**O que o passe faz** (VS 7358C5B40024B42B, PS ABBFE80C449D5F12, desmontados com o `translator_disasm`
+do SDK): o VS dá o pixel e os 4 vizinhos (desvios c255.xy = (−1, 1) texel, c4 = 1280x720). Para cada
+vizinho o PS lê o ID do objeto em tf0 (0E589000, 1.ª passagem da cena, 8888, canal lido como `.z`,
+filtro ponto, borda = aresta): `ID = floor(canal * c255.x)` com c255.x = 3,984375 = 255/64 (IDs
+0..3); e a profundidade linear em tf1 (0F451000, passo 2, 32_FLOAT, filtro ponto, **borda com cor
+preta**: fora da imagem a profundidade é 0). Se os 4 IDs não forem todos iguais, o pixel é aresta e
+recebe a cor do ID do vizinho mais próximo da câmera (`c0`/`c1`/`c2` para os IDs `c254.xyz` = 1/2/3,
+0 para o ID 0); senão 0. Os empates resolvem-se como no shader: `near = (Dr > Dl) ? IDl : IDr;
+if (min(Dl,Dr) > Du) near = IDu; if (min(Dl,Dr,Du) > Dd) near = IDd`. Opaco, máscara F, render
+target 8888 1x, resolvido para 0F0B9000 com troca R/B (lido pela redução B0133E).
+
+**Validação fora do aparelho** (`tools/ref_contour.py` do Dragon Burst, numpy com as mesmas contas do
+GLSL): as entradas são as leituras de volta dos resolves das capturas (registro 8: a textura dos IDs
+e a profundidade 24_8, convertida em profundidade linear com A/(A − d·B) porque os resolves 32_FLOAT
+não são lidos de volta), e a saída é comparada com o resolve que o jogo fez. **17 draws em 11
+capturas** (6 do RP5 com o driver do sistema, 1 do RP5 com Turnip, 4 do RG Cube/Mali), incluindo
+frames com os IDs 1 e 2 na tela e um `c1` azul: **erro máximo 0, erro médio 0, 0 pixels diferentes**
+em 921 600 em todos os draws. Controle: sem a comparação de profundidade 2 936 pixels saem
+diferentes; com borda = aresta em vez da borda preta na profundidade, 13 — a referência detecta
+esses erros.
+
+**Trabalho nativo** (`dbz3_native_contour` em `render_target_cache.cpp`): no resolve que fecha o
+passe, um compute (8x8) lê os IDs dos 4 vizinhos e só lê a profundidade nas arestas (~0,5% dos
+pixels), escreve as palavras 8888 (com a troca R/B do resolve) no buffer temporário e as copia para
+cada textura do destino (`Dbz3CopyToResolveTexture`, que a marca como carregada). O caminho do buffer
+é porque as texturas 8888 do pós não têm STORAGE (vista com sinal). Antes de escrever:
+`MarkRangeAsResolved`, e as duas texturas de origem passam a leitura em compute (uso novo
+`kDbz3ComputeSampled`).
+
+- **Reconhecimento** (`Dbz3RecognizeContour` em `command_processor.cpp`, qualquer diferença = caminho
+  normal): hashes do PS e do VS; quad list de 4, sem índices; render target pitch 1280, 1x, 8888, sem
+  bias de expoente; mistura opaca, máscara F, sem alpha test / alpha to mask, sem stencil,
+  profundidade desligada ou "sempre" sem escrita; scissor inteiro, sem window offset; viewport
+  640/640/−360/360 ligado, XY não pré-transformado; c0–c4 do VS bit a bit e c255.xy = (−1, 1); os 4
+  vértices lidos da memória (vf95, stride 4: posições ±0,5 e UV em pixels 0,5..1280,5 × 0,5..720,5,
+  um por canto); c0–c2, c254 e c255.x do PS finitos, **c254.w = 0** (a forma "algum vizinho com
+  outro ID" da aresta no compute depende disso), escala > 0; tf0 8888 2D tiled 1280x720, ponto,
+  borda = aresta (aresta/halfway), sem mips, sem expoente, canal lido sem sinal e fração; tf1 32_FLOAT
+  2D tiled 1280x720, ponto, borda com cor preta, `.x` da componente 0, sem mips, sem expoente.
+- **Prontidão** (só então o draw é saltado): destino aprendido e a(s) textura(s) 8888 dele presentes,
+  as duas texturas de origem presentes e **em dia** (nada a carregar da memória: na configuração
+  padrão o passo 2 escreve a 0F451000 e o resolve direto escreve a 0E589000), vistas criadas,
+  pipeline pronto. Senão `contorno ainda nao (N)`: 0 caminho/escala, 1 destino por aprender (1.º
+  frame), 2 falta a textura do destino, 3 textura dos IDs ausente/desatualizada, 4 textura da
+  profundidade ausente/desatualizada (passo 2 desligado), 5 vista, 6 pipeline; 11–19 o quad é outro
+  (1 com índices, 2 alvo, 3 mistura/máscara/profundidade, 4 scissor/viewport, 5 constantes do VS,
+  6 vértices, 7 constantes do PS, 8 tf0, 9 tf1).
+- **Aprendizado:** enquanto o draw corre normal, o resolve seguinte ensina destino, endian e troca
+  (`contorno -> 0F0B9000 (endian 2, troca R/B 1)`). Este gancho corre **antes do passo 4**, que de
+  outro modo ficaria com esse resolve (o passe de aprendizado é desenhado direto na textura).
+- **Passos 3 e 4:** as texturas que o compute lê contam como lidas para o `dbz3_resolve_dedupe` (a
+  0F451000 não tem outro leitor e tem de continuar a ser resolvida); o destino sai dos "holders" do
+  dedupe. Com o draw saltado não há passe para o passo 4, por isso aqui não é preciso dynamic
+  rendering nem render pass: o compute corre fora de passes em qualquer driver.
+- **Retorno:** um resolve que não bate, uma textura que falta ou um draw entre o quad saltado e o
+  resolve (`falhou (7)`) → corre o caminho normal e o destino volta a ser aprendido. No frame de
+  leitura de volta de uma captura corre o caminho normal (a captura fica com o passe original).
+- **Logs:** `render nativo: contorno por compute ativo (0F0B9000 <- IDs 0E589000 canal 0,
+  profundidade 0F451000; N textura(s), troca R/B 1)` uma vez; `contorno por compute: P passes,
+  F falhas, ainda nao a/b/c/d/e/f/g (frame N)` a cada 3000 frames; `contorno falhou (N), volta ao
+  caminho normal` e `contorno ainda nao (N)` com limite (1 em 600).
+- **Chave:** `dbz3_bl_native_contour` (HotReload, ligada por padrão), no autoteste como "contorno
+  por compute (passo 3b)" e no launcher junto com "pós-processamento enxuto".
+- **A verificar no aparelho:** a linha de ativação e o contador (≈2 passes por frame, 0 falhas);
+  imagem igual no autoteste com a opção ligada/desligada (o contorno e o desfoque dele em volta dos
+  lutadores, sobretudo nos especiais em que o `c1` tem cor); ms de GPU com e sem (ganho esperado: a
+  maior parte dos 0,9 ms dos dois draws e dos passes deles, menos o compute e a cópia de 3,7 MB).
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela
@@ -412,7 +499,8 @@ desligada, `com` = ligada) e o relatório começa com a config usada.
 
 Em ordem:
 
-1. **Cadeia de pós-processamento em compute** (passo 3b do Burst Limit): a cadeia inteira num compute
+1. **Cadeia de pós-processamento em compute** (passo 3b do Burst Limit; o primeiro efeito, a máscara do
+   contorno ABBF, está feito no 0080, [seção 7.6](#76-passo-3b-primeiro-efeito-máscara-do-contorno-por-compute-0080)): a cadeia inteira num compute
    (contorno ABBF, brilho B0133E/F59256, máscara CAC24, DOF/cor AA377), validada fora do aparelho contra
    as imagens dos resolves das capturas. Com os efeitos desligados a cadeia se reduz a copiar a cena
    para o alvo do HUD.

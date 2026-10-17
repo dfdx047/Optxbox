@@ -177,6 +177,7 @@ Apply these seven sub-steps to every native step, in this order.
 | 2. Linear depth by compute | 0066, 0067 | `dbz3_bl_native_linear_depth` | Native renderer: linear depth by compute |
 | 3. Lean post-processing | 0068, 0069, 0070 | `dbz3_resolve_dedupe`, `dbz3_skip_null_draws`, `dbz3_bl_native_post_lite`, `dbz3_discard_full_overwrite` | Native renderer: lean post-processing (one option for the four) |
 | 4. Render into texture | 0071, 0072 | `dbz3_render_into_texture` | Native renderer: passes straight into the texture |
+| 3b. Contour mask by compute (first effect) | 0080 | `dbz3_bl_native_contour` | (with lean post-processing) |
 
 ### 7.1 Step 1: final copy presented directly (0065)
 
@@ -327,6 +328,91 @@ drawn straight into the texture, same image. RP5 with effects: ~53 FPS / 18 ms G
 Of the three depth → color pairs only **D@0 → C pitch 16** changes the image; 0079 turns the other
 two off by default.
 
+### 7.6 Step 3b, first effect: contour mask by compute (0080)
+
+**Choice.** Cost per post pass on the RP5 (system driver), frame 1 of the captures of 16/10 07:32,
+07:48 and 08:00 (frame 0 has the resolve readbacks and is inflated), both post chains of the frame
+added up (the game runs the chain twice per frame, once per fighter):
+
+| PS | Pass | Draw ms/frame | Resolve ms/frame |
+|---|---|---:|---:|
+| ABBFE80C449D5F12 | contour mask (1280x720 → 0F0B9000) | **0.89–0.93** | 1.16–1.19 |
+| 404B492AE8FFB3C1 | ID outline blended into the scene (last draw of the scene pass) | 0.75–0.76 | (the scene pass resolve) |
+| 97906B6915CE1A5E ×2 | blur 640x360 | 0.84 | 0.60 |
+| F59256F3F90DE9FF | composite (scene + blur → 0E1F1000, 0F7E9000) | 0.46–0.48 | 1.26–1.97 (3 resolves) |
+| B0133EF80147AD50 | downsample to 640x360 | 0.33–0.34 | 0.29–0.30 |
+
+The contour draw is the most expensive post draw (0.45 ms each, for 8 texture fetches and ~20 ALU
+instructions: the cost is in the translated shader, not in the work) and its output is discrete
+(constant colours or 0), so it can be reproduced bit for bit.
+
+**What the pass does** (VS 7358C5B40024B42B, PS ABBFE80C449D5F12, disassembled with the SDK's
+`translator_disasm`): the VS gives the pixel and its 4 neighbours (offsets c255.xy = (−1, 1) texel,
+c4 = 1280x720). For each neighbour the PS reads the object ID from tf0 (0E589000, the scene's first
+pass, 8888, channel read as `.z`, point filter, edge clamp): `ID = floor(channel * c255.x)` with
+c255.x = 3.984375 = 255/64 (IDs 0..3); and the linear depth from tf1 (0F451000, step 2, 32_FLOAT,
+point filter, **clamp to border with black border**: outside the image the depth is 0). If the 4 IDs
+are not all equal the pixel is an edge and gets the colour of the ID of the neighbour closest to the
+camera (`c0`/`c1`/`c2` for the IDs `c254.xyz` = 1/2/3, 0 for ID 0); otherwise 0. Ties are resolved
+as in the shader: `near = (Dr > Dl) ? IDl : IDr; if (min(Dl,Dr) > Du) near = IDu;
+if (min(Dl,Dr,Du) > Dd) near = IDd`. Opaque, mask F, 8888 1x render target, resolved to 0F0B9000
+with R/B swap (read by the downsample B0133E).
+
+**Validation off the device** (`tools/ref_contour.py` in Dragon Burst, numpy with the same math as
+the GLSL): the inputs are the resolve readbacks of the captures (record 8: the ID texture and the
+24_8 depth, converted to linear depth with A/(A − d·B) because 32_FLOAT resolves are not read back),
+the output is compared with the resolve the game made. **17 draws in 11 captures** (6 RP5 system
+driver, 1 RP5 Turnip, 4 RG Cube Mali), including frames with IDs 1 and 2 on screen and a blue `c1`:
+**max error 0, mean error 0, 0 pixels different** out of 921,600 in every draw. Control: without
+the depth comparison 2,936 pixels differ; with edge clamp instead of the black border for the depth,
+13 differ — the reference does catch those mistakes.
+
+**Native work** (`dbz3_native_contour` in `render_target_cache.cpp`): at the resolve that closes the
+pass, a compute (8x8) reads the 4 neighbour IDs and only reads the depth on edges (~0.5% of the
+pixels), writes the 8888 words (with the R/B swap of the resolve) into the scratch buffer and copies
+them into each destination texture (`Dbz3CopyToResolveTexture`, which marks it as loaded). The
+buffer path is used because the post 8888 textures have no STORAGE (signed view). Before writing:
+`MarkRangeAsResolved`, and both source textures go to compute read (new usage
+`kDbz3ComputeSampled`).
+
+- **Recognition** (`Dbz3RecognizeContour` in `command_processor.cpp`, any mismatch = normal path):
+  PS and VS hashes; quad list of 4, not indexed; render target pitch 1280, 1x, 8888, no exponent
+  bias; opaque blend, mask F, no alpha test / alpha to mask, no stencil, depth off or "always"
+  without writes; full scissor, no window offset; viewport 640/640/−360/360 enabled, XY not
+  pre-transformed; VS c0–c4 bit for bit and c255.xy = (−1, 1); the 4 vertices read from memory
+  (vf95, stride 4: positions ±0.5 and UV in pixels 0.5..1280.5 × 0.5..720.5, one per corner); PS
+  c0–c2, c254 and c255.x finite, **c254.w = 0** (the "any neighbour with another ID" form of the edge
+  in the compute depends on it), scale > 0; tf0 8888 2D tiled 1280x720, point, edge clamp
+  (edge/halfway), no mips, no exponent, read channel unsigned and fraction; tf1 32_FLOAT 2D tiled
+  1280x720, point, clamp to border, black border, `.x` from component 0, no mips, no exponent.
+- **Readiness** (draw skipped only then): destination learned and its 8888 texture(s) present, both
+  source textures present and **up to date** (nothing to load from memory: in the default setup step
+  2 writes 0F451000 and the direct resolve writes 0E589000), sampled views created, pipeline ready.
+  Otherwise `contorno ainda nao (N)`: 0 path/scale, 1 destination not learned (first frame),
+  2 destination texture missing, 3 ID texture missing/out of date, 4 depth texture missing/out of
+  date (step 2 off), 5 view, 6 pipeline; 11–19 the quad differs (1 indexed, 2 target, 3 blend/
+  mask/depth, 4 scissor/viewport, 5 VS constants, 6 vertices, 7 PS constants, 8 tf0, 9 tf1).
+- **Learning:** while the draw runs normally, the next resolve teaches destination, endian and swap
+  (`contorno -> 0F0B9000 (endian 2, troca R/B 1)`). This hook runs **before step 4**, which would
+  otherwise take that resolve (the learning pass is drawn straight into the texture).
+- **Step 3 and step 4:** the textures the compute reads count as read for `dbz3_resolve_dedupe`
+  (0F451000 has no other reader and must keep being resolved); the destination is removed from the
+  dedupe "holders". With the draw skipped there is no pass for step 4, which therefore needs no
+  dynamic rendering or render pass here: the compute runs outside passes on any driver.
+- **Fallback:** a resolve that does not match, a missing texture or a draw between the skipped quad
+  and the resolve (`falhou (7)`) → the normal path runs and the destination is learned again.
+  During a capture's readback frame the normal path runs (the capture keeps the original pass).
+- **Logs:** `render nativo: contorno por compute ativo (0F0B9000 <- IDs 0E589000 canal 0,
+  profundidade 0F451000; N textura(s), troca R/B 1)` once; `contorno por compute: P passes, F falhas,
+  ainda nao a/b/c/d/e/f/g (frame N)` every 3000 frames; `contorno falhou (N), volta ao caminho
+  normal` and `contorno ainda nao (N)` rate-limited (1 in 600).
+- **Switch:** `dbz3_bl_native_contour` (HotReload, on by default), in the self-test as "contorno por
+  compute (passo 3b)", and in the launcher together with "lean post-processing".
+- **To check on the device:** the activation line and the counter (≈2 passes per frame, 0 failures);
+  same image in the self-test with the option on/off (outline and its blur around the fighters,
+  especially in special moves where `c1` is coloured); GPU ms with and without it (expected gain:
+  most of the 0.9 ms of the two draws plus their passes, minus the compute and the 3.7 MB copy).
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
@@ -411,7 +497,8 @@ on, which hid differences between the Mali and Adreno configs); each line flips 
 
 In order:
 
-1. **Post-processing chain in compute** (Burst Limit step 3b): the whole chain in one compute (outline
+1. **Post-processing chain in compute** (Burst Limit step 3b; the first effect, the contour mask ABBF, is
+   done in 0080, [section 7.6](#76-step-3b-first-effect-contour-mask-by-compute-0080)): the whole chain in one compute (outline
    ABBF, bloom B0133E/F59256, mask CAC24, DOF/color AA377), validated off the device against the
    resolve images from the captures. With effects off the chain reduces to copying the scene to the
    HUD target.
