@@ -598,6 +598,15 @@ alguma diferença.
 0,47 ≈ 2,5 ms e resolves 1,2 + 0,3 + 0,6 + 1,3–2,0 ≈ 3,4–4,1 ms por frame (menos o que o passo 4 já
 tira), trocados por 9 computes pequenos e 9 cópias (≈ 24 MB de cópias por frame).
 
+**Lição do 0086/0087 (17/10 04:58, RP5):** saltar um quad de ecrã inteiro não é só "a textura de destino
+fica certa". Esse quad também deixa a imagem **no render target**, e um passe seguinte pode carregá-lo (o
+HUD desenha por cima da composição). Com o draw saltado, o render target fica com outra imagem. O 0086
+apagou a marca do passo 4 que detetava exatamente isto e a imagem final ficou só com o brilho
+desfocado. O 0087 repõe a marca e deixa a composição por compute desligada; reduzir e desfocar (alvos de
+640 que ninguém carrega depois) continuam. **Regra:** antes de saltar um quad, confirmar no mapa do frame
+que nenhum draw posterior carrega o render target dele; se carregar, o compute tem de escrever também o
+render target, ou o passe não se salta.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela

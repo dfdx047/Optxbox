@@ -594,6 +594,15 @@ shows any difference.
 + 0.47 ≈ 2.5 ms and resolves 1.2 + 0.3 + 0.6 + 1.3–2.0 ≈ 3.4–4.1 ms per frame (less what step 4
 already removes), replaced by 9 small computes and 9 copies (≈ 24 MB of copies per frame).
 
+**Lesson from 0086/0087 (17/10 04:58, RP5):** skipping a full-screen quad is not only "the destination
+texture ends up right". That quad also leaves its image **in the render target**, and a later pass may load
+it (the HUD draws on top of the composite). With the draw skipped, the render target holds another image.
+0086 cleared the step 4 mark that detected exactly this, and the final image ended up as the blurred glow
+only. 0087 restores the mark and turns the composite compute off by default; downsample and blur (640
+targets nobody loads afterwards) stay on. **Rule:** before skipping a quad, check in the frame map that no
+later draw loads its render target; if one does, the compute must also write the render target, or the pass
+is not skipped.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes
