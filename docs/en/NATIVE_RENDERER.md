@@ -469,7 +469,7 @@ operation order with `precise` (the translator emits mul and add with NoContract
   sometimes returns slightly less and the output rounds down. That is the only residue.
 
 **Validation off the device** (`tools/ref_glow.py` in Dragon Burst, numpy with the same math as the
-GLSL; inputs = the resolve readbacks before the draw, output = the resolve after it): **29 draws in 25
+GLSL; inputs = the resolve readbacks before the draw, output = the resolve after it): **29 draws in 24
 captures** (8 Mali draws, 21 Adreno, 23 with a non-empty image, 103–2,869 exact .5 ties per draw):
 **27 draws with 0 pixels different**; the other two (a coloured contour: RP5 system driver 15/10
 14:14, 52 pixels; Mali 16/10 06:44, 336 pixels) differ by **±1 only, only on exact .5 ties**, all in
@@ -500,6 +500,48 @@ the same direction (TMU precision, above). Max error 1, mean error ≤ 0.0004.
 - **Expected gain on the RP5:** the two draws (0.33 ms/frame) and their resolves (0.29 ms/frame, less
   where step 4 already draws them into the texture), minus two 640x360 computes (9 fetches per
   pixel) and two 0.9 MB copies: ~0.3–0.5 ms per frame.
+
+### 7.8 Step 3b, the two 640x360 blurs (0084)
+
+**What the pass does** (PS 97906B6915CE1A5E, target 640x360, drawn twice per chain): VS
+66B048B2F9FEDDB4 blurs vertically (0FF19000 → 10009000), VS 4212920CA5E1B3A8 horizontally
+(10009000 → 100F9000). The UV (0.5..640.5, 0.5..360.5)/(640, 360) lands on texel centres, so the
+bilinear fetches are exact texels. The VS gives the offsets +1..+5 texels (c255.y, c254.z, c255.z,
+c255.w, c255.x = 1, 2, 3, 4, 5) and an offset vector c254 = −6 texels in the blur direction that the
+PS adds to them for −5..−1. The PS (the `.xwzy`/`.xzwy` swizzles only permute channels and cancel
+out): `oC0 = c0·c255.z · (T0 + (T+1 + T−1)·c255.y + (T+2 + T−2)·c254.x + (T+3 + T−3)·c254.y +
+(T+4 + T−4)·c255.x + (T+5 + T−5)·c255.w)`, i.e. weights 1, 0.9, 0.8, 0.6, 0.4, 0.2 normalised by
+1/6.8 = 0.147059, accumulated mad by mad in that order; edge clamp.
+
+**Native work:** `KIND 1` of the shared shader: 11 `texelFetch` in the pass direction (flags bit 3 =
+vertical), the same accumulation order with `precise`, the scale `c0·c255.z` computed on the CPU in
+fp32 (the PS does the same mul).
+
+**Validation off the device** (`tools/ref_glow.py`): **44 draws in 18 captures** (4 Mali, 32 with a
+non-empty image, 75–1,649 exact .5 ties per draw): **36 draws with 0 pixels different**; the other 8
+(RP5 system driver, 15/10 and 16/10 07:48) have **1–3 pixels at ±1** (11 pixels in 44 × 230,400),
+all at values within 1e−5 of a .5 tie — the Qualcomm compiler contracting the PS's mul+add into an
+FMA despite NoContraction; the compute goes through the same compiler on the device. Max error 1.
+Control: with the Mali conversion (`t/255`) on the Adreno captures the same draws show 1–7 differing
+pixels, and the reverse on Mali. Excluded: 14 draws in 7 captures where the blur did not run in that
+build (the resolve equals the previous render target content, mostly the Mali captures of 15–16/10);
+the tool detects and reports them.
+
+- **Recognition:** as the downsample, plus VS c0 = (640, 360, 0, 0) and **VS c254 and c255 bit for bit**
+  (they hold the offsets: vertical c254 = (−6, 0, 2, 0), horizontal (2, 0, −6, 0), both c255 =
+  (5, 1, 3, 4)); vertices UV = (x+0.5)·640 + 0.5, (0.5−y)·360 + 0.5; PS c0, c254.xy, c255 finite;
+  tf0 8888 640x360 bilinear. One instance (key) per VS and source texture, so the two blurs learn
+  their own destinations.
+- **Logs:** as the downsample with `desfoque 640`: `desfoque 640 -> 10009000 (...)` and
+  `desfoque 640 -> 100F9000 (...)` while learning, `desfoque 640 por compute ativo (10009000 <-
+  0FF19000; 640x360, ...)` once, `desfoque 640 por compute: P passes, F falhas, ...` (≈4 passes per
+  frame), `desfoque 640 ainda nao (N)` / `falhou (N)` with the same codes. Code 3 on the vertical blur
+  while the downsample is off or not active yet (its source must be up to date).
+- **Switch:** `dbz3_bl_native_blur` (HotReload, on), self-test "desfoque 640 por compute (passo 3b)",
+  launcher with "lean post-processing".
+- **Expected gain on the RP5:** the four draws (0.84 ms/frame) and their resolves (0.60 ms/frame,
+  less where step 4 already draws them into the texture), minus four 640x360 computes (11 fetches per
+  pixel) and four 0.9 MB copies: ~0.8–1.2 ms per frame.
 
 ## 8. Self-test results (2026-10-16)
 

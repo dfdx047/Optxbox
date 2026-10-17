@@ -472,7 +472,7 @@ NoContraction).
 
 **Validação fora do aparelho** (`tools/ref_glow.py` no Dragon Burst, numpy com as mesmas contas do
 GLSL; entradas = as leituras de volta dos resolves antes do draw, saída = o resolve depois dele):
-**29 draws em 25 capturas** (8 draws no Mali, 21 no Adreno, 23 com imagem não vazia, 103–2869
+**29 draws em 24 capturas** (8 draws no Mali, 21 no Adreno, 23 com imagem não vazia, 103–2869
 empates exatos em .5 por draw): **27 draws com 0 pixels diferentes**; os outros dois (contorno
 colorido: RP5 driver do sistema 15/10 14:14, 52 pixels; Mali 16/10 06:44, 336 pixels) diferem
 **só ±1, só em empates exatos em .5**, todos no mesmo sentido (precisão da TMU, acima). Erro máximo 1,
@@ -503,6 +503,49 @@ erro médio ≤ 0,0004.
 - **Ganho esperado no RP5:** os dois draws (0,33 ms/frame) e os resolves deles (0,29 ms/frame, menos
   onde o passo 4 já os desenha na textura), menos dois computes 640x360 (9 leituras por pixel) e duas
   cópias de 0,9 MB: ~0,3–0,5 ms por frame.
+
+### 7.8 Passo 3b, os dois desfoques 640x360 (0084)
+
+**O que o passe faz** (PS 97906B6915CE1A5E, alvo 640x360, desenhado duas vezes por cadeia): o VS
+66B048B2F9FEDDB4 desfoca na vertical (0FF19000 → 10009000), o VS 4212920CA5E1B3A8 na horizontal
+(10009000 → 100F9000). O UV (0,5..640,5, 0,5..360,5)/(640, 360) cai nos centros dos texels, por isso
+as leituras bilineares são texels exatos. O VS dá os desvios +1..+5 texels (c255.y, c254.z, c255.z,
+c255.w, c255.x = 1, 2, 3, 4, 5) e um vetor c254 = −6 texels na direção do desfoque que o PS soma a
+esses para os −5..−1. O PS (os swizzles `.xwzy`/`.xzwy` só permutam canais e anulam-se):
+`oC0 = c0·c255.z · (T0 + (T+1 + T−1)·c255.y + (T+2 + T−2)·c254.x + (T+3 + T−3)·c254.y +
+(T+4 + T−4)·c255.x + (T+5 + T−5)·c255.w)`, ou seja pesos 1, 0,9, 0,8, 0,6, 0,4, 0,2 normalizados
+por 1/6,8 = 0,147059, acumulados mad a mad por esta ordem; borda = aresta.
+
+**Trabalho nativo:** o `KIND 1` do shader comum: 11 `texelFetch` na direção do passe (bit 3 das
+flags = vertical), a mesma ordem de acumulação com `precise`, a escala `c0·c255.z` calculada na CPU
+em fp32 (o PS faz o mesmo mul).
+
+**Validação fora do aparelho** (`tools/ref_glow.py`): **44 draws em 18 capturas** (4 no Mali, 32 com
+imagem não vazia, 75–1649 empates exatos em .5 por draw): **36 draws com 0 pixels diferentes**; os
+outros 8 (RP5 driver do sistema, 15/10 e 16/10 07:48) têm **1–3 pixels a ±1** (11 pixels em
+44 × 230 400), todos em valores a menos de 1e−5 de um empate .5 — o compilador da Qualcomm contrai o
+mul+add do PS num FMA apesar do NoContraction; no aparelho o compute passa pelo mesmo compilador. Erro
+máximo 1. Controlo: com a conversão do Mali (`t/255`) nas capturas do Adreno os mesmos draws mostram
+1–7 pixels diferentes, e o contrário no Mali. Excluídos: 14 draws em 7 capturas em que o desfoque não
+correu nessa build (o resolve é igual ao conteúdo anterior do render target, sobretudo as capturas do
+Mali de 15–16/10); a ferramenta deteta-os e diz.
+
+- **Reconhecimento:** como na redução, mais VS c0 = (640, 360, 0, 0) e **VS c254 e c255 bit a bit**
+  (têm os desvios: vertical c254 = (−6, 0, 2, 0), horizontal (2, 0, −6, 0), os dois com c255 =
+  (5, 1, 3, 4)); vértices UV = (x+0,5)·640 + 0,5, (0,5−y)·360 + 0,5; PS c0, c254.xy, c255 finitos;
+  tf0 8888 640x360 bilinear. Uma instância (chave) por VS e textura lida: cada desfoque aprende o seu
+  destino.
+- **Logs:** como na redução, com `desfoque 640`: `desfoque 640 -> 10009000 (...)` e
+  `desfoque 640 -> 100F9000 (...)` ao aprender, `desfoque 640 por compute ativo (10009000 <-
+  0FF19000; 640x360, ...)` uma vez, `desfoque 640 por compute: P passes, F falhas, ...` (≈4 passes por
+  frame), `desfoque 640 ainda nao (N)` / `falhou (N)` com os mesmos códigos. Código 3 no desfoque
+  vertical enquanto a redução estiver desligada ou ainda não ativa (a textura que ele lê tem de estar
+  em dia).
+- **Interruptor:** `dbz3_bl_native_blur` (HotReload, ligado), no autoteste "desfoque 640 por compute
+  (passo 3b)", no launcher com o "pós-processamento enxuto".
+- **Ganho esperado no RP5:** os quatro draws (0,84 ms/frame) e os resolves deles (0,60 ms/frame,
+  menos onde o passo 4 já os desenha na textura), menos quatro computes 640x360 (11 leituras por
+  pixel) e quatro cópias de 0,9 MB: ~0,8–1,2 ms por frame.
 
 ## 8. Resultados do autoteste (2026-10-16)
 
