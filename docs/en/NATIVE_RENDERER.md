@@ -603,6 +603,11 @@ targets nobody loads afterwards) stay on. **Rule:** before skipping a quad, chec
 later draw loads its render target; if one does, the compute must also write the render target, or the pass
 is not skipped.
 
+**17/10 05:21 (RP5, Qualcomm driver, 0088):** every self-test state "igual" with the fight frozen;
+**59.9 FPS and ~13.5–14.5 ms GPU with effects on** (everything off: 32 FPS / 31 ms). 0088 (a barrier
+before each step 3b compute reads a texture written by step 4, a copy or another compute) fixed the
+yellow image.
+
 ## 8. Self-test results (2026-10-16)
 
 The in-game render self-test ([DIAGNOSTICS.md](DIAGNOSTICS.md#6-in-game-render-self-test)) freezes

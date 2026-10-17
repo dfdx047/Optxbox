@@ -607,6 +607,11 @@ desfocado. O 0087 repõe a marca e deixa a composição por compute desligada; r
 que nenhum draw posterior carrega o render target dele; se carregar, o compute tem de escrever também o
 render target, ou o passe não se salta.
 
+**17/10 05:21 (RP5, driver da Qualcomm, 0088):** todos os estados do autoteste "igual" com a luta
+parada; **59,9 FPS e ~13,5–14,5 ms de GPU com os efeitos ligados** (tudo desligado: 32 FPS / 31 ms). O
+0088 (barreira antes de cada compute do 3b ler uma textura escrita pelo passo 4, por cópia ou por outro
+compute) corrigiu a imagem amarela.
+
 ## 8. Resultados do autoteste (2026-10-16)
 
 O autoteste do render no jogo ([DIAGNOSTICO.md](DIAGNOSTICO.md#6-autoteste-do-render-no-jogo)) congela
