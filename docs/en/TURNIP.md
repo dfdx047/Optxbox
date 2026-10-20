@@ -11,6 +11,7 @@ startup log in [DIAGNOSTICS.md](DIAGNOSTICS.md).
 
 ## Contents
 
+0. [Policy: Adreno always runs on Turnip](#0-policy-adreno-always-runs-on-turnip)
 1. [Supported GPUs and the SoC mapping](#1-supported-gpus-and-the-soc-mapping)
 2. [Loading Turnip without root](#2-loading-turnip-without-root)
 3. [Environment variables and identifiers](#3-environment-variables-and-identifiers)
@@ -24,6 +25,29 @@ startup log in [DIAGNOSTICS.md](DIAGNOSTICS.md).
 Compiled 2026-10-16. Every fact carries a source link. Items marked **[UNVERIFIED]** could not be confirmed from a primary source during this research. This includes general knowledge and secondhand reports.
 
 **Source caveat:** gitlab.freedesktop.org and raw GitHub source files were blocked by robots/proxy rules for this research. Mesa source was read through the AOSP mirror (`android.googlesource.com/platform/external/mesa3d`, branch `main`). That mirror can lag Mesa `main` by weeks to months. For example, `nobinmerging`, which the Mesa docs list, is missing from its `tu_util.cc`. Re-check against upstream before relying on exact flag lists or limits.
+
+## 0. Policy: Adreno always runs on Turnip
+
+Decided 2026-10-20 for every port (Project SwordMan first, then Dragon Burst, Dragon Fury and the
+next ones):
+
+- **On Adreno the game runs on Turnip, always.** The Qualcomm system driver is not a fallback and
+  not a test target. A Turnip problem (wrong textures, `VK_ERROR_DEVICE_LOST`, a crash at boot) is
+  a bug to fix in the port, with the Turnip workarounds of this document, until Turnip is 100%.
+- **The launcher enforces it.** Before starting the game on an Adreno device with no driver active,
+  it activates the newest installed Turnip or downloads one from the driver sources; without a
+  Turnip (offline) the game does not start and the launcher says why. The "use the system driver"
+  button is hidden on Adreno.
+- **No automatic fallback on Adreno.** The boot-crash guard of [section 6.2](#62-automatic-workarounds)
+  item 6 still records a failed boot (so the launcher can show it and the log carries it), but the
+  next boot stays on Turnip. On other GPUs the guard keeps falling back as before.
+- **Log the driver in use** in the app log of every session, so a log from a test device proves the
+  run was on Turnip. Why: on 2026-10-20 the RP5 runs were on the Qualcomm driver for a day without
+  anyone noticing. A crash 20 s after boot (a runtime race, not the driver) had marked Turnip as
+  failed for good, while the launcher still showed it as active.
+- The test devices are one Adreno 6xx on Turnip (Retroid Pocket 5, SD865 / Adreno 650) and one Mali
+  (RG Cube, Mali-G57). Section 6.1 below is the earlier research recommendation (stock by default)
+  and is superseded by this policy for our ports.
 
 ---
 
@@ -283,6 +307,8 @@ In the mirror's `tu_device.cc` (https://android.googlesource.com/platform/extern
 These are engineering judgement built on the facts above, not sourced claims.
 
 ### 6.1 Driver selection by `SOC_MODEL` and Adreno
+
+> Superseded for our ports by [section 0](#0-policy-adreno-always-runs-on-turnip): on Adreno, Turnip always.
 
 Detect the GPU via `VkPhysicalDeviceProperties.deviceName`, which reads like "Turnip Adreno (TM) 650". Use `SOC_MODEL` only as a hint.
 

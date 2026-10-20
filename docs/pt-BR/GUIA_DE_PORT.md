@@ -601,7 +601,8 @@ Ainda não foi concluído em nenhum dos dois ports.
 
 - Vulkan 1.1, sem `scalarBlockLayout` (std140 estrito), no máximo 4 descriptor sets, compila mal
   shaders grandes, **sem dynamic rendering**.
-- O Turnip não funcionou no 650 para o DBZ3 (texturas erradas).
+- O Turnip não funcionou no 650 para o DBZ3 (texturas erradas). Desde 2026-10-20 isso é um bug a
+  corrigir, não um motivo para usar este driver: no Adreno todos os ports rodam no Turnip ([TURNIP.md, seção 0](TURNIP.md#0-regra-adreno-roda-sempre-no-turnip)).
 - O custo dominante foram os resolves e as quebras de passe que eles forçam (~8 ms de "resolve" em ~20
   resolves por frame). Com `dbz3_resolve_debug = 1` (resolves sem trabalho nenhum) a categoria resolve
   continuou em ~9 ms: o custo é a quebra de passe, não o compute.
@@ -714,6 +715,11 @@ Todo port com renderizador nativo tem de trazer, no launcher:
    que uma mudança é segura. As opções só para desenvolvedor (chaves de cada passo nativo, captura,
    bisects) podem ficar escondidas da interface normal atrás de um modo desenvolvedor, mas o código e
    as cvars ficam.
+
+7. **Turnip no Adreno, sempre.** O launcher ativa ou descarrega o Turnip antes de abrir o jogo, não
+   há volta ao driver da Qualcomm e o log do app diz o driver de cada sessão
+   ([TURNIP.md, seção 0](TURNIP.md#0-regra-adreno-roda-sempre-no-turnip)). Os bugs do Turnip são
+   corrigidos no port.
 
 Cada opção nova entra com uma chave no launcher (para A/B com o OptXbox) e com o valor padrão escolhido
 pelas medições nos aparelhos mais fracos do alvo (RP5 e RG Cube). O Dragon Burst já tem estes cinco

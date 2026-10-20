@@ -11,6 +11,7 @@ log de início em [DIAGNOSTICO.md](DIAGNOSTICO.md).
 
 ## Sumário
 
+0. [Regra: Adreno roda sempre no Turnip](#0-regra-adreno-roda-sempre-no-turnip)
 1. [GPUs suportadas e o mapeamento de SoC](#1-gpus-suportadas-e-o-mapeamento-de-soc)
 2. [Carregando o Turnip sem root](#2-carregando-o-turnip-sem-root)
 3. [Variáveis de ambiente e identificadores](#3-variáveis-de-ambiente-e-identificadores)
@@ -24,6 +25,28 @@ log de início em [DIAGNOSTICO.md](DIAGNOSTICO.md).
 Compilado em 2026-10-16. Cada fato traz um link para a fonte. Os itens marcados **[NÃO VERIFICADO]** não puderam ser confirmados numa fonte primária durante esta pesquisa. Isso inclui conhecimento geral e relatos de segunda mão.
 
 **Ressalva sobre as fontes:** o gitlab.freedesktop.org e os arquivos de código brutos do GitHub estavam bloqueados por regras de robots/proxy durante esta pesquisa. O código do Mesa foi lido pelo espelho do AOSP (`android.googlesource.com/platform/external/mesa3d`, branch `main`). Esse espelho pode estar semanas ou meses atrás do `main` do Mesa. Por exemplo, `nobinmerging`, que a documentação do Mesa lista, não existe no `tu_util.cc` dele. Confira no upstream antes de confiar em listas exatas de flags ou em limites.
+
+## 0. Regra: Adreno roda sempre no Turnip
+
+Decidido em 2026-10-20 para todos os ports (primeiro o Project SwordMan, depois Dragon Burst, Dragon
+Fury e os próximos):
+
+- **No Adreno o jogo roda no Turnip, sempre.** O driver da Qualcomm do sistema não é alternativa nem
+  alvo de teste. Um problema do Turnip (texturas erradas, `VK_ERROR_DEVICE_LOST`, crash no arranque) é
+  um bug a corrigir no port, com as correções deste documento, até o Turnip ficar 100%.
+- **O launcher obriga.** Antes de abrir o jogo num Adreno sem driver ativo, ele ativa o Turnip
+  instalado mais recente ou descarrega um das fontes de drivers; sem Turnip (sem internet) o jogo não
+  abre e o launcher diz porquê. O botão "usar o driver do sistema" fica escondido no Adreno.
+- **Sem volta automática no Adreno.** A proteção contra crash no arranque da [seção 6.2](#62-contornos-automáticos)
+  (item 6) continua registrando o arranque que falhou (o launcher mostra e o log leva), mas o
+  arranque seguinte continua no Turnip. Nas outras GPUs a proteção continua voltando ao do sistema.
+- **Registre o driver em uso** no log do app em toda sessão, para um log de um aparelho de teste
+  provar que rodou no Turnip. Porquê: em 2026-10-20 os testes do RP5 rodaram um dia inteiro no driver
+  da Qualcomm sem ninguém perceber. Um crash 20 s depois do arranque (uma corrida do runtime, não o
+  driver) tinha marcado o Turnip como falho para sempre, enquanto o launcher ainda o mostrava como ativo.
+- Os aparelhos de teste são um Adreno 6xx no Turnip (Retroid Pocket 5, SD865 / Adreno 650) e uma Mali
+  (RG Cube, Mali-G57). A seção 6.1 abaixo é a recomendação da pesquisa anterior (driver do sistema por
+  padrão) e, para os nossos ports, foi substituída por esta regra.
 
 ---
 
@@ -283,6 +306,8 @@ No `tu_device.cc` do espelho (https://android.googlesource.com/platform/external
 São juízos de engenharia construídos sobre os fatos acima, não afirmações com fonte.
 
 ### 6.1 Escolha do driver por `SOC_MODEL` e Adreno
+
+> Para os nossos ports, substituída pela [seção 0](#0-regra-adreno-roda-sempre-no-turnip): no Adreno, sempre Turnip.
 
 Detecte a GPU por `VkPhysicalDeviceProperties.deviceName`, que aparece como "Turnip Adreno (TM) 650". Use o `SOC_MODEL` só como pista.
 

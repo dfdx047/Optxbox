@@ -22,16 +22,19 @@ Python 3 puro, sem dependências. Roda no PC de desenvolvimento (Linux/fish) e e
 
 1. Leia o [Guia de Port](docs/pt-BR/GUIA_DE_PORT.md) para configurar o projeto e chegar a uma primeira
    imagem certa.
-2. Coloque no port os logs e as capturas listados em [Diagnóstico](docs/pt-BR/DIAGNOSTICO.md).
-3. Instale o OptXbox e faça a primeira rodada de testes com o [guia da Ferramenta](docs/pt-BR/FERRAMENTA.md).
-4. Otimize o caminho emulado com o [Catálogo de Padrões](docs/pt-BR/PADROES.md).
-5. Troque passes por código nativo, passo a passo, com o [método do Renderizador Nativo](docs/pt-BR/RENDER_NATIVO.md).
+2. Recompile o jogo para Android com o [guia de Recompilação](docs/pt-BR/RECOMPILACAO.md). No Adreno,
+   use só o Turnip ([TURNIP.md, seção 0](docs/pt-BR/TURNIP.md#0-regra-adreno-roda-sempre-no-turnip)).
+3. Coloque no port os logs e as capturas listados em [Diagnóstico](docs/pt-BR/DIAGNOSTICO.md).
+4. Instale o OptXbox e faça a primeira rodada de testes com o [guia da Ferramenta](docs/pt-BR/FERRAMENTA.md).
+5. Otimize o caminho emulado com o [Catálogo de Padrões](docs/pt-BR/PADROES.md).
+6. Troque passes por código nativo, passo a passo, com o [método do Renderizador Nativo](docs/pt-BR/RENDER_NATIVO.md).
 
 ## Documentação
 
 | Documento | English | Português (Brasil) |
 |---|---|---|
 | Guia de port: Xbox 360 → Android, da configuração do projeto ao renderizador nativo | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
+| Descompilar e recompilar o jogo para Android: análise do XEX, codegen do ReXGlue, patches do SDK, funções em falta, build com NDK, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Renderizador nativo: método passo a passo, com os passos 1–4 do Burst Limit | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
 | Diagnóstico: logs, capturas, autoteste do render no jogo, Exportar logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
 | Como usar o OptXbox: rodadas de testes e o ciclo de otimização | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |

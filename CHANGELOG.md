@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Docs: decompiling and recompiling an Xbox 360 game for Android (`docs/en/RECOMPILATION.md`,
+  `docs/pt-BR/RECOMPILACAO.md`), from Project SwordMan (MGR): pinned inputs, SDK patch series,
+  manifest/overrides, codegen with the data function-pointer scan, the missing-function loop, NDK
+  build (symbol visibility, stale `.so`), APK and game files, `build.sh`, crash triage.
+- Policy: on Adreno every port runs on Turnip, always (`TURNIP.md` section 0, porting guide rule 7):
+  the launcher enforces it, no fallback to the Qualcomm driver, the driver in use is logged.
 - Docs: Dragon Burst summary for Dragon Fury (`docs/en/BURST_LIMIT_SUMMARY.md`,
   `docs/pt-BR/RESUMO_BURST_LIMIT.md`): generic optimizations first, self-test, logs, shadow,
   resolution below 1x (0089/0091), 120 FPS, Turnip, lessons.

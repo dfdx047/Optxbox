@@ -22,16 +22,19 @@ Pure Python 3, no dependencies. Runs on the development PC (Linux/fish) and in A
 
 1. Read the [Porting Guide](docs/en/PORTING_GUIDE.md) to set up the project and get a correct first
    image.
-2. Add the logs and captures listed in [Diagnostics](docs/en/DIAGNOSTICS.md) to the port.
-3. Install OptXbox and run your first test round with the [Tool guide](docs/en/TOOL.md).
-4. Optimize the emulated path with the [Pattern Catalog](docs/en/PATTERNS.md).
-5. Replace passes natively, step by step, with the [Native Renderer method](docs/en/NATIVE_RENDERER.md).
+2. Recompile the game for Android with the [Recompilation guide](docs/en/RECOMPILATION.md). On
+   Adreno, use Turnip only ([TURNIP.md, section 0](docs/en/TURNIP.md#0-policy-adreno-always-runs-on-turnip)).
+3. Add the logs and captures listed in [Diagnostics](docs/en/DIAGNOSTICS.md) to the port.
+4. Install OptXbox and run your first test round with the [Tool guide](docs/en/TOOL.md).
+5. Optimize the emulated path with the [Pattern Catalog](docs/en/PATTERNS.md).
+6. Replace passes natively, step by step, with the [Native Renderer method](docs/en/NATIVE_RENDERER.md).
 
 ## Documentation
 
 | Document | English | Português (Brasil) |
 |---|---|---|
 | Porting guide: Xbox 360 → Android, from project setup to the native renderer | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
+| Decompiling and recompiling the game for Android: XEX analysis, ReXGlue codegen, SDK patches, missing functions, NDK build, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Native renderer: step-by-step method, with the Burst Limit steps 1–4 | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
 | Diagnostics: logs, captures, in-game render self-test, Export logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
 | Using OptXbox: test rounds and the optimization loop | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
