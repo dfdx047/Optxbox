@@ -11,7 +11,7 @@ startup log in [DIAGNOSTICS.md](DIAGNOSTICS.md).
 
 ## Contents
 
-0. [Policy: Adreno always runs on Turnip](#0-policy-adreno-always-runs-on-turnip)
+0. [Policy: optimize for Turnip on Adreno](#0-policy-optimize-for-turnip-on-adreno)
 1. [Supported GPUs and the SoC mapping](#1-supported-gpus-and-the-soc-mapping)
 2. [Loading Turnip without root](#2-loading-turnip-without-root)
 3. [Environment variables and identifiers](#3-environment-variables-and-identifiers)
@@ -26,28 +26,29 @@ Compiled 2026-10-16. Every fact carries a source link. Items marked **[UNVERIFIE
 
 **Source caveat:** gitlab.freedesktop.org and raw GitHub source files were blocked by robots/proxy rules for this research. Mesa source was read through the AOSP mirror (`android.googlesource.com/platform/external/mesa3d`, branch `main`). That mirror can lag Mesa `main` by weeks to months. For example, `nobinmerging`, which the Mesa docs list, is missing from its `tu_util.cc`. Re-check against upstream before relying on exact flag lists or limits.
 
-## 0. Policy: Adreno always runs on Turnip
+## 0. Policy: optimize for Turnip on Adreno
 
-Decided 2026-10-20 for every port (Project SwordMan first, then Dragon Burst, Dragon Fury and the
-next ones):
+Decided 2026-10-20, starting with Project SwordMan and for every port after it:
 
-- **On Adreno the game runs on Turnip, always.** The Qualcomm system driver is not a fallback and
-  not a test target. A Turnip problem (wrong textures, `VK_ERROR_DEVICE_LOST`, a crash at boot) is
-  a bug to fix in the port, with the Turnip workarounds of this document, until Turnip is 100%.
-- **The launcher enforces it.** Before starting the game on an Adreno device with no driver active,
-  it activates the newest installed Turnip or downloads one from the driver sources; without a
-  Turnip (offline) the game does not start and the launcher says why. The "use the system driver"
-  button is hidden on Adreno.
-- **No automatic fallback on Adreno.** The boot-crash guard of [section 6.2](#62-automatic-workarounds)
-  item 6 still records a failed boot (so the launcher can show it and the log carries it), but the
-  next boot stays on Turnip. On other GPUs the guard keeps falling back as before.
-- **Log the driver in use** in the app log of every session, so a log from a test device proves the
-  run was on Turnip. Why: on 2026-10-20 the RP5 runs were on the Qualcomm driver for a day without
-  anyone noticing. A crash 20 s after boot (a runtime race, not the driver) had marked Turnip as
-  failed for good, while the launcher still showed it as active.
-- The test devices are one Adreno 6xx on Turnip (Retroid Pocket 5, SD865 / Adreno 650) and one Mali
-  (RG Cube, Mali-G57). Section 6.1 below is the earlier research recommendation (stock by default)
-  and is superseded by this policy for our ports.
+- **Optimizations target Turnip on Adreno.** The earlier ports (Dragon Fury, Dragon Burst) were
+  tuned on the Qualcomm system driver. From SwordMan on, every measurement, self-test and
+  optimization on Adreno is done on Turnip, and a Turnip problem (wrong image, `VK_ERROR_DEVICE_LOST`,
+  boot crash) is a bug to fix in the port until Turnip is 100%.
+- **The Qualcomm driver stays available.** It remains an option in the Drivers tab and works as
+  before; it is just not what we tune for.
+- **No silent driver switch.** The game never falls back to the system driver on its own: the old
+  guard did that after one early crash and left the RP5 tests on the Qualcomm driver for a day without
+  anyone noticing (a crash 20 s after boot, a runtime race, had marked Turnip as failed for good while
+  the launcher still showed it as active).
+- **Fallback with the user's consent after 3 failed boots.** The launcher counts boots in a row that
+  closed before the first frame with Turnip active (a small file both processes read, reset by the
+  game on its first frames and by any driver change). From the 3rd, the error dialog says Turnip
+  could not start the game, offers **Use the system driver** (one tap) or another Turnip version, and
+  asks for the log (Save log + Discord), because this port is optimized for Turnip.
+- **Log the driver in use** in the app log of every session, so a log proves which driver ran.
+- Test devices: one Adreno 6xx on Turnip (Retroid Pocket 5, SD865 / Adreno 650) and one Mali (RG Cube,
+  Mali-G57). Section 6.1 below is the earlier research recommendation (stock driver by default); for
+  our ports the default on Adreno is Turnip.
 
 ---
 
@@ -308,7 +309,7 @@ These are engineering judgement built on the facts above, not sourced claims.
 
 ### 6.1 Driver selection by `SOC_MODEL` and Adreno
 
-> Superseded for our ports by [section 0](#0-policy-adreno-always-runs-on-turnip): on Adreno, Turnip always.
+> For our ports, [section 0](#0-policy-optimize-for-turnip-on-adreno) applies: Turnip is the default and the optimization target on Adreno; the system driver stays as an option.
 
 Detect the GPU via `VkPhysicalDeviceProperties.deviceName`, which reads like "Turnip Adreno (TM) 650". Use `SOC_MODEL` only as a hint.
 

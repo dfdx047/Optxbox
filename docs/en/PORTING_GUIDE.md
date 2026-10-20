@@ -599,8 +599,8 @@ from it. It has not been completed in any of the two ports yet.
 
 - Vulkan 1.1, no `scalarBlockLayout` (strict std140), at most 4 descriptor sets, compiles large
   shaders poorly, **no dynamic rendering**.
-- Turnip did not work on the 650 for DBZ3 (wrong textures). Since 2026-10-20 that is a bug to fix,
-  not a reason to use this driver: on Adreno every port runs on Turnip ([TURNIP.md, section 0](TURNIP.md#0-policy-adreno-always-runs-on-turnip)).
+- Turnip did not work on the 650 for DBZ3 (wrong textures). Since 2026-10-20 that is a bug to fix:
+  on Adreno the optimizations target Turnip, with this driver kept as an option ([TURNIP.md, section 0](TURNIP.md#0-policy-optimize-for-turnip-on-adreno)).
 - The dominant cost was the resolves and the pass breaks they force (~8 ms of "resolve" in ~20
   resolves per frame). With `dbz3_resolve_debug = 1` (resolves doing no work at all) the resolve
   category stayed at ~9 ms: the cost is the pass break, not the compute.
@@ -710,10 +710,11 @@ Every port with a native renderer must ship, in the launcher:
    proves a change is safe. Developer-only options (switches per native step, capture, bisects) may
    be hidden from the normal interface behind a developer toggle, but their code and cvars stay.
 
-7. **Turnip on Adreno, always.** The launcher activates or downloads Turnip before starting the game,
-   there is no fallback to the Qualcomm driver, and the app log names the driver of every session
-   ([TURNIP.md, section 0](TURNIP.md#0-policy-adreno-always-runs-on-turnip)). Turnip bugs are fixed
-   in the port.
+7. **Optimize for Turnip on Adreno.** Measurements and optimizations on Adreno are done on Turnip;
+   the Qualcomm driver stays as an option. The game never switches driver by itself: after 3 boots in
+   a row without frames on Turnip, the launcher suggests the system driver (one tap) and asks for the
+   log. The app log names the driver of every session
+   ([TURNIP.md, section 0](TURNIP.md#0-policy-optimize-for-turnip-on-adreno)).
 
 Each new option enters with a switch in the launcher (for A/B with OptXbox) and with the default
 value chosen from measurements on the weakest target devices (RP5 and RG Cube). Dragon Burst already

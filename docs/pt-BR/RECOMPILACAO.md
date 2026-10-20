@@ -193,5 +193,5 @@ Instale sempre em **todos** os aparelhos de teste (um Adreno com Turnip, um Mali
       nunca puladas.
 - [ ] Importação do jogo a partir da ISO no launcher; suporte a `cvars.txt`.
 - [ ] `build.sh` com o carimbo do codegen e instalação em todos os aparelhos de teste.
-- [ ] No Adreno, Turnip forçado ([TURNIP.md, seção 0](TURNIP.md#0-regra-adreno-roda-sempre-no-turnip)).
+- [ ] No Adreno, otimizar para o Turnip; driver do sistema mantido como opção e sugerido depois de 3 arranques falhos no Turnip ([TURNIP.md, seção 0](TURNIP.md#0-regra-otimizar-para-o-turnip-no-adreno)).
 - [ ] Diagnóstico, autoteste e Exportar logs desde o primeiro dia ([DIAGNOSTICO.md](DIAGNOSTICO.md)).

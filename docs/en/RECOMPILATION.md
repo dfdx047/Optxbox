@@ -192,5 +192,5 @@ Always install on **all** test devices (one Adreno with Turnip, one Mali) and te
 - [ ] `libmain.so` builds; JNI-facing SDK symbols exported; native CMake tasks never skipped.
 - [ ] Game import from the ISO in the launcher; `cvars.txt` support.
 - [ ] `build.sh` with the codegen stamp and install on all test devices.
-- [ ] On Adreno, Turnip forced ([TURNIP.md, section 0](TURNIP.md#0-policy-adreno-always-runs-on-turnip)).
+- [ ] On Adreno, optimize for Turnip; system driver kept as an option, suggested after 3 failed Turnip boots ([TURNIP.md, section 0](TURNIP.md#0-policy-optimize-for-turnip-on-adreno)).
 - [ ] Diagnostics, self-test and Export logs from day one ([DIAGNOSTICS.md](DIAGNOSTICS.md)).

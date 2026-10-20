@@ -23,7 +23,7 @@ Python 3 puro, sem dependências. Roda no PC de desenvolvimento (Linux/fish) e e
 1. Leia o [Guia de Port](docs/pt-BR/GUIA_DE_PORT.md) para configurar o projeto e chegar a uma primeira
    imagem certa.
 2. Recompile o jogo para Android com o [guia de Recompilação](docs/pt-BR/RECOMPILACAO.md). No Adreno,
-   use só o Turnip ([TURNIP.md, seção 0](docs/pt-BR/TURNIP.md#0-regra-adreno-roda-sempre-no-turnip)).
+   otimize para o Turnip ([TURNIP.md, seção 0](docs/pt-BR/TURNIP.md#0-regra-otimizar-para-o-turnip-no-adreno)).
 3. Coloque no port os logs e as capturas listados em [Diagnóstico](docs/pt-BR/DIAGNOSTICO.md).
 4. Instale o OptXbox e faça a primeira rodada de testes com o [guia da Ferramenta](docs/pt-BR/FERRAMENTA.md).
 5. Otimize o caminho emulado com o [Catálogo de Padrões](docs/pt-BR/PADROES.md).
