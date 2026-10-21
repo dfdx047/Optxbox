@@ -67,6 +67,25 @@ fetch/index/memexport para físicos (6aa536428), offsets de resolve em tiles aba
 069a20779, 953ae78a2, e50a8b28a, 4c1ac973f, c94c2792b, 8073cdf4a), barreira depois de store dentro
 do passe (b48e87ad1), publicação atômica da tradução de shaders (01d57d4ed).
 
+### 1.4 Outros emuladores (Dolphin, Eden, PPSSPP), lidos em 2026-10-21
+
+Nenhum tem uma correção para o Turnip ligada a texturas corrompidas, texturas de 8 bits ou storage
+buffers; as entradas de Adreno deles são quase todas para o driver da **Qualcomm** (o Dolphin
+classifica o Turnip como Mesa/Freedreno, então a lista de bugs da Qualcomm nunca vale para o Turnip).
+O que serve:
+
+- O Eden não usa timeline semaphores no Turnip (pool de fences + thread de espera) — o nosso código
+  já usa só fences.
+- PPSSPP: a auto-dependência de subpass (feedback do framebuffer) está quebrada em todos os Adreno,
+  Turnip incluído.
+- Pistas do nosso próprio código para as texturas em mosaico no Turnip a6xx: o caminho genérico de
+  texturas cria imagens com `MUTABLE_FORMAT` + uma lista de 2 formatos (pares signed/unsigned); no
+  a6xx isso decide a compressão UBWC. Testar `TU_DEBUG=noubwc`; se corrigir, tirar o flag mutável /
+  a lista de formatos no Turnip ou usar uma imagem por sinal (o 0077 do Dragon Burst já fez isso para
+  as 8888 RGBA/BGRA).
+- Uploads lineares de 8 bits (vídeo CRI, `k_8`) vão buffer → `vkCmdCopyBufferToImage` com offsets
+  arbitrários; se continuarem errados, alinhar pitch/offsets a 64 bytes.
+
 ## 2. Desempenho, por prioridade para um Adreno 650 / Mali-G57 limitado pela GPU
 
 | # | Otimização | Ganho deles | Nossa árvore |

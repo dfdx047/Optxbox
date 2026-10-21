@@ -65,6 +65,22 @@ Also upstream xenia-edge fixes our tree lacks: masking fetch/index/memexport add
 the texture-layout series (7c554153d, 069a20779, 953ae78a2, e50a8b28a, 4c1ac973f, c94c2792b,
 8073cdf4a), barrier after in-pass store (b48e87ad1), atomic shader-translation publish (01d57d4ed).
 
+### 1.4 Other emulators (Dolphin, Eden, PPSSPP), read 2026-10-21
+
+None has a Turnip workaround for texture corruption, 8-bit textures or storage buffers; their Adreno
+entries are almost all for the **Qualcomm** driver (Dolphin classifies Turnip as Mesa/Freedreno, so
+its Qualcomm bug list never applies to Turnip). Useful items:
+
+- Eden does not use timeline semaphores on Turnip (fence pool + wait thread) — our tree already
+  uses fences only.
+- PPSSPP: subpass self-dependency (framebuffer feedback) is broken on all Adreno, Turnip included.
+- Leads from our own code for mosaic textures on Turnip a6xx: the generic texture path creates
+  images with `MUTABLE_FORMAT` + a 2-format list (signed/unsigned pairs); on a6xx that decides UBWC
+  compression. Test `TU_DEBUG=noubwc`; if it fixes the image, drop the mutable flag/format list on
+  Turnip or use one image per signedness (Dragon Burst 0077 already did this for 8888 RGBA/BGRA).
+- 8-bit linear uploads (CRI video, `k_8`) go buffer → `vkCmdCopyBufferToImage` with arbitrary
+  offsets; if they stay wrong, pad pitch/offsets to 64 bytes.
+
 ## 2. Performance, ranked for a GPU-bound Adreno 650 / Mali-G57
 
 | # | Optimization | Their gain | Our tree |

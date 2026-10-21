@@ -76,6 +76,10 @@ descartados (o GitHub recusa arquivos acima de 100 MB; o zip completo fica em `~
 - **Dois ciclos ao mesmo tempo** brigavam pelos aparelhos: daí o `flock`.
 - **O autoteste do render caía numa tela de transição branca** aos 30 s de gameplay, então todo
   "0.00% de diferença de imagem" não significava nada. Olhe a foto antes de confiar nos números; use 60 s.
+- **Pastas temporárias nunca apagadas** encheram o `/tmp` (RAM no CachyOS) depois de umas dez
+  rodadas, e os resultados começaram a chegar com arquivos vazios. Agora o `autotest.sh` apaga a sua
+  pasta de trabalho, remove pastas de rodadas antigas (> 90 min) e guarda só os últimos 6 zips em
+  `~/Downloads`; ele mostra o espaço livre.
 - **O driver precisa ser registrado por sessão** (linha `[driver]` no log do app) — rodadas em que o
   download falhou rodaram no driver do sistema parecendo variantes do Turnip.
 

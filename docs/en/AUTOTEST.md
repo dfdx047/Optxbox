@@ -76,6 +76,9 @@ over 100 MB; the full zip stays in `~/Downloads`).
 - **Two loops at once** fought over the devices: the `flock`.
 - **The self-test landed on a white transition screen** at 30 s of gameplay, so every "0.00%
   image difference" was meaningless. Look at the photo before trusting numbers; use 60 s.
+- **Temporary folders never deleted** filled `/tmp` (RAM on CachyOS) after about ten rounds and the
+  results started arriving with empty files. `autotest.sh` now deletes its work folder, removes old
+  round folders (> 90 min) and keeps only the last 6 zips in `~/Downloads`; it prints the free space.
 - **The driver must be logged per session** (`[driver]` line in the app log) — rounds where the
   download failed ran on the system driver while looking like Turnip variants.
 
