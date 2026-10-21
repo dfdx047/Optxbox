@@ -20,6 +20,7 @@ startup log in [DIAGNOSTICS.md](DIAGNOSTICS.md).
 6. [Recommendations for Dragon Burst (Xenia-based)](#6-recommendations-for-dragon-burst-xenia-based)
 7. [What Dragon Burst does (2026-10-16)](#7-what-dragon-burst-does-2026-10-16)
 
+10. [Driver fixes from XenDroid (2026-10-21)](#10-driver-fixes-from-xendroid-2026-10-21)
 ---
 
 Compiled 2026-10-16. Every fact carries a source link. Items marked **[UNVERIFIED]** could not be confirmed from a primary source during this research. This includes general knowledge and secondhand reports.
@@ -435,3 +436,29 @@ Starting a new port Turnip-first (what is known so far):
 3. Check the image on Turnip on an Adreno 6xx before any optimization; keep the sweep in the launcher.
 4. `maxStorageBufferRange` is 128 MB on Turnip: the 512 MB guest memory is split into bindings.
 5. 8888 textures without `MUTABLE_FORMAT` on Turnip (Dragon Burst 0077); render-into-texture off there.
+
+## 10. Driver fixes from XenDroid (2026-10-21)
+
+[XenDroid](https://github.com/rfandango/XenDroid) is the most mature Xbox 360 emulator on Android
+(Xenia Edge with an ARM64 JIT). Its Vulkan instance code and `GAME_COMPAT.md` record fixes for the
+exact symptoms the ports show on Turnip. Unverified on our ports until the autotest says so
+(SwordMan round 10).
+
+| Fix | Where in XenDroid | Symptom it addresses |
+|---|---|---|
+| `TU_DEBUG=push_consts_per_stage`, applied automatically when `/sys/class/kgsl/kgsl-3d0/gpu_model` says Adreno 6xx | `vulkan_instance.cc` | Turnip's shared-constant push delivery is broken on a6xx (the "a650 4-squares" race, proven with WFI): shaders read wrong constants or zeros. SwordMan on the RP5: black, flat green or flat grey frames, mosaic textures, invisible logos, blue/green menu. |
+| `depth_float24_convert_in_pixel_shader = true` | `GAME_COMPAT.md`, device notes | The float24/float32 host-depth transfer path faults the GPU on kgsl (`VK_ERROR_DEVICE_LOST`, "gpu fault threshold exceeded"). Listed for the Retroid Pocket 5 / Adreno 650 and the Adreno 830. |
+| `FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1` on One UI (Samsung) and HyperOS/MIUI (Xiaomi), detected by the `ro.build.version.oneui` / `ro.mi.os.*` / `ro.miui.*` properties | `vulkan_instance.cc` | Those framebuffer stacks need the hint for Turnip to sample rendered images correctly. |
+| `vulkan_dynamic_constant_buffers = false` on the Qualcomm proprietary driver | `vulkan_command_processor.cc` | The blob (a650/a740/a830) reads zeros through dynamic-offset uniform descriptors. Turnip handles them. |
+| `turnip_debug = "sysmem"` was the default until 2026-07 | `vulkan_instance.cc` | Masks GMEM artifacts and some hangs, at a large cost; they moved the fixes into the command stream and dropped it. Use it as a diagnostic only. |
+| `vulkan_mid_frame_submission_draws` | `GAME_COMPAT.md` | Submitting every N draws avoids GPU idle bubbles on kgsl for heavy frames (1300 on an Adreno 830). Performance, not correctness. |
+
+Notes:
+
+- XenDroid officially targets Adreno 740 and newer, but its a6xx fixes come from a Retroid Pocket 5
+  (`docs/gw-gpu-bottleneck-investigation.md`).
+- The memory split: Turnip reports `maxStorageBufferRange` = 128 MB, so the guest memory uses the
+  4-binding path. XenDroid exposes `vulkan_clamp_storage_buffer_range` to force that path on other
+  drivers for debugging. Dragon Fury's single 512 MB buffer (patch 0025) is the opposite override.
+- In the SwordMan app, the a6xx `TU_DEBUG` and the UBWC hint go in
+  `TurnipSupport.applyAutoEnv`. A `TU_DEBUG` given in `cvars.txt` replaces them.
