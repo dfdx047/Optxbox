@@ -20,19 +20,29 @@ Python 3 puro, sem dependências. Roda no PC de desenvolvimento (Linux/fish) e e
 
 ## Comece por aqui
 
-1. Leia o [Guia de Port](docs/pt-BR/GUIA_DE_PORT.md) para configurar o projeto e chegar a uma primeira
-   imagem certa.
-2. Recompile o jogo para Android com o [guia de Recompilação](docs/pt-BR/RECOMPILACAO.md). No Adreno,
-   otimize para o Turnip ([TURNIP.md, seção 0](docs/pt-BR/TURNIP.md#0-regra-otimizar-para-o-turnip-no-adreno)).
-3. Coloque no port os logs e as capturas listados em [Diagnóstico](docs/pt-BR/DIAGNOSTICO.md).
-4. Instale o OptXbox e faça a primeira rodada de testes com o [guia da Ferramenta](docs/pt-BR/FERRAMENTA.md).
-5. Otimize o caminho emulado com o [Catálogo de Padrões](docs/pt-BR/PADROES.md).
-6. Troque passes por código nativo, passo a passo, com o [método do Renderizador Nativo](docs/pt-BR/RENDER_NATIVO.md).
+**Siga o [Roteiro do Port](docs/pt-BR/ROTEIRO.md).** Ele lista as fases de um port em ordem —
+fixar as entradas, recompilar, port base, diagnóstico, imagem certa em todos os drivers, medir,
+otimizar, renderizador nativo, lançamento — e, para cada fase, o que ler, o que fazer e quando
+está pronta.
+
+Versão curta:
+
+1. Fases 0–2: [guia de Recompilação](docs/pt-BR/RECOMPILACAO.md) e [Guia de Port](docs/pt-BR/GUIA_DE_PORT.md).
+2. Fase 3: [Diagnóstico](docs/pt-BR/DIAGNOSTICO.md); opcionalmente o [loop de autoteste sem ninguém](docs/pt-BR/AUTOTESTE.md).
+3. Fase 4: imagem certa primeiro — [TURNIP.md](docs/pt-BR/TURNIP.md) e as correções de driver já
+   provadas pelos emuladores XenDroid ([LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md)).
+4. Fases 5–6: [guia da Ferramenta](docs/pt-BR/FERRAMENTA.md), [Catálogo de Padrões](docs/pt-BR/PADROES.md),
+   as otimizações em ordem em [LICOES_EMULADORES.md §2](docs/pt-BR/LICOES_EMULADORES.md).
+5. Fase 7: [método do Renderizador Nativo](docs/pt-BR/RENDER_NATIVO.md).
+6. Fase 8: [Taxa de quadros](docs/pt-BR/TAXA_DE_QUADROS.md) e o checklist de lançamento.
 
 ## Documentação
 
 | Documento | English | Português (Brasil) |
 |---|---|---|
+| **Roteiro do port: todas as fases em ordem, com critérios de entrada e saída (comece aqui)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
+| Lições dos emuladores XenDroid / XenDroid Plus: correções do Turnip, otimizações de GPU em ordem, ferramentas de teste | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
+| Loop de autoteste sem ninguém (opcional): os aparelhos no PC testam cada commit e publicam os resultados num branch do git | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
 | Guia de port: Xbox 360 → Android, da configuração do projeto ao renderizador nativo | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
 | Descompilar e recompilar o jogo para Android: análise do XEX, codegen do ReXGlue, patches do SDK, funções em falta, build com NDK, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Renderizador nativo: método passo a passo, com os passos 1–4 do Burst Limit | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |

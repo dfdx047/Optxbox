@@ -20,19 +20,28 @@ Pure Python 3, no dependencies. Runs on the development PC (Linux/fish) and in A
 
 ## Start here
 
-1. Read the [Porting Guide](docs/en/PORTING_GUIDE.md) to set up the project and get a correct first
-   image.
-2. Recompile the game for Android with the [Recompilation guide](docs/en/RECOMPILATION.md). On
-   Adreno, optimize for Turnip ([TURNIP.md, section 0](docs/en/TURNIP.md#0-policy-optimize-for-turnip-on-adreno)).
-3. Add the logs and captures listed in [Diagnostics](docs/en/DIAGNOSTICS.md) to the port.
-4. Install OptXbox and run your first test round with the [Tool guide](docs/en/TOOL.md).
-5. Optimize the emulated path with the [Pattern Catalog](docs/en/PATTERNS.md).
-6. Replace passes natively, step by step, with the [Native Renderer method](docs/en/NATIVE_RENDERER.md).
+**Follow the [Port Roadmap](docs/en/ROADMAP.md).** It lists the phases of a port in order —
+pin the inputs, recompile, base port, diagnostics, correct image on every driver, measure, optimize,
+native renderer, release — and, for each phase, what to read, what to do and when it is done.
+
+Short version:
+
+1. Phases 0–2: [Recompilation guide](docs/en/RECOMPILATION.md) and [Porting Guide](docs/en/PORTING_GUIDE.md).
+2. Phase 3: [Diagnostics](docs/en/DIAGNOSTICS.md); optionally the [unattended autotest loop](docs/en/AUTOTEST.md).
+3. Phase 4: correct image first — [TURNIP.md](docs/en/TURNIP.md) and the driver fixes already proven
+   by the XenDroid emulators ([EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md)).
+4. Phases 5–6: [Tool guide](docs/en/TOOL.md), [Pattern Catalog](docs/en/PATTERNS.md), the ranked
+   optimizations in [EMULATOR_LESSONS.md §2](docs/en/EMULATOR_LESSONS.md).
+5. Phase 7: [Native Renderer method](docs/en/NATIVE_RENDERER.md).
+6. Phase 8: [Frame rate](docs/en/FRAME_RATE.md) and the release checklist.
 
 ## Documentation
 
 | Document | English | Português (Brasil) |
 |---|---|---|
+| **Port roadmap: every phase in order, with entry and exit criteria (start here)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
+| Lessons from the XenDroid / XenDroid Plus emulators: Turnip fixes, ranked GPU optimizations, test tooling | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
+| Unattended autotest loop (optional): devices on the PC test every commit and publish results to a git branch | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
 | Porting guide: Xbox 360 → Android, from project setup to the native renderer | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
 | Decompiling and recompiling the game for Android: XEX analysis, ReXGlue codegen, SDK patches, missing functions, NDK build, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Native renderer: step-by-step method, with the Burst Limit steps 1–4 | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |

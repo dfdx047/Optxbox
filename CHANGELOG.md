@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Docs: **port roadmap** (`docs/en/ROADMAP.md`, `docs/pt-BR/ROTEIRO.md`), the new entry point: the
+  phases of a port in order (inputs, recompilation, base port, diagnostics, correct image on every
+  driver, measuring, optimizing, native renderer, release) with what to read, what to do and the exit
+  criterion of each, cross-port rules, and a findings ledger (established / refuted / invalid runs).
+- Docs: lessons from the XenDroid and XenDroid Plus emulators (`docs/en/EMULATOR_LESSONS.md`,
+  `docs/pt-BR/LICOES_EMULADORES.md`): Turnip/Adreno driver settings and backend fixes, emulation bugs
+  that look like driver bugs, GPU optimizations ranked for Adreno 650 / Mali-G57 with their measured
+  gains, test tooling (runtime A/B through setprop, log-driven navigation, validity guards, offline
+  ir3 shader stats, frame dump), references, and the status in each port.
+- Docs: the unattended autotest loop as an optional method (`docs/en/AUTOTEST.md`,
+  `docs/pt-BR/AUTOTESTE.md`): pieces, setup, plan syntax (per-device variants, env, driver swap),
+  published results, pitfalls, next improvements.
+- TURNIP.md section 10: driver fixes from XenDroid.
+
 - Docs: decompiling and recompiling an Xbox 360 game for Android (`docs/en/RECOMPILATION.md`,
   `docs/pt-BR/RECOMPILACAO.md`), from Project SwordMan (MGR): pinned inputs, SDK patch series,
   manifest/overrides, codegen with the data function-pointer scan, the missing-function loop, NDK
