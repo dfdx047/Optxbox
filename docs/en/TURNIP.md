@@ -396,7 +396,17 @@ nouboopt / nofp16, 5 sysmem, 6 noubwc + nolrz, 7 BC decompression, 8 single 512 
 written to `logs/turnip_bisect.txt` and to the top of `autoteste.txt`, so each self-test zip says
 which step it ran. The step whose image is right names the failing part.
 
-## 9. Turnip on the Adreno 650 across the ports (2026-10-21, open)
+## 9. Turnip on the Adreno 650 across the ports (2026-10-21)
+
+**Found (SwordMan sweeps, 2026-10-21):** the wrong image comes from **"resolve without memory"**
+(`dbz3_direct_resolve_skip_memory`). Driver options (sysmem, noubwc/nolrz, flushall, single 512 MB
+buffer, ir3 options) change nothing; turning off all resolve→texture shortcuts draws; and the second
+sweep narrowed it down: shortcuts on **with the guest memory also written** draw right, with or
+without imageStore; skip-memory on gives garbage. So the direct texture write is right, but on Turnip
+something still reads those destinations through guest memory. SwordMan 0115: on Turnip
+(`driverID == MESA_TURNIP`) the memory is always written (`swordman_skip_memory_turnip` overrides).
+This is very likely also the Dragon Burst RP5 bug (it wrote "without resolve without memory the
+textures are striped", i.e. the opposite test was not tried with the memory written).
 
 The same RP5 (SD865 / Adreno 650) with Turnip, in three ports:
 

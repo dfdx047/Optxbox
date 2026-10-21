@@ -398,7 +398,16 @@ nouboopt / nofp16, 5 sysmem, 6 noubwc + nolrz, 7 BC descomprimido, 8 storage buf
 `logs/turnip_bisect.txt` e no topo do `autoteste.txt`, por isso cada zip do autoteste diz que passo
 correu. O passo em que a imagem fica certa diz qual é a parte que falha.
 
-## 9. O Turnip no Adreno 650 nos três ports (2026-10-21, em aberto)
+## 9. O Turnip no Adreno 650 nos três ports (2026-10-21)
+
+**Achado (varreduras do SwordMan, 2026-10-21):** a imagem errada vem do **"resolve sem memória"**
+(`dbz3_direct_resolve_skip_memory`). As opções do driver (sysmem, noubwc/nolrz, flushall, buffer único
+de 512 MB, opções do ir3) não mudam nada; desligar todos os atalhos resolve→textura desenha; e a
+segunda varredura apertou: atalhos ligados **com a memória do guest também escrita** desenham certo,
+com ou sem imageStore; com o sem-memória ligado sai lixo. Ou seja, a escrita direta na textura está
+certa, mas no Turnip alguém ainda lê esses destinos pela memória do guest. SwordMan 0115: no Turnip
+(`driverID == MESA_TURNIP`) a memória é sempre escrita (`swordman_skip_memory_turnip` força o
+contrário). Muito provavelmente é também o bug do Dragon Burst no RP5.
 
 O mesmo RP5 (SD865 / Adreno 650) com Turnip, em três ports:
 
