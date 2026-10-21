@@ -68,7 +68,20 @@ A ordem segue o [roteiro](ROTEIRO.md): imagem certa primeiro, depois velocidade,
 | 0130 | 1 | `VK_EXT_device_fault`: informação da falha no log ao perder o device | XP 4613b2cf7 | enviado | a levar | a levar |
 | 0131–0137 | 1 | série de layouts de textura (página de mips, mips de array/volume, pitch de 96 bpp, limites 3D tiled, caudas de mips, strides de fatias) | XP 7c554153d…8073cdf4a | enviado | a levar | a levar |
 | — | 1 | ficaram de fora: resolves signed/inteiros e A8 (precisam de bytecode dos shaders de resolve → lote 2), `texture_integer_num_format` (muito entrelaçado), `shared_memory_preserve_gpu_writes` (precisa de memória partilhada mapeada no host); resolves em texturas empilhadas já são seguros no nosso código | | | | |
-| — | 3 | série de CPU | ver lote 3 | em andamento | — | — |
+| 0138 | 3 | index buffer do DMA do guest ligado uma vez por submissão (`vulkan_bind_index_buffer_once`, ligado) | XP 916cfbe96 | enviado (rodada 12) | a levar | a levar |
+| 0139 | 3 | descriptor sets de texturas reaproveitados por hash do conteúdo, também dentro do quadro (`vulkan_cache_texture_descriptors`, `vulkan_texture_descriptor_set_frame_reuse`, ligados) | XenDroid + XP e445ee4d9 | enviado | a levar | a levar |
+| 0140 | 3 | escritas redundantes de fetch / bool-loop constants puladas (`vulkan_skip_redundant_fetch_constant_writes`, ligado — o primeiro a desligar se uma textura ficar velha) | XenDroid | enviado | a levar | a levar |
+| 0141 | 3 | parâmetros e handles de samplers em cache entre draws (`vulkan_cache_sampler_parameters`, ligado) | XenDroid | enviado | a levar | a levar |
+| 0142 | 3 | lookups de texturas memorizados (`texture_lookup_memo`, ligado) | XP 877396275 | enviado | a levar | a levar |
+| 0143 | 3 | ponteiro de leitura do anel publicado a cada RB_BLKSZ dwords (`gpu_read_ptr_writeback_per_block`, ligado; desligado no replay do quadro congelado) | XP f8d56eec9 | enviado | a levar | a levar |
+| 0144 | 3 | blocos de 64 páginas já vigiados pulados (`memory_watch_skip_watched_blocks`, ligado) | XP 04373481e (parte) | enviado | a levar | a levar |
+| 0145 | 3 | polling de fences limitado à submissão esperada (`vulkan_bounded_fence_collection`, desligado) | XP f3fce5cfc | enviado | a levar | a levar |
+| 0146 | 3 | backoff da re-checagem do WAIT_REG_MEM (`wait_reg_mem_backoff`, desligado; true + 200 µs por jogo) | XP 73f71a138, 8bcb5d248 | enviado | a levar | a levar |
+| 0147 | 3 | timer queue bloqueia em vez de girar (Android); correção dos argumentos do `wait_for` no disruptorplus | XP eabef2178 | enviado | a levar | a levar |
+| 0148 | 3 | dormir em sequências longas de `NtYieldExecution` (`guest_yield_sleep_us`, 0) | XP ff489e77a | enviado | a levar | a levar |
+| 0149 | 3 | decoder XMA visita só os contextos ativos (`xma_worker_enabled_contexts_only`, ligado) | XP 163ea5d73 | enviado | a levar | a levar |
+| 0150 | 3 | conversão XMA e 5.1→estéreo em NEON (`audio_neon_conversion`, ligado; idêntico bit a bit ao caminho escalar) | XP 5321f93c5 | enviado | a levar | a levar |
+| 0151 | 3 | bomba de áudio fora do lock global | XP f2ce7eff3 | enviado | a levar | a levar |
 
 ## 4. Validação
 

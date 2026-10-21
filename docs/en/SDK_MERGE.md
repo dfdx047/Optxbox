@@ -64,7 +64,20 @@ The order follows the [roadmap](ROADMAP.md): correct image first, then speed, th
 | 0130 | 1 | `VK_EXT_device_fault`: fault info logged on device loss | XP 4613b2cf7 | pushed | to port | to port |
 | 0131–0137 | 1 | texture layout series (mip page selection, array/volume mips, 96 bpp pitch, tiled 3D bounds, packed mip tails, slice strides) | XP 7c554153d…8073cdf4a | pushed | to port | to port |
 | — | 1 | skipped: signed/integer resolves and A8 resolves (need resolve shader bytecode → lot 2), `texture_integer_num_format` (entangled), `shared_memory_preserve_gpu_writes` (needs host-mapped shared memory); stacked-texture resolves already safe in our tree | | | | |
-| — | 3 | CPU series | see lot 3 | in progress | — | — |
+| 0138 | 3 | guest DMA index buffer bound once per submission (`vulkan_bind_index_buffer_once`, on) | XP 916cfbe96 | pushed (round 12) | to port | to port |
+| 0139 | 3 | texture descriptor sets reused by content hash, also within the frame (`vulkan_cache_texture_descriptors`, `vulkan_texture_descriptor_set_frame_reuse`, on) | XenDroid + XP e445ee4d9 | pushed | to port | to port |
+| 0140 | 3 | redundant fetch / bool-loop constant writes skipped (`vulkan_skip_redundant_fetch_constant_writes`, on — first switch to turn off if a texture goes stale) | XenDroid | pushed | to port | to port |
+| 0141 | 3 | sampler parameters and handles cached across draws (`vulkan_cache_sampler_parameters`, on) | XenDroid | pushed | to port | to port |
+| 0142 | 3 | texture lookups memoized (`texture_lookup_memo`, on) | XP 877396275 | pushed | to port | to port |
+| 0143 | 3 | ring read pointer published every RB_BLKSZ dwords (`gpu_read_ptr_writeback_per_block`, on; off during frozen-frame replay) | XP f8d56eec9 | pushed | to port | to port |
+| 0144 | 3 | already-watched 64-page blocks skipped (`memory_watch_skip_watched_blocks`, on) | XP 04373481e (part) | pushed | to port | to port |
+| 0145 | 3 | fence polling bounded to the awaited submission (`vulkan_bounded_fence_collection`, off) | XP f3fce5cfc | pushed | to port | to port |
+| 0146 | 3 | WAIT_REG_MEM re-check backoff (`wait_reg_mem_backoff`, off; true + 200 µs per game) | XP 73f71a138, 8bcb5d248 | pushed | to port | to port |
+| 0147 | 3 | timer queue blocks instead of spinning (Android); disruptorplus `wait_for` argument fix | XP eabef2178 | pushed | to port | to port |
+| 0148 | 3 | sleep through long `NtYieldExecution` spins (`guest_yield_sleep_us`, 0) | XP ff489e77a | pushed | to port | to port |
+| 0149 | 3 | XMA decoder visits only enabled contexts (`xma_worker_enabled_contexts_only`, on) | XP 163ea5d73 | pushed | to port | to port |
+| 0150 | 3 | NEON XMA frame conversion and 5.1→stereo (`audio_neon_conversion`, on; bit-exact with our scalar path) | XP 5321f93c5 | pushed | to port | to port |
+| 0151 | 3 | audio pump off the global lock | XP f2ce7eff3 | pushed | to port | to port |
 
 ## 4. Validation
 
