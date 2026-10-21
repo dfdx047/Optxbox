@@ -50,9 +50,9 @@ The order follows the [roadmap](ROADMAP.md): correct image first, then speed, th
 
 | Patch | Lot | Contents | Source | SwordMan | Dragon Burst | Dragon Fury |
 |---|---|---|---|---|---|---|
-| 0120 | 0 | bit zero test, scratch barrier masks, `sType` of unused color slots, pipeline cache by driver env | XP `spirv_multiply_zero_test_on_bits`, 1554ba335, 41ffbbf0f | applied, build ok (round 11) | to port | to port |
+| 0120 | 0 | bit zero test, scratch barrier masks, `sType` of unused color slots, pipeline cache by driver env | XP `spirv_multiply_zero_test_on_bits`, 1554ba335, 41ffbbf0f | applied; Turnip renders on the RP5 (manual test 21/10) | to port | to port |
 | app | 0 | `TU_DEBUG=push_consts_per_stage` on Adreno 6xx; UBWC hint on One UI / HyperOS | XenDroid `vulkan_instance.cc` | applied (`TurnipSupport.applyAutoEnv`) | to port | to port |
-| 0121 | 1 | `vulkan_depth_clamp_without_depth` (default off) | XP 74d488123 (part) | pushed (round 12) | to port | to port |
+| 0121 | 1 | `vulkan_depth_clamp_without_depth` (default off) | XP 74d488123 (part) | built, RP5 Turnip renders, Cube frame time steadier (manual 21/10) | to port | to port |
 | 0122 | 1 | write-after-write barriers on resolve-destination textures (our `Dbz3Begin*Write` dropped them) | XP b48e87ad1 (equivalent) | pushed | to port | to port |
 | 0123 | 1 | invalid fetch constants keep constant 0/1 swizzle components (null "ones" views) | XP 4bc9274d0 | pushed | to port | to port |
 | 0124 | 1 | kill instructions write 1.0/0.0 | XP 92254bc5a | pushed | to port | to port |
@@ -64,7 +64,20 @@ The order follows the [roadmap](ROADMAP.md): correct image first, then speed, th
 | 0130 | 1 | `VK_EXT_device_fault`: fault info logged on device loss | XP 4613b2cf7 | pushed | to port | to port |
 | 0131–0137 | 1 | texture layout series (mip page selection, array/volume mips, 96 bpp pitch, tiled 3D bounds, packed mip tails, slice strides) | XP 7c554153d…8073cdf4a | pushed | to port | to port |
 | — | 1 | skipped: signed/integer resolves and A8 resolves (need resolve shader bytecode → lot 2), `texture_integer_num_format` (entangled), `shared_memory_preserve_gpu_writes` (needs host-mapped shared memory); stacked-texture resolves already safe in our tree | | | | |
-| 0138 | 3 | guest DMA index buffer bound once per submission (`vulkan_bind_index_buffer_once`, on) | XP 916cfbe96 | pushed (round 12) | to port | to port |
+| 0152 | 2 | coalesced untiling for 32/64-bit, depth and 10:11:11 textures (`vulkan_texture_load_coalesced`, on; identical output in a SPIR-V interpreter) | XP AB6, 17abb793f | pushed (manual test) | to port | to port |
+| 0153 | 2 | textures loaded straight into the image (`vulkan_texture_load_to_image_auto`: only Turnip Adreno 750+; off on Adreno 650 and Mali) | XP | pushed | to port | to port |
+| 0154 | 2 | no geometry shaders for point sprites / quad lists on Qualcomm and Turnip (`vulkan_avoid_geometry_shaders`, on) | XenDroid | pushed | to port | to port |
+| 0155 | 2 | adrenotools GPU turbo, re-requested after pauses (`adrenotools_turbo`, off; `_reassert_seconds` 5) | XP | pushed | to port | to port |
+| 0156 | 2 | texture exponent as a specialization constant (SpecId 1040, on, exact); relaxed VS/PS math (`spirv_vs/ps_relaxed_math`, 0) | XP | pushed | to port | to port |
+| 0157 | 2 | mid-frame and after-drain submissions (`vulkan_mid_frame_submission_draws`, `vulkan_drained_submission_draws`, 0) | XP | pushed | to port | to port |
+| 0158 | 2 | signed/integer resolves (`accurate_resolve_number_formats`, `resolve_copy_dest_number_packing`, off) and A8 resolves select alpha (`resolve_a8_selects_alpha`, on) | XP 74d488123, 231e2265f | pushed | to port | to port |
+| 0159 | 2 | 7e3 render targets as B10G11R11_UFLOAT (`render_target_7e3_as_r11g11b10`, off) | XP | pushed | to port | to port |
+| 0160 | 2 | shader interpreter: unsigned packed vertex formats at their offsets (needed by 0162) | XP febfe5904 | pushed | to port | to port |
+| 0161 | 2 | skip ownership transfers a rectangle draw overwrites (`skip_overwritten_transfers[_cutout]`, off) | XP | pushed | to port | to port |
+| 0162 | 2 | 4x depth-only and simple passes drawn into the 1x surface (`vulkan_depth_4x_as_1x`, `vulkan_samples_as_pixels_simple_ps`, off) | XP | pushed | to port | to port |
+| 0163 | 2 | 4x MSAA scenes as 2x (`msaa_4x_as_2x`, off; XP's later fix d02120a8b not ported) | XP 44b2f6fef | pushed | to port | to port |
+| — | 2 | shader toolchain: `scripts/shaders/compile_shader_spirv.py` (glslang → spirv-opt -O → spirv-dis → header), XESL sources in `src/graphics/shaders/`. XP's sources are a newer Xenia revision: do not regenerate our old headers from them | | | | |
+| 0138 | 3 | guest DMA index buffer bound once per submission (`vulkan_bind_index_buffer_once`, on) | XP 916cfbe96 | built, RP5 Turnip renders, Cube frame time steadier (manual 21/10) | to port | to port |
 | 0139 | 3 | texture descriptor sets reused by content hash, also within the frame (`vulkan_cache_texture_descriptors`, `vulkan_texture_descriptor_set_frame_reuse`, on) | XenDroid + XP e445ee4d9 | pushed | to port | to port |
 | 0140 | 3 | redundant fetch / bool-loop constant writes skipped (`vulkan_skip_redundant_fetch_constant_writes`, on — first switch to turn off if a texture goes stale) | XenDroid | pushed | to port | to port |
 | 0141 | 3 | sampler parameters and handles cached across draws (`vulkan_cache_sampler_parameters`, on) | XenDroid | pushed | to port | to port |
