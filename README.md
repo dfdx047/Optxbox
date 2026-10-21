@@ -42,6 +42,7 @@ Short version:
 | **Port roadmap: every phase in order, with entry and exit criteria (start here)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
 | Lessons from the XenDroid / XenDroid Plus emulators: Turnip fixes, ranked GPU optimizations, test tooling | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
 | Unattended autotest loop (optional): devices on the PC test every commit and publish results to a git branch | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
+| Merging XenDroid Plus into our SDK: plan, lots in order, ledger per port; the shared patches are in `sdk-patches/` | [SDK_MERGE.md](docs/en/SDK_MERGE.md) | [FUSAO_SDK.md](docs/pt-BR/FUSAO_SDK.md) |
 | Porting guide: Xbox 360 → Android, from project setup to the native renderer | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
 | Decompiling and recompiling the game for Android: XEX analysis, ReXGlue codegen, SDK patches, missing functions, NDK build, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Native renderer: step-by-step method, with the Burst Limit steps 1–4 | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |

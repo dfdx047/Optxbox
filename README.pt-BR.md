@@ -43,6 +43,7 @@ Versão curta:
 | **Roteiro do port: todas as fases em ordem, com critérios de entrada e saída (comece aqui)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
 | Lições dos emuladores XenDroid / XenDroid Plus: correções do Turnip, otimizações de GPU em ordem, ferramentas de teste | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
 | Loop de autoteste sem ninguém (opcional): os aparelhos no PC testam cada commit e publicam os resultados num branch do git | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
+| Fusão do XenDroid Plus no nosso SDK: plano, lotes em ordem, registro por port; os patches partilhados ficam em `sdk-patches/` | [SDK_MERGE.md](docs/en/SDK_MERGE.md) | [FUSAO_SDK.md](docs/pt-BR/FUSAO_SDK.md) |
 | Guia de port: Xbox 360 → Android, da configuração do projeto ao renderizador nativo | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
 | Descompilar e recompilar o jogo para Android: análise do XEX, codegen do ReXGlue, patches do SDK, funções em falta, build com NDK, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Renderizador nativo: método passo a passo, com os passos 1–4 do Burst Limit | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |

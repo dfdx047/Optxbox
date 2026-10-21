@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- XenDroid Plus merge: plan and ledger (`docs/en/SDK_MERGE.md`, `docs/pt-BR/FUSAO_SDK.md`) and the shared
+  SDK patch series in `sdk-patches/xendroid-plus/` (0120 first).
 - Docs: **port roadmap** (`docs/en/ROADMAP.md`, `docs/pt-BR/ROTEIRO.md`), the new entry point: the
   phases of a port in order (inputs, recompilation, base port, diagnostics, correct image on every
   driver, measuring, optimizing, native renderer, release) with what to read, what to do and the exit

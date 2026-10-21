@@ -200,3 +200,4 @@ Cross-port entries already known:
 | 7 | [NATIVE_RENDERER.md](NATIVE_RENDERER.md) | [RENDER_NATIVO.md](../pt-BR/RENDER_NATIVO.md) |
 | 8 | [FRAME_RATE.md](FRAME_RATE.md) | [TAXA_DE_QUADROS.md](../pt-BR/TAXA_DE_QUADROS.md) |
 | History | [BURST_LIMIT_SUMMARY.md](BURST_LIMIT_SUMMARY.md) | [RESUMO_BURST_LIMIT.md](../pt-BR/RESUMO_BURST_LIMIT.md) |
+| SDK | [SDK_MERGE.md](SDK_MERGE.md) (XenDroid Plus series, `sdk-patches/`) | [FUSAO_SDK.md](../pt-BR/FUSAO_SDK.md) |

@@ -205,3 +205,4 @@ Entradas entre ports já conhecidas:
 | 7 | [NATIVE_RENDERER.md](../en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](RENDER_NATIVO.md) |
 | 8 | [FRAME_RATE.md](../en/FRAME_RATE.md) | [TAXA_DE_QUADROS.md](TAXA_DE_QUADROS.md) |
 | Histórico | [BURST_LIMIT_SUMMARY.md](../en/BURST_LIMIT_SUMMARY.md) | [RESUMO_BURST_LIMIT.md](RESUMO_BURST_LIMIT.md) |
+| SDK | [SDK_MERGE.md](../en/SDK_MERGE.md) | [FUSAO_SDK.md](FUSAO_SDK.md) (série do XenDroid Plus, `sdk-patches/`) |
