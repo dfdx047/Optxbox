@@ -397,3 +397,34 @@ nouboopt / nofp16, 5 sysmem, 6 noubwc + nolrz, 7 BC descomprimido, 8 storage buf
 9 sem robustBufferAccess / VK_EXT_robustness2, 10 flushall + syncdraw, 11 depth float32). O passo fica em
 `logs/turnip_bisect.txt` e no topo do `autoteste.txt`, por isso cada zip do autoteste diz que passo
 correu. O passo em que a imagem fica certa diz qual é a parte que falha.
+
+## 9. O Turnip no Adreno 650 nos três ports (2026-10-21, em aberto)
+
+O mesmo RP5 (SD865 / Adreno 650) com Turnip, em três ports:
+
+| Port | SDK | Imagem no Turnip | Notas |
+|---|---|---|---|
+| Dragon Fury (Budokai 3) | ReXGlue v0.10.0 (`f5337cd`) + 0001–0048 | **Certa** desde 2026-10-14 | Texturas erradas e riscas a 13/10; depois dos render targets diretos ("caminho novo") o usuário viu funcionar sem opções do Turnip |
+| Dragon Burst (Burst Limit) | fork do iExplosiveRage (`465f9ef`) + 0000–0098 | Errada em todos os estados do autoteste | Fundo cor de azeitona, lutadores com cores do buffer de normais; sem "resolve sem memória" as texturas saem em riscas. Não é a versão (Mesa 25.3 e 26.3) nem o 0077 |
+| Project SwordMan (MGR) | o mesmo fork + 0000–0112 | Errada (tela inteira repetida na horizontal, linhas entrelaçadas), depois `VK_ERROR_DEVICE_LOST` no autoteste | Mesa 27.0 R1 (`driverID` MesaTurnip, `maxStorageBufferRange` 128 MB) |
+
+Ou seja, o defeito segue o **fork do SDK**, não o jogo. Entre `f5337cd` e `465f9ef` o fork tem 15
+commits de gráficos (substituição de texturas, escala de projeção/interpoladores pelo campo de visão,
+render abaixo de 720p, rotação da cena/esconder o HUD); são esses os suspeitos se nenhuma opção do
+driver corrigir.
+
+Ferramenta da próxima rodada: **varredura automática do Turnip** (SwordMan, aba Drivers). O jogo abre
+sozinho uma vez por passo, roda ~35 s, grava `logs/turnip_sweep_NN.jpg` com os FPS em
+`logs/turnip_sweep.txt`, volta ao launcher e abre o passo seguinte; um crash fica anotado e a varredura
+continua; no fim o zip dos logs é exportado. Passos: 0–11 como na seção 8 (lado do driver), mais 12 sem
+render na textura, 13 sem atalhos resolve→textura, 14 sem render targets diretos, 15 Xenia puro (sem as
+otimizações do port), 16 todas as opções do driver juntas (sysmem, noubwc, nolrz, flushall/syncdraw,
+buffer único de 512 MB). O passo cuja foto sai certa diz o que falha: um passo do driver pede uma
+correção para o Turnip, um passo do jogo é bug do port, nenhum aponta para os commits do fork acima.
+
+Começar um port novo já pelo Turnip (o que se sabe até agora):
+1. Registrar o driver de cada sessão no log do app e não confiar num zip de teste sem essa linha.
+2. Nunca trocar sozinho para o driver do sistema (seção 0).
+3. Conferir a imagem no Turnip num Adreno 6xx antes de qualquer otimização; manter a varredura no launcher.
+4. `maxStorageBufferRange` é 128 MB no Turnip: os 512 MB de memória do guest ficam divididos em bindings.
+5. Texturas 8888 sem `MUTABLE_FORMAT` no Turnip (0077 do Dragon Burst); render na textura desligado lá.
