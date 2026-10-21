@@ -56,7 +56,18 @@ A ordem segue o [roteiro](ROTEIRO.md): imagem certa primeiro, depois velocidade,
 |---|---|---|---|---|---|---|
 | 0120 | 0 | teste de zero nos bits, máscaras da barreira do scratch, `sType` dos slots de cor sem uso, cache de pipelines pelo env do driver | XP `spirv_multiply_zero_test_on_bits`, 1554ba335, 41ffbbf0f | aplicado, build ok (rodada 11) | a levar | a levar |
 | app | 0 | `TU_DEBUG=push_consts_per_stage` no Adreno 6xx; dica de UBWC no One UI / HyperOS | XenDroid `vulkan_instance.cc` | aplicado (`TurnipSupport.applyAutoEnv`) | a levar | a levar |
-| 0121+ | 1 | série de correções | ver lote 1 | em andamento | — | — |
+| 0121 | 1 | `vulkan_depth_clamp_without_depth` (padrão desligado) | XP 74d488123 (parte) | enviado (rodada 12) | a levar | a levar |
+| 0122 | 1 | barreiras escrita-após-escrita nas texturas destino de resolve (os nossos `Dbz3Begin*Write` descartavam-nas) | XP b48e87ad1 (equivalente) | enviado | a levar | a levar |
+| 0123 | 1 | fetch constants inválidos mantêm as componentes constantes 0/1 do swizzle (vistas nulas "ones") | XP 4bc9274d0 | enviado | a levar | a levar |
+| 0124 | 1 | instruções kill escrevem 1.0/0.0 | XP 92254bc5a | enviado | a levar | a levar |
+| 0125 | 1 | swizzle da ALU escalar quando a op vetorial usa a fonte 3 | XP 1b8a3f9c7 | enviado | a levar | a levar |
+| 0126 | 1 | endereços de vertex fetch / índices / memexport mascarados para físicos | XP 6aa536428 | enviado | a levar | a levar |
+| 0127 | 1 | offsets de destino de resolve tiled abaixo de 32 bpp | XP 1c4c3a6e7 | enviado | a levar | a levar |
+| 0128 | 1 | traduções de shader publicadas só quando completas | XP 01d57d4ed | enviado | a levar | a levar |
+| 0129 | 1 | scissor do guest limitado à área do framebuffer (device lost no Adreno) | correção da área de render do XP (equivalente) | enviado | a levar | a levar |
+| 0130 | 1 | `VK_EXT_device_fault`: informação da falha no log ao perder o device | XP 4613b2cf7 | enviado | a levar | a levar |
+| 0131–0137 | 1 | série de layouts de textura (página de mips, mips de array/volume, pitch de 96 bpp, limites 3D tiled, caudas de mips, strides de fatias) | XP 7c554153d…8073cdf4a | enviado | a levar | a levar |
+| — | 1 | ficaram de fora: resolves signed/inteiros e A8 (precisam de bytecode dos shaders de resolve → lote 2), `texture_integer_num_format` (muito entrelaçado), `shared_memory_preserve_gpu_writes` (precisa de memória partilhada mapeada no host); resolves em texturas empilhadas já são seguros no nosso código | | | | |
 | — | 3 | série de CPU | ver lote 3 | em andamento | — | — |
 
 ## 4. Validação

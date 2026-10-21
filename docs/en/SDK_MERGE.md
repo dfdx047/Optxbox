@@ -52,7 +52,18 @@ The order follows the [roadmap](ROADMAP.md): correct image first, then speed, th
 |---|---|---|---|---|---|---|
 | 0120 | 0 | bit zero test, scratch barrier masks, `sType` of unused color slots, pipeline cache by driver env | XP `spirv_multiply_zero_test_on_bits`, 1554ba335, 41ffbbf0f | applied, build ok (round 11) | to port | to port |
 | app | 0 | `TU_DEBUG=push_consts_per_stage` on Adreno 6xx; UBWC hint on One UI / HyperOS | XenDroid `vulkan_instance.cc` | applied (`TurnipSupport.applyAutoEnv`) | to port | to port |
-| 0121+ | 1 | correctness series | see lot 1 | in progress | — | — |
+| 0121 | 1 | `vulkan_depth_clamp_without_depth` (default off) | XP 74d488123 (part) | pushed (round 12) | to port | to port |
+| 0122 | 1 | write-after-write barriers on resolve-destination textures (our `Dbz3Begin*Write` dropped them) | XP b48e87ad1 (equivalent) | pushed | to port | to port |
+| 0123 | 1 | invalid fetch constants keep constant 0/1 swizzle components (null "ones" views) | XP 4bc9274d0 | pushed | to port | to port |
+| 0124 | 1 | kill instructions write 1.0/0.0 | XP 92254bc5a | pushed | to port | to port |
+| 0125 | 1 | scalar ALU swizzle when the vector op uses source 3 | XP 1b8a3f9c7 | pushed | to port | to port |
+| 0126 | 1 | vertex fetch / index / memexport addresses masked to physical | XP 6aa536428 | pushed | to port | to port |
+| 0127 | 1 | tiled resolve destination offsets below 32 bpp | XP 1c4c3a6e7 | pushed | to port | to port |
+| 0128 | 1 | shader translations published only when complete | XP 01d57d4ed | pushed | to port | to port |
+| 0129 | 1 | guest scissor clamped to the framebuffer render area (device lost on Adreno) | XP render-area fix (equivalent) | pushed | to port | to port |
+| 0130 | 1 | `VK_EXT_device_fault`: fault info logged on device loss | XP 4613b2cf7 | pushed | to port | to port |
+| 0131–0137 | 1 | texture layout series (mip page selection, array/volume mips, 96 bpp pitch, tiled 3D bounds, packed mip tails, slice strides) | XP 7c554153d…8073cdf4a | pushed | to port | to port |
+| — | 1 | skipped: signed/integer resolves and A8 resolves (need resolve shader bytecode → lot 2), `texture_integer_num_format` (entangled), `shared_memory_preserve_gpu_writes` (needs host-mapped shared memory); stacked-texture resolves already safe in our tree | | | | |
 | — | 3 | CPU series | see lot 3 | in progress | — | — |
 
 ## 4. Validation
