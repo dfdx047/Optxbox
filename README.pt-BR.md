@@ -47,6 +47,7 @@ Versão curta:
 | Guia de port: Xbox 360 → Android, da configuração do projeto ao renderizador nativo | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
 | Descompilar e recompilar o jogo para Android: análise do XEX, codegen do ReXGlue, patches do SDK, funções em falta, build com NDK, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
 | Renderizador nativo: método passo a passo, com os passos 1–4 do Burst Limit | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
+| Renderizador ao nível do Direct3D (Renut, do mgr-nx-deko): o Direct3D do jogo interceptado, sem EDRAM nem resolves; passos M1–M3 | [D3D_RENDERER.md](docs/en/D3D_RENDERER.md) | [RENDERIZADOR_D3D.md](docs/pt-BR/RENDERIZADOR_D3D.md) |
 | Diagnóstico: logs, capturas, autoteste do render no jogo, Exportar logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
 | Como usar o OptXbox: rodadas de testes e o ciclo de otimização | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
 | Catálogo de padrões: A–D (XDK) e E–F (renderizador nativo) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |

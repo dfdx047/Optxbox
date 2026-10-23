@@ -146,6 +146,10 @@ remaining cost is in passes that need the native renderer.
 Replace the most expensive passes with native Vulkan, one step at a time, each validated by the
 self-test against the emulated pass.
 
+**Or the whole renderer at the Direct3D level** ([D3D_RENDERER.md](D3D_RENDERER.md)): the game's Direct3D
+functions hooked and drawn by a host renderer (Renut, from mgr-nx-deko), with no EDRAM and no resolves. Choose
+it when the emulated path has a fixed cost the optimizations cannot remove (MGR, 2026-10-23).
+
 ## Phase 8. Frame rate, presentation and release
 
 **Read:** [FRAME_RATE.md](FRAME_RATE.md), [PORTING_GUIDE.md §12–14](PORTING_GUIDE.md).
@@ -198,6 +202,7 @@ Cross-port entries already known:
 | 4 | [TURNIP.md](TURNIP.md), [EMULATOR_LESSONS.md](EMULATOR_LESSONS.md) | [TURNIP.md](../pt-BR/TURNIP.md), [LICOES_EMULADORES.md](../pt-BR/LICOES_EMULADORES.md) |
 | 5–6 | [TOOL.md](TOOL.md), [PATTERNS.md](PATTERNS.md), [EMULATOR_LESSONS.md](EMULATOR_LESSONS.md) | [FERRAMENTA.md](../pt-BR/FERRAMENTA.md), [PADROES.md](../pt-BR/PADROES.md), [LICOES_EMULADORES.md](../pt-BR/LICOES_EMULADORES.md) |
 | 7 | [NATIVE_RENDERER.md](NATIVE_RENDERER.md) | [RENDER_NATIVO.md](../pt-BR/RENDER_NATIVO.md) |
+| 7 (Direct3D level) | [D3D_RENDERER.md](D3D_RENDERER.md) | [RENDERIZADOR_D3D.md](../pt-BR/RENDERIZADOR_D3D.md) |
 | 8 | [FRAME_RATE.md](FRAME_RATE.md) | [TAXA_DE_QUADROS.md](../pt-BR/TAXA_DE_QUADROS.md) |
 | History | [BURST_LIMIT_SUMMARY.md](BURST_LIMIT_SUMMARY.md) | [RESUMO_BURST_LIMIT.md](../pt-BR/RESUMO_BURST_LIMIT.md) |
 | SDK | [SDK_MERGE.md](SDK_MERGE.md) (XenDroid Plus series, `sdk-patches/`) | [FUSAO_SDK.md](../pt-BR/FUSAO_SDK.md) |
