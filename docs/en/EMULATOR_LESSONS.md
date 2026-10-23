@@ -81,6 +81,29 @@ its Qualcomm bug list never applies to Turnip). Useful items:
 - 8-bit linear uploads (CRI video, `k_8`) go buffer → `vkCmdCopyBufferToImage` with arbitrary
   offsets; if they stay wrong, pad pitch/offsets to 64 bytes.
 
+### 1.5 ARMSX2 (PCSX2 for ARM64), read 2026-10-23
+
+ARMSX2 keeps a database of driver bugs (`GSGPUDriverProfile.cpp`, 35 rules by driver, version, model
+and SoC) and ships its own Vulkan drivers as AdrenoTools packages. What applies to a Xenia-based
+Vulkan backend:
+
+- **Mali (Arm driver), Vulkan:** dynamic rendering broken before r52, extended dynamic state before
+  r44p1, primitive restart, push descriptors and feedback-loop layouts broken; G57 and MediaTek
+  return black on rasterization-order reads. The RG Cube runs r40p0. SwordMan 0173
+  (`vulkan_driver_quirks`, on) turns dynamic rendering off on Mali before r52.
+- **Turnip:** below Mesa 26.2, D32S8 with discard hangs the GPU. Xenos D24FS8 becomes D32S8 and MGR
+  shaders kill pixels: check the Mesa version of the Turnip in use when chasing DEVICE_LOST.
+- **Saving the pipeline cache while other threads create pipelines** crashed on Adreno and Xclipse.
+  SwordMan 0174: creation takes a shared lock, `vkGetPipelineCacheData` an exclusive one.
+- **ADPF** (Android Performance Hint): the busiest game threads get a session with the frame
+  target and the measured frame time is reported, so the governor stops lowering clocks mid-fight
+  (SwordMan `AdpfHint.kt`).
+- **Drivers:** `bmdhacks/malisx2` (Mesa Vulkan for Mali Valhall/Bifrost on kbase: G52, G57, G68,
+  G77, G78, G615, G715) and `bmdhacks/armsx2-turnip`. Both are AdrenoTools zips; SwordMan's
+  download page lists them (MaliSX2 only on non-Adreno devices).
+- Not taken yet: reading the target in the tile (`VK_EXT_rasterization_order_attachment_access`) —
+  it needs Xenia's EDRAM path rewritten; PGO (CPU) while the GPU is the bottleneck.
+
 ## 2. Performance, ranked for a GPU-bound Adreno 650 / Mali-G57
 
 | # | Optimization | Their gain | Our tree |

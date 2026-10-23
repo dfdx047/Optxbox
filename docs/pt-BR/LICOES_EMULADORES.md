@@ -86,6 +86,29 @@ O que serve:
 - Uploads lineares de 8 bits (vídeo CRI, `k_8`) vão buffer → `vkCmdCopyBufferToImage` com offsets
   arbitrários; se continuarem errados, alinhar pitch/offsets a 64 bytes.
 
+### 1.5 ARMSX2 (PCSX2 para ARM64), lido em 2026-10-23
+
+O ARMSX2 mantém um banco de bugs de driver (`GSGPUDriverProfile.cpp`, 35 regras por driver, versão,
+modelo e SoC) e distribui drivers Vulkan próprios em pacotes AdrenoTools. O que serve para um
+backend Vulkan vindo do Xenia:
+
+- **Mali (driver da Arm), Vulkan:** dynamic rendering quebrado antes do r52, extended dynamic state
+  antes do r44p1, primitive restart, push descriptors e layouts de feedback loop quebrados; G57 e
+  MediaTek devolvem preto nas leituras em ordem de rasterização. O RG Cube usa o r40p0. O SwordMan
+  0173 (`vulkan_driver_quirks`, ligado) desliga o dynamic rendering no Mali antes do r52.
+- **Turnip:** abaixo do Mesa 26.2, D32S8 com discard trava a GPU. O D24FS8 do Xenos vira D32S8 e os
+  shaders do MGR descartam pixels: confira a versão do Mesa do Turnip ao investigar DEVICE_LOST.
+- **Guardar a cache de pipelines enquanto outras threads criam pipelines** crashava no Adreno e no
+  Xclipse. SwordMan 0174: criar pega um lock partilhado, `vkGetPipelineCacheData` um exclusivo.
+- **ADPF** (Android Performance Hint): as threads do jogo que mais trabalham ganham uma sessão com
+  a meta de quadro e o tempo medido de cada quadro é reportado, para o governador não baixar o
+  clock no meio da luta (SwordMan `AdpfHint.kt`).
+- **Drivers:** `bmdhacks/malisx2` (Vulkan do Mesa para Mali Valhall/Bifrost sobre o kbase: G52,
+  G57, G68, G77, G78, G615, G715) e `bmdhacks/armsx2-turnip`. Os dois são zips do AdrenoTools; a
+  página de downloads do SwordMan lista-os (o MaliSX2 só em aparelhos que não são Adreno).
+- Ainda não trazido: ler o alvo no próprio tile (`VK_EXT_rasterization_order_attachment_access`),
+  que exige reescrever o caminho do EDRAM do Xenia; PGO (CPU) enquanto a GPU é o gargalo.
+
 ## 2. Desempenho, por prioridade para um Adreno 650 / Mali-G57 limitado pela GPU
 
 | # | Otimização | Ganho deles | Nossa árvore |
