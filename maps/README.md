@@ -8,7 +8,7 @@ o Renut intercepta, as funções do jogo com as mesmas instruções de prova. Ve
 |---|---|---|---|
 | DBZ Budokai (HD Collection) | `yae1_xenon.xex` (SHA-1 0fd98cd1…) | 21119 | 27 de 29 (InsertCallback provável); DrawVertices não encontrado; EngineSwapProgress é do motor do MGR |
 | DBZ Budokai 3 (HD Collection) | `yae3_xenon.xex` (SHA-1 781fbc6d…) | 21119 | igual ao Budokai 1 |
-| DBZ Burst Limit | `default.xex` USA (SHA-1 aec598f8…) | 6683 | o mapa do MGR não serve (XDK muito mais antigo: offsets do device diferentes); precisa de provas próprias |
+| DBZ Burst Limit | `default.xex` USA (SHA-1 aec598f8…) | 6683 | o mapa do MGR não serve (XDK muito mais antigo: offsets do device diferentes). Ponto de partida: `dbz-burst-limit/d3d_map.md` (`optxbox d3dmap`, pelos pacotes PM4 e imports): Swap `820B64C0`, KickOff `820AE690`, draws `820A8538`/`820A8A20`/`820A8E10`, CreateDevice `820AEAF0`; biblioteca D3D em `820ADFB0–820BF280` |
 
 - Os `*_hook_map.h` têm as guardas de código (64 bytes + FNV-32) para o Renut recusar uma XEX diferente.
 - Só 4 guardas coincidem em bytes com o MGR: as outras funções têm chamadas `bl` relativas no início, e o

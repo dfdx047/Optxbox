@@ -144,7 +144,7 @@ RE_FUNC_START = re.compile(
     r"^\s*(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL)\(\s*(?:__imp__)?([A-Za-z_]\w*)\s*\)")
 RE_HEXADDR = re.compile(r"(?:^|_)([0-9A-Fa-f]{8})$")
 RE_LABEL = re.compile(r"^loc_([0-9A-Fa-f]+):")
-RE_ASM = re.compile(r"^\t// ([a-z][\w.+-]*)(?:\s+(.*))?$")
+RE_ASM = re.compile(r"^\t// (?:0x[0-9A-Fa-f]+: )?([a-z][\w.+-]*)(?:\s+(.*))?$")
 RE_LR = re.compile(r"ctx\.lr = 0x([0-9A-Fa-f]+);")
 RE_CALL = re.compile(r"^\s*([A-Za-z_]\w*)\(ctx, base\);")
 RE_INDIRECT = re.compile(r"REX_CALL_INDIRECT_FUNC")
