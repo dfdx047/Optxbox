@@ -1,0 +1,85 @@
+{
+ "Direct3D_CreateDevice": [
+  "821C5228"
+ ],
+ "InitializePresentationParameters": [
+  "821D57C8"
+ ],
+ "InitializeApiState": [
+  "821D4DF8"
+ ],
+ "XenonGpu_Initialize": [
+  "821D54B0"
+ ],
+ "HardwareDeviceSetup_reference": [
+  "821D5A48"
+ ],
+ "KickOff": [
+  "821C1630"
+ ],
+ "KickOffSegment": [
+  "821C12F0"
+ ],
+ "BeginRingBig": [
+  "821C1868"
+ ],
+ "RingBufferDeviceAllocate": [
+  "821C0020"
+ ],
+ "AllocateInlineData": [
+  "821C0468"
+ ],
+ "NewSegment": [
+  "821C0550"
+ ],
+ "SetRingBufferParameters": [
+  "821C19B0"
+ ],
+ "BlockOnFence": [
+  "821C0250"
+ ],
+ "CBlocker_Check": [
+  "821C4A58"
+ ],
+ "IsFencePending": [
+  "821C1770"
+ ],
+ "InsertCallback": [
+  "821C1958"
+ ],
+ "SynchronizeToPresentationInterval": [
+  "821C8000"
+ ],
+ "Swap_shared": [
+  "821C84C0"
+ ],
+ "DrawVertices_shared": [],
+ "DrawIndexedVertices_shared": [
+  "821CB048"
+ ],
+ "BeginVertices": [
+  "821CAB40"
+ ],
+ "ClearF": [
+  "821C9E80"
+ ],
+ "Resolve": [
+  "821CD048"
+ ],
+ "XGRegisterVertexShader": [
+  "821C30D8"
+ ],
+ "XGRegisterPixelShader": [
+  "821C27C0"
+ ],
+ "CreateVertexDeclaration": [
+  "821C2D20"
+ ],
+ "D3DResource_Destroy": [
+  "821C40C0"
+ ],
+ "WindowScissor": [
+  "821BC5E8"
+ ],
+ "EngineSwapProgress_reference": []
+}

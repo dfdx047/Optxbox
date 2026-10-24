@@ -196,6 +196,8 @@ def build_parser():
     p.add_argument('--disasm', help='caminho do xdisasm (omissao: procurar no PATH)')
     p.set_defaults(fn=cmd_shaders)
 
+    sub.add_parser('hookmap', help='mapa de hooks do Direct3D (caminho Renut) a partir do mapa do MGR', add_help=False)
+    sub.add_parser('xex', help='info de uma XEX2 (titulo, XDK) e imagem PE desencriptada', add_help=False)
     p = sub.add_parser('d3dmap', help='mapa estatico das funcoes D3D do XDK no codigo gerado (copia de d3d_map.py)',
                        add_help=False)
     p.set_defaults(fn=None)
@@ -224,6 +226,12 @@ def build_parser():
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'hookmap':
+        from . import hookmap
+        return hookmap.main(argv[1:])
+    if argv and argv[0] == 'xex':
+        from . import xex
+        return xex.main(argv[1:])
     if argv and argv[0] == 'd3dmap':
         from . import d3dmap
         return d3dmap.main(argv[1:])
