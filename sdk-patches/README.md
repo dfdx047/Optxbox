@@ -1,3 +1,5 @@
+**Superseded on 2026-10-24 by the single SDK: [sdk/](../sdk/README.md) (the whole series 0000–0178). / Substituído em 24/10/2026 pelo SDK único: [sdk/](../sdk/README.md).**
+
 # SDK patches shared by the ports / Patches do SDK partilhados pelos ports
 
 - `xendroid-plus/`: the XenDroid Plus merge series (from 0120), applied by every port.

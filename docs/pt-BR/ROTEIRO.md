@@ -10,6 +10,7 @@ resolveram (2026-10-21).
 
 ## Sumário
 
+- [Como trabalhar](#como-trabalhar-24102026)
 - [Fase 0. Fixar as entradas e configurar o projeto](#fase-0-fixar-as-entradas-e-configurar-o-projeto)
 - [Fase 1. Recompilar (descompilar + traduzir)](#fase-1-recompilar-descompilar--traduzir)
 - [Fase 2. Port base: inicia, roda, sem crashes](#fase-2-port-base-inicia-roda-sem-crashes)
@@ -24,6 +25,19 @@ resolveram (2026-10-21).
 - [Mapa dos documentos](#mapa-dos-documentos)
 
 ---
+
+## Como trabalhar (24/10/2026)
+
+**O Claude Code no terminal (Android Studio), no PC com os aparelhos no adb, é o método padrão.** Ele compila,
+instala, joga, lê os logs e corrige sozinho, em minutos; ninguém exporta zips. O Project SwordMan foi de "o Renut
+não compila" a 59 FPS no combate no RP5 numa noite assim.
+
+1. Comece cada port pelo [`templates/port/CLAUDE.md`](../../templates/port/CLAUDE.md): aparelhos, build, como medir
+   e validar, regras de driver e de licença. O Claude Code lê-o sozinho em cada sessão.
+2. SDK: o SDK único de [`sdk/`](../../sdk/README.md) (uma série de patches para todos os ports).
+3. Dê marcos, não passos ("faça o M2 no RP5"); peça tabela antes/depois e validação a cada mudança.
+4. Uma conversa sem os aparelhos serve só para o que não precisa deles: estudar outros projetos, planear um marco
+   grande, escrever o Optxbox. O [loop automático](AUTOTESTE.md) é opcional, para quando ninguém está no PC.
 
 ## Fase 0. Fixar as entradas e configurar o projeto
 

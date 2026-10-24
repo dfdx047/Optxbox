@@ -10,6 +10,7 @@ solved (2026-10-21).
 
 ## Contents
 
+- [How to work](#how-to-work-2026-10-24)
 - [Phase 0. Pin the inputs and set up the project](#phase-0-pin-the-inputs-and-set-up-the-project)
 - [Phase 1. Recompile (decompile + translate)](#phase-1-recompile-decompile--translate)
 - [Phase 2. Base port: boots, plays, does not crash](#phase-2-base-port-boots-plays-does-not-crash)
@@ -24,6 +25,19 @@ solved (2026-10-21).
 - [Document map](#document-map)
 
 ---
+
+## How to work (2026-10-24)
+
+**Claude Code in the terminal (Android Studio), on the PC with the devices on adb, is the standard method.** It
+builds, installs, plays, reads the logs and fixes on its own, in minutes; nobody exports zips. Project SwordMan
+went from "Renut does not compile" to 59 FPS in combat on the RP5 in one night this way.
+
+1. Start every port from [`templates/port/CLAUDE.md`](../../templates/port/CLAUDE.md): devices, build, how to
+   measure and validate, driver and license rules. Claude Code reads it on its own in every session.
+2. SDK: the single SDK of [`sdk/`](../../sdk/README.md) (one patch series for every port).
+3. Give milestones, not steps ("do M2 on the RP5"); ask for a table before/after and a validation per change.
+4. A chat session without the devices is only for what needs no device: studying other projects, planning a big
+   milestone, writing Optxbox. The [unattended loop](AUTOTEST.md) is optional, for when nobody is at the PC.
 
 ## Phase 0. Pin the inputs and set up the project
 
