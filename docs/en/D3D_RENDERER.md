@@ -100,5 +100,5 @@ Each has to be rebuilt in the renderer or dropped from the launcher in that mode
 
 | Port | Status |
 |---|---|
-| Project SwordMan (MGR) | 2026-10-23: plan and analysis done, branch `renut-android` with the source as a submodule; M1 next |
-| Dragon Burst, Dragon Fury | not started (needs the Direct3D addresses of their XEX and their shaders) |
+| Zandatsu (formerly SwordMan, MGR) | 2026-10-26: Renut default on Adreno with Turnip and on Mali (BC via compute); v1.0 released |
+| Dragon Burst, Dragon Fury | plan and lessons in [RENUT_DBZ.md](RENUT_DBZ.md); hook maps in `maps/` |

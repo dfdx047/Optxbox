@@ -102,5 +102,5 @@ as capturas do fluxo PM4. Cada um tem de ser refeito no renderizador ou sair do 
 
 | Port | Situação |
 |---|---|
-| Project SwordMan (MGR) | 23/10/2026: plano e análise feitos, branch `renut-android` com a origem como submódulo; M1 a seguir |
-| Dragon Burst, Dragon Fury | não começado (precisa dos endereços de Direct3D da XEX deles e dos shaders) |
+| Zandatsu (ex-SwordMan, MGR) | 26/10/2026: Renut padrão no Adreno com Turnip e na Mali (BC por compute); v1.0 publicada |
+| Dragon Burst, Dragon Fury | plano e lições em [RENUT_DBZ.md](RENUT_DBZ.md); mapas de hooks em `maps/` |
