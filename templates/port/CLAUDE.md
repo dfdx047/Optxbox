@@ -38,6 +38,13 @@ roteiro em `docs/pt-BR/ROTEIRO.md` de lá.
   inteira, uma luta, game over + continue. Nada pode travar, mudar de posição ou de tempo.
 - Travamentos da GPU: contar pelo `dmesg` (`kgsl: GPU hang detected`), não pelo fps.
 
+## Relatórios
+- Ao fim de cada sessão longa (noite, dia, ou mais de 3 itens), publique o relatório como Artifact (página privada
+  no claude.ai) no formato do relatório de 27/10: tabela-resumo por item, fotos ao lado de cada item, antes/depois,
+  drivers, pendências e commits. Mande o link no fim.
+- O mesmo relatório também vai em docs/ como .md (sem as fotos).
+- No terminal, só um resumo de 5 linhas e o link.
+
 ## Regras do driver
 - Otimizar para o Turnip; o driver Qualcomm continua opção. Nada de troca silenciosa de driver.
 - No Turnip em Adreno 6xx a app põe sozinha `TU_DEBUG=push_consts_per_stage` e o buffer único de 512 MB
