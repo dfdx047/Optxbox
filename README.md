@@ -40,6 +40,7 @@ Short version:
 | Document | English | Português (Brasil) |
 |---|---|---|
 | **Port roadmap: every phase in order, with entry and exit criteria (start here)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
+| Lessons from field logs: unregistered code sweep, driver quirks by driverID, layout switching by game mode, stuck rumble, touch aim mode, controller mapper, audio telemetry | [FIELD_LOG_LESSONS.md](docs/en/FIELD_LOG_LESSONS.md) | [LICOES_LOGS_DE_CAMPO.md](docs/pt-BR/LICOES_LOGS_DE_CAMPO.md) |
 | Lessons from the XenDroid / XenDroid Plus emulators: Turnip fixes, ranked GPU optimizations, test tooling | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
 | Unattended autotest loop (optional): devices on the PC test every commit and publish results to a git branch | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
 | Merging XenDroid Plus into our SDK: plan, lots in order, ledger per port; the shared patches are in `sdk-patches/` | [SDK_MERGE.md](docs/en/SDK_MERGE.md) | [FUSAO_SDK.md](docs/pt-BR/FUSAO_SDK.md) |

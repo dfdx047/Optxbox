@@ -41,6 +41,7 @@ Versão curta:
 | Documento | English | Português (Brasil) |
 |---|---|---|
 | **Roteiro do port: todas as fases em ordem, com critérios de entrada e saída (comece aqui)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
+| Lições dos logs de campo: varredura de código não registrado, particularidades de driver por driverID, troca de layout pelo modo do jogo, vibração presa, mira por toque, mapeador de controle, telemetria de áudio | [FIELD_LOG_LESSONS.md](docs/en/FIELD_LOG_LESSONS.md) | [LICOES_LOGS_DE_CAMPO.md](docs/pt-BR/LICOES_LOGS_DE_CAMPO.md) |
 | Lições dos emuladores XenDroid / XenDroid Plus: correções do Turnip, otimizações de GPU em ordem, ferramentas de teste | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
 | Loop de autoteste sem ninguém (opcional): os aparelhos no PC testam cada commit e publicam os resultados num branch do git | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
 | Fusão do XenDroid Plus no nosso SDK: plano, lotes em ordem, registro por port; os patches partilhados ficam em `sdk-patches/` | [SDK_MERGE.md](docs/en/SDK_MERGE.md) | [FUSAO_SDK.md](docs/pt-BR/FUSAO_SDK.md) |
