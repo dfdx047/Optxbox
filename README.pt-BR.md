@@ -50,6 +50,7 @@ Versão curta:
 | Renderizador nativo: método passo a passo, com os passos 1–4 do Burst Limit | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
 | Renderizador ao nível do Direct3D (Renut, do mgr-nx-deko): o Direct3D do jogo interceptado, sem EDRAM nem resolves; passos M1–M3 | [D3D_RENDERER.md](docs/en/D3D_RENDERER.md) | [RENDERIZADOR_D3D.md](docs/pt-BR/RENDERIZADOR_D3D.md) |
 | Diagnóstico: logs, capturas, autoteste do render no jogo, Exportar logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
+| Teste de GPU que o jogador roda no launcher: um teste por processo, sobrevive a crashes, zip + analisador (modelo para todos os ports) | [GPU_TEST.md](docs/en/GPU_TEST.md) | [TESTE_DE_GPU.md](docs/pt-BR/TESTE_DE_GPU.md) |
 | Como usar o OptXbox: rodadas de testes e o ciclo de otimização | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
 | Catálogo de padrões: A–D (XDK) e E–F (renderizador nativo) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
 | Turnip (Mesa) no Android: Snapdragons suportados, carregamento, variáveis de ambiente, limites, o que o Dragon Burst faz | [TURNIP.md](docs/en/TURNIP.md) | [TURNIP.md](docs/pt-BR/TURNIP.md) |

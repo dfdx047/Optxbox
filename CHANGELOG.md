@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Docs: the **GPU test** as the model diagnostic for every port (`docs/en/GPU_TEST.md`,
+  `docs/pt-BR/TESTE_DE_GPU.md`): player-run from the launcher, one test per process with the crash step on
+  disk, the game's own shaders compiled in the game process, automatic pixel checks, 60 s perf scene,
+  `summary.json` schema 1, zip layout and privacy rules, analyzer, what each port changes, validation and
+  the Zandatsu 1.2.1 reference results.
 - XenDroid Plus merge: plan and ledger (`docs/en/SDK_MERGE.md`, `docs/pt-BR/FUSAO_SDK.md`) and the shared
   SDK patch series in `sdk-patches/xendroid-plus/` (0120 first).
 - Docs: **port roadmap** (`docs/en/ROADMAP.md`, `docs/pt-BR/ROTEIRO.md`), the new entry point: the

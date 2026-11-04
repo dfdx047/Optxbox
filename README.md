@@ -49,6 +49,7 @@ Short version:
 | Native renderer: step-by-step method, with the Burst Limit steps 1–4 | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
 | Direct3D-level renderer (Renut, from mgr-nx-deko): the game's Direct3D hooked, no EDRAM or resolves; steps M1–M3 | [D3D_RENDERER.md](docs/en/D3D_RENDERER.md) | [RENDERIZADOR_D3D.md](docs/pt-BR/RENDERIZADOR_D3D.md) |
 | Diagnostics: logs, captures, in-game render self-test, Export logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
+| GPU test the player runs from the launcher: one test per process, crash-proof, zip + analyzer (model for every port) | [GPU_TEST.md](docs/en/GPU_TEST.md) | [TESTE_DE_GPU.md](docs/pt-BR/TESTE_DE_GPU.md) |
 | Using OptXbox: test rounds and the optimization loop | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
 | Pattern catalog: A–D (XDK) and E–F (native renderer) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
 | Turnip (Mesa) on Android: supported Snapdragons, loading, env variables, limits, what Dragon Burst does | [TURNIP.md](docs/en/TURNIP.md) | [TURNIP.md](docs/pt-BR/TURNIP.md) |

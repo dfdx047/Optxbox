@@ -340,3 +340,6 @@ lê o `autoteste.txt`; abra esse arquivo a partir do zip.
    - uma frase sobre o que você viu na tela (travou, piscou, ficou preto, cores erradas, controles);
    - o aparelho, o horário do problema e a cena;
    - qualquer opção que você mudou em relação ao padrão.
+
+Para problemas de GPU e driver em aparelhos que não temos, o teste de GPU que o jogador roda dá um
+relato melhor que esta lista: veja [TESTE_DE_GPU.md](TESTE_DE_GPU.md).

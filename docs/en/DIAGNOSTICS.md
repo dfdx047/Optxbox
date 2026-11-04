@@ -339,3 +339,6 @@ and automatically at the end of the self-test. It writes `<App>-logs-YYYYMMDD-HH
    - one sentence on what you saw on screen (froze, flickered, went black, wrong colors, controls);
    - the device, the time of the problem and the scene;
    - any setting you changed from the defaults.
+
+For GPU and driver problems on devices we do not own, the player-run GPU test produces a
+better report than this list: see [GPU_TEST.md](GPU_TEST.md).
