@@ -211,4 +211,4 @@ Zandatsu 1.2.1, 04/11/2026:
 | RG Cube | Mali-G57, r40p0 | 10/10 | 653 of 889 in 40 s (cap) / 889 in 19.8 s | 30 fps, GPU 24.6 ms | 3 min 11 s |
 | RG Cube, forced crash | same | 9/10, `viewport_scissor` closed at `minimap/area_full`, the next 4 ran | — | — | 3 min 11 s |
 
-The title menu is locked at 30 fps in MGR:R: the useful perf number there is GPU ms.
+The title menu is paced at 30 fps in MGR:R. On the Snapdragons the game thread works 13–15 ms and waits; on a POCO X7 Pro (Mali-G720) it works 30 ms and reaches only 33.6 fps, with the GPU at 11 ms. Read GPU ms and game thread ms together.
