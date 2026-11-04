@@ -110,7 +110,19 @@ Adb hooks (for us, not players):
 | `clear_loadop` | :diag | `vkCmdClearAttachments`, `vkCmdClearColorImage`, loadOp CLEAR/LOAD, render area clears, depth clears; readback | Black or stale areas |
 | `bc_decode` | :diag | BC1–BC5 decoded by a compute shader vs. the CPU reference, plus native BC sampling where supported | Wrong colors on GPUs without BC (the port decodes BC itself) |
 | `timestamps` | :diag | A compute load timed by GPU timestamps vs. CPU wall time | GPU ms in the perf logs can be trusted or not |
-| `perf` | :game | 60 s of the title menu on the native renderer; on crash or no title in 2 min, on the emulated renderer | fps, frame ms, GPU ms, game and render thread ms |
+| `cpu_cores` | app | Per core, with the thread pinned to it: effective clock (dependent add chain), memory latency, a byte-swapping read stream; the wake-up round trip between every pair of cores (condvar ping-pong); how late a 1 ms sleep returns | A slow or capped core, expensive cross-cluster wake-ups, an imprecise sleep |
+| `perf` | :game | 60 s of the title menu on the native renderer, with the CPU profile on; on crash or no title in 2 min, on the emulated renderer. Under 29.5 fps it repeats 45 s three times: main thread unpinned (`swordman_renut_cores = 0`), on the big cores with no fixed core (`= 1`), without ADPF | fps, frame ms, GPU ms, thread ms; what changes between variants points at the cause |
+
+`cpu_cores` runs in the app process (foreground during the test): `:diag` sits in the background cpuset,
+which on the RP5 only has cores 0–3.
+
+**CPU profile** (`profiler.cpp`, in libzdiag loaded by the game with the `diag_profile` extra): a thread that
+writes, every 1 s and per thread, `/proc/self/task/<tid>/{stat,schedstat,status}` (running time, runqueue
+time, slices, voluntary and forced context switches, page faults, core, mask); every 100 ms each core's
+clock and cap; and 200 Hz stacks of the 8 busiest guest threads plus the `Main XThread`s, through `SIGPROF`
+with `rt_tgsigqueueinfo` (the handler keeps pc, lr and the frame-pointer chain inside the thread's own stack
+bounds, read from `[anon:stack_and_tls:<tid>]`). Stacks are split by the thread state at the time (R =
+running or runnable, S/D = blocked) and aggregated from 10 s after the title.
 
 Options for the native tests (`options` string): `force_crash=<test>/<step>` (raises SIGSEGV at that
 step, to prove the runner continues), `inject_bug=1` (makes the checks fail), `bc_tol`, `threads`,
@@ -130,6 +142,8 @@ takes 2 min 10 s on an Adreno 650/830 and 3 min 10 s on a Mali-G57.
 | `tests/<id>.json` | each test's full result: `{id, status, durationMs, message, crashedAt?, steps[{name,status,ms,info}], details}` |
 | `logs/<test>.log` | the game's own log of each game run (last 2 MB) |
 | `logs/renut_bad_pipelines.txt` | the compile guard's list, if any |
+| `logs/prof_<variant>/` | the CPU profile of each perf run: `threads.csv`, `cpufreq.csv`, `stacks.txt` (module+offset addresses and each module's build-id), `process_*.txt`, `sched_<tid>_*.txt` |
+| `logs/app.log` | the app log lines since the test started (ADPF, launcher) |
 | `images/*.png` | the read-back images |
 
 `summary.json` (schema 1):
@@ -167,6 +181,16 @@ It deduplicates identical reports, prints one row per report (GPU, device, SoC, 
 app, ✔/✘/💥 per test, perf fps / GPU ms / main ms) and then a block per GPU family with pass, fail
 and crash counts per test and the steps where crashes happened. A broken zip is reported and
 skipped. Test fixtures: `tools/diag-fixtures/make_fixtures.py`.
+
+```
+python3 tools/diag-profile.py a.zip [--symbols dir] [--threads 10] [--stacks 12]
+```
+
+The CPU profile: per variant, the thread table (running / runqueue / sleeping in %, switches per second,
+cores), the clocks, and the stacks of the main, render and busiest threads, symbolized with the NDK's
+`llvm-symbolizer` against unstripped `.so` files with the same build-id (the build's and
+`out/release-*/symbols/`; keep the ones of every published release). Plus the `cpu_cores` wake-up matrix and
+sleep lateness.
 
 ## 7. Porting it to another game
 

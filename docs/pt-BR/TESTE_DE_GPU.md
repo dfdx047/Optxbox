@@ -109,7 +109,20 @@ Atalhos por adb (para nós, não para os jogadores):
 | `clear_loadop` | :diag | `vkCmdClearAttachments`, `vkCmdClearColorImage`, loadOp CLEAR/LOAD, clears na render area, clears de profundidade; leitura | Áreas pretas ou com restos |
 | `bc_decode` | :diag | BC1–BC5 decodificados por compute contra a referência da CPU, mais a amostragem BC nativa onde há | Cores erradas em GPUs sem BC (o port decodifica o BC sozinho) |
 | `timestamps` | :diag | Uma carga de compute medida pelos timestamps da GPU contra o tempo da CPU | Se o GPU ms dos logs de desempenho merece confiança |
-| `perf` | :game | 60 s do menu do título no render nativo; se fechar ou não chegar ao título em 2 min, no emulado | fps, ms por frame, GPU ms, ms das threads do jogo e do render |
+| `cpu_cores` | app | Por núcleo, com a thread presa a ele: frequência efetiva (cadeia de somas), latência de memória, leitura com troca de bytes; o tempo de acordar entre todos os pares de núcleos (condvar ida e volta); o atraso de um sleep de 1 ms | Núcleo lento ou limitado, acordar caro entre clusters, sleep impreciso |
+| `perf` | :game | 60 s do menu do título no render nativo, com o perfil de CPU ligado; se fechar ou não chegar ao título em 2 min, no emulado. Abaixo de 29,5 fps repete 45 s três vezes: thread principal solta (`swordman_renut_cores = 0`), nos núcleos grandes sem núcleo fixo (`= 1`), sem ADPF | fps, ms por frame, GPU ms, ms das threads; o que mudar de variante para variante diz a causa |
+
+O `cpu_cores` corre no processo do app (em primeiro plano durante o teste): o `:diag` fica no cpuset de
+fundo, que no RP5 só tem os núcleos 0–3.
+
+**Perfil de CPU** (`profiler.cpp`, na libzdiag carregada pelo jogo com o extra `diag_profile`): uma thread
+que escreve, a cada 1 s, por thread, `/proc/self/task/<tid>/{stat,schedstat,status}` (tempo a correr, na
+fila, fatias, trocas de contexto voluntárias e forçadas, page faults, núcleo, máscara); a cada 100 ms a
+frequência de cada núcleo e o limite; e pilhas a 200 Hz das 8 threads do guest mais ocupadas e das
+`Main XThread`, por `SIGPROF` com `rt_tgsigqueueinfo` (o handler guarda pc, lr e a cadeia de frame
+pointers dentro dos limites da pilha da thread, lidos de `[anon:stack_and_tls:<tid>]`). As pilhas são
+separadas pelo estado no momento (R = a correr ou na fila, S/D = bloqueada) e agregadas a partir de 10 s
+depois do título.
 
 Opções dos testes nativos (texto `options`): `force_crash=<teste>/<passo>` (levanta SIGSEGV nesse
 passo, para provar que o runner continua), `inject_bug=1` (faz as verificações falharem), `bc_tol`,
@@ -129,6 +142,8 @@ corrida completa leva 2 min 10 s numa Adreno 650/830 e 3 min 10 s numa Mali-G57.
 | `tests/<id>.json` | o resultado completo de cada teste: `{id, status, durationMs, message, crashedAt?, steps[{name,status,ms,info}], details}` |
 | `logs/<teste>.log` | o log do jogo em cada corrida do jogo (os últimos 2 MB) |
 | `logs/renut_bad_pipelines.txt` | a lista do compile guard, se houver |
+| `logs/prof_<variante>/` | o perfil de CPU de cada corrida de desempenho: `threads.csv`, `cpufreq.csv`, `stacks.txt` (endereços módulo+offset e o build-id de cada módulo), `process_*.txt`, `sched_<tid>_*.txt` |
+| `logs/app.log` | as linhas do registo do app desde o início do teste (ADPF, launcher) |
 | `images/*.png` | as imagens lidas de volta |
 
 O esquema do `summary.json` está em [GPU_TEST.md §5](../en/GPU_TEST.md#5-the-zip-and-summaryjson)
@@ -144,6 +159,16 @@ Tira relatórios repetidos, imprime uma linha por relatório (GPU, aparelho, SoC
 ✔/✘/💥 por teste, desempenho fps / GPU ms / ms da thread principal) e depois um bloco por família de
 GPU com quantos passaram, falharam e fecharam em cada teste e os passos onde fecharam. Um zip
 quebrado é reportado e saltado. Dados de teste: `tools/diag-fixtures/make_fixtures.py`.
+
+```
+python3 tools/diag-profile.py a.zip [--symbols pasta] [--threads 10] [--stacks 12]
+```
+
+O perfil de CPU: por variante, a tabela das threads (corre / fila / dorme em %, trocas por segundo,
+núcleos), as frequências e as pilhas da thread principal, da de render e das mais ocupadas, simbolizadas
+com o `llvm-symbolizer` do NDK sobre as `.so` sem strip com o mesmo build-id (as do build e
+`out/release-*/symbols/`; guardar as da release que se publica). Mais a matriz de acordar e o sleep do
+`cpu_cores`.
 
 ## 7. Levar para outro jogo
 
