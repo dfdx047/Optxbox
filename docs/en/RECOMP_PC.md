@@ -17,5 +17,7 @@ Summary. Details (method, tools, GPU, Win32, DRM, bottlenecks, references, per-p
 |---|---|---|---|
 | M0 — Linux to title screen (DXVK) | 2026-11-19 15:41 | **GO**: logo + "PRESS ANY KEY", 120 s without a crash, ~24 fps at -O0 (PC, headless) | `PCPorts/ports/mgr-pc/DIARIO.md` |
 | M1 — Android Odin 2 Mini to title | 2026-11-19 16:05 | **GO** with Turnip v27 (sd480p profile, title 17–20 fps at -O1); Qualcomm driver corrupts the image | `PCPorts/ports/mgr-pc/DIARIO.md` |
+| M2 — playable | 2026-11-19 17:14 | **GO**: menus, save (persists), combat, game over → restart, USM cutscene with subtitles, Wwise banks load; by pad and by touch | `PCPorts/ports/mgr-pc/DIARIO.md` |
+| M3 — performance on the 480+ profile | 2026-11-19 18:30 | **partial**: prologue fight at game defaults 10.5 → 15.4 fps (machine-lock and wait wake-ups); 360 comparison on the same device blocked (no internal storage) | `PCPorts/gargalos/README.md` |
 
 Open owner decision: the Steam check (the game quits without `SteamAPI_Init`), see `PCPorts/drm-legal/README.md`.

@@ -17,6 +17,8 @@ conhecimento **`~/AndroidStudioProjects/PCPorts`** (repositório git local, pt-B
 |---|---|---|---|
 | M0 — Linux até ao título (DXVK) | 2026-11-19 15:41 | **GO**: logo + "PRESS ANY KEY", 120 s sem crash, ~24 fps a -O0 (PC, headless) | `PCPorts/ports/mgr-pc/DIARIO.md`; capturas em `ProjectSwordMan/build/lab/pc/report/` |
 | M1 — Android Odin 2 Mini até ao título | 2026-11-19 16:05 | **GO** com Turnip v27 (perfil sd480p, título 17–20 fps a -O1); driver Qualcomm corrompe a imagem | `PCPorts/ports/mgr-pc/DIARIO.md`, `PROBLEMAS.md` #12 |
+| M2 — jogável | 2026-11-19 17:14 | **GO**: menus, save (persiste), combate, game over → restart, cutscene USM com legendas, bancos do Wwise carregam; por comando e por toque | `PCPorts/ports/mgr-pc/DIARIO.md` |
+| M3 — desempenho no perfil 480+ | 2026-11-19 18:30 | **parcial**: combate do prólogo nas opções padrão 10,5 → 15,4 fps (wake-ups do lock e das esperas); comparação com o 360 no mesmo aparelho bloqueada (sem espaço interno) | `PCPorts/gargalos/README.md` |
 
 O que bloqueou e como saiu: ver `PCPorts/ports/mgr-pc/PROBLEMAS.md` (#5–#9). Pendente do dono: verificação do Steam
 (o jogo fecha sem `SteamAPI_Init`), ver `PCPorts/drm-legal/README.md`.
