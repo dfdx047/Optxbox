@@ -10,3 +10,12 @@ conhecimento **`~/AndroidStudioProjects/PCPorts`** (repositório git local, pt-B
   gl4es **não** serve para D3D9 SM3 (sem MRT nem leitura de depth); plano B é D3D9→GLES 3 próprio com MojoShader.
 - **Distribuição**: código do jogo só em `libgame` encriptado com chave do executável do jogador; DRM só identificado.
 - **Primeiro port**: Metal Gear Rising: Revengeance PC → `PCPorts/ports/mgr-pc/`.
+
+## Marcos do MGR PC (go/no-go)
+
+| Marco | Data | Resultado | Prova |
+|---|---|---|---|
+| M0 — Linux até ao título (DXVK) | 2026-11-19 15:41 | **GO**: logo + "PRESS ANY KEY", 120 s sem crash, ~24 fps a -O0 (PC, headless) | `PCPorts/ports/mgr-pc/DIARIO.md`; capturas em `ProjectSwordMan/build/lab/pc/report/` |
+
+O que bloqueou e como saiu: ver `PCPorts/ports/mgr-pc/PROBLEMAS.md` (#5–#9). Pendente do dono: verificação do Steam
+(o jogo fecha sem `SteamAPI_Init`), ver `PCPorts/drm-legal/README.md`.

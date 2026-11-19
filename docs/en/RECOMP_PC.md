@@ -10,3 +10,11 @@ Summary. Details (method, tools, GPU, Win32, DRM, bottlenecks, references, per-p
   gl4es does **not** fit an SM3 D3D9 game (no MRT, no depth reads); fallback is an own D3D9→GLES 3 backend using MojoShader.
 - **Distribution**: game code only inside an encrypted `libgame` keyed from the player's executable; DRM identified only.
 - **First port**: Metal Gear Rising: Revengeance PC → `PCPorts/ports/mgr-pc/`.
+
+## MGR PC milestones (go/no-go)
+
+| Milestone | Date | Result | Proof |
+|---|---|---|---|
+| M0 — Linux to title screen (DXVK) | 2026-11-19 15:41 | **GO**: logo + "PRESS ANY KEY", 120 s without a crash, ~24 fps at -O0 (PC, headless) | `PCPorts/ports/mgr-pc/DIARIO.md` |
+
+Open owner decision: the Steam check (the game quits without `SteamAPI_Init`), see `PCPorts/drm-legal/README.md`.
