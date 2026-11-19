@@ -16,5 +16,6 @@ Summary. Details (method, tools, GPU, Win32, DRM, bottlenecks, references, per-p
 | Milestone | Date | Result | Proof |
 |---|---|---|---|
 | M0 — Linux to title screen (DXVK) | 2026-11-19 15:41 | **GO**: logo + "PRESS ANY KEY", 120 s without a crash, ~24 fps at -O0 (PC, headless) | `PCPorts/ports/mgr-pc/DIARIO.md` |
+| M1 — Android Odin 2 Mini to title | 2026-11-19 16:05 | **GO** with Turnip v27 (sd480p profile, title 17–20 fps at -O1); Qualcomm driver corrupts the image | `PCPorts/ports/mgr-pc/DIARIO.md` |
 
 Open owner decision: the Steam check (the game quits without `SteamAPI_Init`), see `PCPorts/drm-legal/README.md`.
