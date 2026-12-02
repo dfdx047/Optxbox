@@ -1,0 +1,439 @@
+From 1b278fdc8bfc43ee4d661db24824b63eb78d6a64 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Fri, 9 Oct 2026 21:01:11 -0600
+Subject: [PATCH] perf(vulkan): create stored android pipelines from the driver
+ cache
+
+Android stuttered at gameplay start on pipelines the previous launch
+had already built:
+
+- the pipeline and shader storage files open with "a+b", which starts
+  at end of file on bionic, so their headers never read and no stored
+  pipeline was recreated. Seek to the start before reading.
+- pipelines specialized for texture signs (the Android default) were
+  never stored. Store them beside the others with their signs and
+  create them at startup.
+- the driver's pipeline cache loaded after the startup creations, and
+  transfer, resolve and image compute pipelines did not use it.
+
+On the Odin the 322 stored pipelines now come from the driver cache in
+86 ms instead of 1.7 s, and a warm lroff drive at the 60 fps limit has
+6 frames over 33 ms instead of 12 (max 68 ms instead of 186 ms).
+
+Tests: pinyon_android.py android build/install; Odin lroff warm runs
+---
+ .../rex/graphics/vulkan/command_processor.h   |   5 +
+ include/rex/graphics/vulkan/pipeline_cache.h  |  19 +++
+ include/rex/ui/vulkan/util.h                  |   6 +-
+ src/graphics/vulkan/fh1_native_executor.cpp   |  18 +--
+ src/graphics/vulkan/pipeline_cache.cpp        | 122 +++++++++++++++++-
+ src/ui/vulkan/vulkan_util.cpp                 |  10 +-
+ 6 files changed, 159 insertions(+), 21 deletions(-)
+
+diff --git a/include/rex/graphics/vulkan/command_processor.h b/include/rex/graphics/vulkan/command_processor.h
+index cb816cf5..6f5b4a02 100644
+--- a/include/rex/graphics/vulkan/command_processor.h
++++ b/include/rex/graphics/vulkan/command_processor.h
+@@ -311,6 +311,11 @@ class VulkanCommandProcessor : public CommandProcessor {
+   VkDescriptorSetLayout GetTextureDescriptorSetLayout(bool is_vertex, size_t texture_count,
+                                                       size_t sampler_count);
+   // The returned reference is valid until a cache clear.
++  // The persistent driver pipeline cache for pipelines created outside the
++  // pipeline cache (FH1 native executor transfers and resolves), or null.
++  VkPipelineCache UsePersistentVkPipelineCache() {
++    return pipeline_cache_ ? pipeline_cache_->UsePersistentVkPipelineCache() : VK_NULL_HANDLE;
++  }
+   const VulkanPipelineCache::PipelineLayoutProvider* GetPipelineLayout(size_t texture_count_pixel,
+                                                                        size_t sampler_count_pixel,
+                                                                        size_t texture_count_vertex,
+diff --git a/include/rex/graphics/vulkan/pipeline_cache.h b/include/rex/graphics/vulkan/pipeline_cache.h
+index 85b7af33..7f3b6777 100644
+--- a/include/rex/graphics/vulkan/pipeline_cache.h
++++ b/include/rex/graphics/vulkan/pipeline_cache.h
+@@ -91,6 +91,14 @@ class VulkanPipelineCache {
+   bool EnsureShadersTranslated(VulkanShader::VulkanTranslation* vertex_shader,
+                                VulkanShader::VulkanTranslation* pixel_shader);
+   // TODO(Triang3l): Return a deferred creation handle.
++  // The persistent driver pipeline cache (vulkan_pipeline_cache_persist), for
++  // pipelines other subsystems create, or null. Each use counts a creation so
++  // the cache is saved again.
++  VkPipelineCache UsePersistentVkPipelineCache() {
++    vk_pipeline_cache_creations_.fetch_add(1, std::memory_order_relaxed);
++    return vk_pipeline_cache_;
++  }
++
+   bool ConfigurePipeline(
+       VulkanShader::VulkanTranslation* vertex_shader, VulkanShader::VulkanTranslation* pixel_shader,
+       const PrimitiveProcessor::ProcessingResult& primitive_processing_result,
+@@ -235,6 +243,13 @@ class VulkanPipelineCache {
+     uint64_t description_hash;
+     PipelineDescription description;
+   });
++  // spirv_specialize_texture_signs: a pipeline with the texture signs its
++  // shaders were specialized for. The hash covers the description and signs.
++  REXPACKEDSTRUCT(SpecializedStoredDescription, {
++    uint64_t hash;
++    PipelineDescription description;
++    uint32_t texture_signs[8];
++  });
+ 
+   struct Pipeline {
+     std::atomic<VkPipeline> pipeline{VK_NULL_HANDLE};
+@@ -492,6 +507,9 @@ class VulkanPipelineCache {
+   // Pipeline storage output stream, for preload in the next emulator runs.
+   FILE* pipeline_storage_file_ = nullptr;
+   bool pipeline_storage_file_flush_needed_ = false;
++  // Specialized pipelines (SpecializedStoredDescription), flushed with the
++  // pipeline storage.
++  FILE* specialized_storage_file_ = nullptr;
+ 
+   // Thread for asynchronous writing to the storage streams.
+   void StorageWriteThread();
+@@ -501,6 +519,7 @@ class VulkanPipelineCache {
+   // thread is notified about its change via storage_write_request_cond_.
+   std::deque<const Shader*> storage_write_shader_queue_;
+   std::deque<PipelineStoredDescription> storage_write_pipeline_queue_;
++  std::deque<SpecializedStoredDescription> storage_write_specialized_queue_;
+   bool storage_write_flush_shaders_ = false;
+   bool storage_write_flush_pipelines_ = false;
+   bool storage_write_thread_shutdown_ = false;
+diff --git a/include/rex/ui/vulkan/util.h b/include/rex/ui/vulkan/util.h
+index 27a51364..98f70f96 100644
+--- a/include/rex/ui/vulkan/util.h
++++ b/include/rex/ui/vulkan/util.h
+@@ -155,11 +155,13 @@ inline VkShaderModule CreateShaderModule(const VulkanDevice* const vulkan_device
+ VkPipeline CreateComputePipeline(const VulkanDevice* vulkan_device, VkPipelineLayout layout,
+                                  VkShaderModule shader,
+                                  const VkSpecializationInfo* specialization_info = nullptr,
+-                                 const char* entry_point = "main");
++                                 const char* entry_point = "main",
++                                 VkPipelineCache pipeline_cache = VK_NULL_HANDLE);
+ VkPipeline CreateComputePipeline(const VulkanDevice* vulkan_device, VkPipelineLayout layout,
+                                  const uint32_t* shader_code, size_t shader_code_size_bytes,
+                                  const VkSpecializationInfo* specialization_info = nullptr,
+-                                 const char* entry_point = "main");
++                                 const char* entry_point = "main",
++                                 VkPipelineCache pipeline_cache = VK_NULL_HANDLE);
+ 
+ }  // namespace util
+ }  // namespace vulkan
+diff --git a/src/graphics/vulkan/fh1_native_executor.cpp b/src/graphics/vulkan/fh1_native_executor.cpp
+index 77dfb440..afe0d983 100644
+--- a/src/graphics/vulkan/fh1_native_executor.cpp
++++ b/src/graphics/vulkan/fh1_native_executor.cpp
+@@ -1007,9 +1007,9 @@ VkPipeline Fh1NativeExecutor::GetTransferPipeline(const TransferPipelineKey& key
+                                                         : transfer_pipeline_layout_;
+   const ui::vulkan::VulkanDevice* vulkan_device = command_processor_.GetVulkanDevice();
+   VkPipeline pipeline;
+-  if (vulkan_device->functions().vkCreateGraphicsPipelines(vulkan_device->device(),
+-                                                           VK_NULL_HANDLE, 1, &info, nullptr,
+-                                                           &pipeline) != VK_SUCCESS) {
++  if (vulkan_device->functions().vkCreateGraphicsPipelines(
++          vulkan_device->device(), command_processor_.UsePersistentVkPipelineCache(), 1, &info,
++          nullptr, &pipeline) != VK_SUCCESS) {
+     return VK_NULL_HANDLE;
+   }
+   return transfer_pipelines_.emplace(key, pipeline).first->second;
+@@ -1019,9 +1019,9 @@ VkPipeline Fh1NativeExecutor::GetComputePipeline(bool words, uint32_t source_kin
+   VkPipeline& pipeline = compute_pipelines_[words][source_kind][msaa];
+   if (pipeline) return pipeline;
+   const SpirvShader& shader = kComputeShaders[words][source_kind][msaa];
+-  pipeline = ui::vulkan::util::CreateComputePipeline(command_processor_.GetVulkanDevice(),
+-                                                     compute_pipeline_layout_, shader.code,
+-                                                     shader.size);
++  pipeline = ui::vulkan::util::CreateComputePipeline(
++      command_processor_.GetVulkanDevice(), compute_pipeline_layout_, shader.code, shader.size,
++      nullptr, "main", command_processor_.UsePersistentVkPipelineCache());
+   return pipeline;
+ }
+ 
+@@ -1071,7 +1071,8 @@ VkPipeline Fh1NativeExecutor::GetSpecializedResolvePipeline(bool image, uint32_t
+     if (module) {
+       pipeline = ui::vulkan::util::CreateComputePipeline(
+           command_processor_.GetVulkanDevice(),
+-          image ? image_pipeline_layout_ : compute_pipeline_layout_, module, &info);
++          image ? image_pipeline_layout_ : compute_pipeline_layout_, module, &info, "main",
++          command_processor_.UsePersistentVkPipelineCache());
+     }
+   }
+   specialized_resolve_pipelines_.emplace(key, pipeline);
+@@ -2311,7 +2312,8 @@ bool Fh1NativeExecutor::ResolveToMemory(const SourceRect& source, const SurfaceK
+       kImageShaders[kind][msaa].code) {
+     image_pipelines_[kind][msaa] = ui::vulkan::util::CreateComputePipeline(
+         command_processor_.GetVulkanDevice(), image_pipeline_layout_,
+-        kImageShaders[kind][msaa].code, kImageShaders[kind][msaa].size);
++        kImageShaders[kind][msaa].code, kImageShaders[kind][msaa].size, nullptr, "main",
++        command_processor_.UsePersistentVkPipelineCache());
+   }
+   if (image_view != VK_NULL_HANDLE && !image_pipelines_[kind][msaa]) {
+     Skip("resolve_image_pipeline");
+diff --git a/src/graphics/vulkan/pipeline_cache.cpp b/src/graphics/vulkan/pipeline_cache.cpp
+index ffb3008e..784f73c7 100644
+--- a/src/graphics/vulkan/pipeline_cache.cpp
++++ b/src/graphics/vulkan/pipeline_cache.cpp
+@@ -18,6 +18,7 @@
+ #include <filesystem>
+ #include <memory>
+ #include <set>
++#include <unordered_set>
+ #include <string>
+ #include <string_view>
+ #include <utility>
+@@ -486,6 +487,8 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+     uint32_t magic_api;
+     uint32_t version_swapped;
+   } pipeline_storage_file_header;
++  // An "a+" stream may start at the end (bionic, BSD): read from the start.
++  rex::filesystem::Seek(pipeline_storage_file_, 0, SEEK_SET);
+   if (fread(&pipeline_storage_file_header, sizeof(pipeline_storage_file_header), 1,
+             pipeline_storage_file_) &&
+       pipeline_storage_file_header.magic == pipeline_storage_magic &&
+@@ -547,6 +550,60 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+     }
+   }
+ 
++  // Specialized pipelines (spirv_specialize_texture_signs) are stored beside,
++  // with the signs their shaders were specialized for.
++  std::vector<SpecializedStoredDescription> specialized_stored_descriptions;
++  const uint32_t specialized_storage_magic = 0x54504558;  // 'XEPT'
++  auto specialized_storage_file_path =
++      shader_storage_shareable_root /
++      fmt::format("{:08X}.{}.vk.signs.xpso", title_id,
++                  edram_fragment_shader_interlock ? "fsi" : "fbo");
++  specialized_storage_file_ = rex::filesystem::OpenFile(specialized_storage_file_path, "a+b");
++  if (specialized_storage_file_) {
++    struct {
++      uint32_t magic;
++      uint32_t version_swapped;
++    } header;
++    rex::filesystem::Seek(specialized_storage_file_, 0, SEEK_SET);
++    const bool valid = fread(&header, sizeof(header), 1, specialized_storage_file_) &&
++                       header.magic == specialized_storage_magic &&
++                       header.version_swapped == pipeline_storage_version_swapped;
++    std::unordered_set<uint64_t> loaded;
++    if (valid) {
++      SpecializedStoredDescription stored;
++      while (fread(&stored, sizeof(stored), 1, specialized_storage_file_)) {
++        if (XXH3_64bits(&stored.description, sizeof(stored) - sizeof(stored.hash)) !=
++            stored.hash) {
++          break;
++        }
++        if (!loaded.insert(stored.hash).second ||
++            !ArePipelineRequirementsMet(stored.description)) {
++          continue;
++        }
++        specialized_stored_descriptions.push_back(stored);
++        shader_translations_needed.emplace(stored.description.vertex_shader_hash,
++                                           stored.description.vertex_shader_modification);
++        if (stored.description.pixel_shader_hash) {
++          shader_translations_needed.emplace(stored.description.pixel_shader_hash,
++                                             stored.description.pixel_shader_modification);
++        }
++      }
++    }
++    // Rewritten with the valid, distinct records.
++    rex::filesystem::TruncateStdioFile(specialized_storage_file_, 0);
++    header.magic = specialized_storage_magic;
++    header.version_swapped = pipeline_storage_version_swapped;
++    fwrite(&header, sizeof(header), 1, specialized_storage_file_);
++    for (const SpecializedStoredDescription& stored : specialized_stored_descriptions) {
++      fwrite(&stored, sizeof(stored), 1, specialized_storage_file_);
++    }
++    fflush(specialized_storage_file_);
++    if (!specialized_stored_descriptions.empty()) {
++      REXGPU_INFO("VulkanPipelineCache: {} specialized pipeline descriptions in storage",
++                  specialized_stored_descriptions.size());
++    }
++  }
++
+   // Initialize the Xenos shader storage stream.
+   auto shader_storage_file_path =
+       shader_storage_shareable_root / fmt::format("{:08X}.xsh", title_id);
+@@ -568,6 +625,7 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+   } shader_storage_file_header;
+   // 'XESH'.
+   const uint32_t shader_storage_magic = 0x48534558;
++  rex::filesystem::Seek(shader_storage_file_, 0, SEEK_SET);
+   if (fread(&shader_storage_file_header, sizeof(shader_storage_file_header), 1,
+             shader_storage_file_) &&
+       shader_storage_file_header.magic == shader_storage_magic &&
+@@ -633,6 +691,11 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+     }
+   }
+ 
++  // The driver's cache first, so the stored pipelines below come from it.
++  shader_storage_cache_root_ = cache_root;
++  shader_storage_title_id_ = title_id;
++  LoadVkPipelineCache();
++
+   // Create the pipelines.
+   std::vector<PipelineCreationArguments> pipeline_creations;
+   pipeline_creations.reserve(pipeline_stored_descriptions.size());
+@@ -668,6 +731,25 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+         bound_rts, shader_writes_color_targets, shader_writes_depth);
+     pipeline_creations.push_back(creation_arguments);
+   }
++  for (const SpecializedStoredDescription& stored : specialized_stored_descriptions) {
++    SpecializedKey key{stored.description, {}};
++    std::memcpy(key.texture_signs.data(), stored.texture_signs, sizeof(stored.texture_signs));
++    auto [entry, inserted] = specialized_pipelines_.try_emplace(key);
++    if (!inserted) {
++      continue;
++    }
++    entry->second = std::make_unique<std::pair<const PipelineDescription, Pipeline>>(
++        stored.description, Pipeline());
++    PipelineCreationArguments creation_arguments;
++    if (!TryGetPipelineCreationArgumentsForDescription(stored.description, entry->second.get(),
++                                                       creation_arguments)) {
++      specialized_pipelines_.erase(entry);
++      continue;
++    }
++    creation_arguments.specialize_texture_signs = true;
++    creation_arguments.texture_signs = key.texture_signs;
++    pipeline_creations.push_back(creation_arguments);
++  }
+ 
+   if (!pipeline_creations.empty()) {
+     {
+@@ -750,8 +832,6 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+            pipeline_storage_file_);
+   }
+ 
+-  shader_storage_cache_root_ = cache_root;
+-  shader_storage_title_id_ = title_id;
+ 
+   // Start the storage writing thread.
+   storage_write_flush_shaders_ = false;
+@@ -760,8 +840,6 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+   storage_write_thread_ = rex::thread::Thread::Create({}, [this]() { StorageWriteThread(); });
+   assert_not_null(storage_write_thread_);
+   storage_write_thread_->set_name("Vulkan Storage writer");
+-
+-  LoadVkPipelineCache();
+ }
+ 
+ void VulkanPipelineCache::ShutdownShaderStorage() {
+@@ -776,6 +854,12 @@ void VulkanPipelineCache::ShutdownShaderStorage() {
+   }
+   storage_write_shader_queue_.clear();
+   storage_write_pipeline_queue_.clear();
++  storage_write_specialized_queue_.clear();
++
++  if (specialized_storage_file_) {
++    fclose(specialized_storage_file_);
++    specialized_storage_file_ = nullptr;
++  }
+ 
+   if (pipeline_storage_file_) {
+     fclose(pipeline_storage_file_);
+@@ -1305,6 +1389,20 @@ bool VulkanPipelineCache::ConfigurePipeline(
+       }
+       creation_arguments.specialize_texture_signs = true;
+       creation_arguments.texture_signs = key.texture_signs;
++      if (specialized_storage_file_) {
++        assert_not_null(storage_write_thread_);
++        pipeline_storage_file_flush_needed_ = true;
++        {
++          std::lock_guard<std::mutex> lock(storage_write_request_lock_);
++          SpecializedStoredDescription& stored = storage_write_specialized_queue_.emplace_back();
++          std::memset(&stored, 0, sizeof(stored));
++          std::memcpy(&stored.description, &description, sizeof(description));
++          std::memcpy(stored.texture_signs, key.texture_signs.data(),
++                      sizeof(stored.texture_signs));
++          stored.hash = XXH3_64bits(&stored.description, sizeof(stored) - sizeof(stored.hash));
++        }
++        storage_write_request_cond_.notify_all();
++      }
+       if (use_async_specialized) {
+         uint32_t bound_rts =
+             pipeline_util::GetBoundRTMaskFromNormalizedColorMask(normalized_color_mask);
+@@ -4217,13 +4315,15 @@ void VulkanPipelineCache::StorageWriteThread() {
+     }
+     if (flush_pipelines) {
+       flush_pipelines = false;
+-      assert_not_null(pipeline_storage_file_);
+-      fflush(pipeline_storage_file_);
++      if (pipeline_storage_file_) fflush(pipeline_storage_file_);
++      if (specialized_storage_file_) fflush(specialized_storage_file_);
+     }
+ 
+     const Shader* shader = nullptr;
+     PipelineStoredDescription pipeline_description;
+     bool write_pipeline = false;
++    SpecializedStoredDescription specialized_description;
++    bool write_specialized = false;
+     {
+       std::unique_lock<std::mutex> lock(storage_write_request_lock_);
+       if (storage_write_thread_shutdown_) {
+@@ -4241,11 +4341,15 @@ void VulkanPipelineCache::StorageWriteThread() {
+                     sizeof(pipeline_description));
+         storage_write_pipeline_queue_.pop_front();
+         write_pipeline = true;
++      } else if (!storage_write_specialized_queue_.empty()) {
++        specialized_description = storage_write_specialized_queue_.front();
++        storage_write_specialized_queue_.pop_front();
++        write_specialized = true;
+       } else if (storage_write_flush_pipelines_) {
+         storage_write_flush_pipelines_ = false;
+         flush_pipelines = true;
+       }
+-      if (!shader && !write_pipeline) {
++      if (!shader && !write_pipeline && !write_specialized) {
+         storage_write_request_cond_.wait(lock);
+         continue;
+       }
+@@ -4272,6 +4376,10 @@ void VulkanPipelineCache::StorageWriteThread() {
+       assert_not_null(pipeline_storage_file_);
+       fwrite(&pipeline_description, sizeof(pipeline_description), 1, pipeline_storage_file_);
+     }
++    if (write_specialized && specialized_storage_file_) {
++      fwrite(&specialized_description, sizeof(specialized_description), 1,
++             specialized_storage_file_);
++    }
+   }
+ }
+ 
+diff --git a/src/ui/vulkan/vulkan_util.cpp b/src/ui/vulkan/vulkan_util.cpp
+index 8d78970d..a1d4e7f0 100644
+--- a/src/ui/vulkan/vulkan_util.cpp
++++ b/src/ui/vulkan/vulkan_util.cpp
+@@ -206,7 +206,8 @@ static void LogComputePipelineStatistics(const VulkanDevice* const vulkan_device
+ VkPipeline CreateComputePipeline(const VulkanDevice* const vulkan_device,
+                                  const VkPipelineLayout layout, const VkShaderModule shader,
+                                  const VkSpecializationInfo* const specialization_info,
+-                                 const char* const entry_point) {
++                                 const char* const entry_point,
++                                 const VkPipelineCache pipeline_cache) {
+   VkComputePipelineCreateInfo pipeline_create_info;
+   pipeline_create_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+   pipeline_create_info.pNext = nullptr;
+@@ -224,7 +225,7 @@ VkPipeline CreateComputePipeline(const VulkanDevice* const vulkan_device,
+   pipeline_create_info.basePipelineHandle = VK_NULL_HANDLE;
+   pipeline_create_info.basePipelineIndex = -1;
+   VkPipeline pipeline;
+-  if (vulkan_device->functions().vkCreateComputePipelines(vulkan_device->device(), VK_NULL_HANDLE,
++  if (vulkan_device->functions().vkCreateComputePipelines(vulkan_device->device(), pipeline_cache,
+                                                           1, &pipeline_create_info, nullptr,
+                                                           &pipeline) != VK_SUCCESS) {
+     return VK_NULL_HANDLE;
+@@ -235,14 +236,15 @@ VkPipeline CreateComputePipeline(const VulkanDevice* const vulkan_device,
+ VkPipeline CreateComputePipeline(const VulkanDevice* const vulkan_device, VkPipelineLayout layout,
+                                  const uint32_t* shader_code, size_t shader_code_size_bytes,
+                                  const VkSpecializationInfo* specialization_info,
+-                                 const char* entry_point) {
++                                 const char* entry_point, VkPipelineCache pipeline_cache) {
+   const VkShaderModule shader =
+       CreateShaderModule(vulkan_device, shader_code, shader_code_size_bytes);
+   if (shader == VK_NULL_HANDLE) {
+     return VK_NULL_HANDLE;
+   }
+   const VkPipeline pipeline =
+-      CreateComputePipeline(vulkan_device, layout, shader, specialization_info, entry_point);
++      CreateComputePipeline(vulkan_device, layout, shader, specialization_info, entry_point,
++                            pipeline_cache);
+   vulkan_device->functions().vkDestroyShaderModule(vulkan_device->device(), shader, nullptr);
+   if (pipeline != VK_NULL_HANDLE && vulkan_device->properties().pipelineExecutableInfo) {
+     LogComputePipelineStatistics(vulkan_device, pipeline, shader_code_size_bytes);
+-- 
+2.56.1
+

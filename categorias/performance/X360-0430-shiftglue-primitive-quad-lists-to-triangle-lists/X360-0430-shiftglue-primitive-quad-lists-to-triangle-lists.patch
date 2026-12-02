@@ -1,0 +1,42 @@
+From 0e9c70d45ac5cee33ba9ceb3f85d1a8e8d604b12 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Fri, 9 Oct 2026 11:30:42 -0600
+Subject: [PATCH] perf(primitive): convert quad lists to triangle lists on
+ android
+
+Quad lists otherwise expand in a geometry shader, which Adreno runs
+slowly: 77 of FH1's 220 driving pipelines carry one, mostly for quads.
+Android now defaults force_convert_quad_lists_to_triangle_lists on.
+
+Tests: Odin 2 Portal (Adreno 740, Turnip Gen8 V37), drive with shadows,
+interleaved A/B: GPU 25.2/25.23 ms -> 23.75/24.26 ms; frame 600 replay
+differs by a mean of 0.06/1023 in the front buffer, visually identical
+---
+ src/graphics/primitive_processor.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/graphics/primitive_processor.cpp b/src/graphics/primitive_processor.cpp
+index f5b6bd31..0ee3fb6c 100644
+--- a/src/graphics/primitive_processor.cpp
++++ b/src/graphics/primitive_processor.cpp
+@@ -25,12 +25,16 @@
+ #include <rex/graphics/xenos.h>
+ #include <rex/logging.h>
+ #include <rex/math.h>
++#include <rex/platform.h>
+ #include <rex/types.h>
+ 
+ REXCVAR_DEFINE_BOOL(force_convert_line_loops_to_strips, false, "GPU",
+                     "Force convert line loops to strips");
+ 
+-REXCVAR_DEFINE_BOOL(force_convert_quad_lists_to_triangle_lists, false, "GPU",
++// On Android, quad lists become indexed triangle lists instead of going
++// through a geometry shader, which Adreno runs slowly: about 1.2 ms of a
++// 25 ms FH1 frame on the Odin 2 Portal (Adreno 740, Turnip).
++REXCVAR_DEFINE_BOOL(force_convert_quad_lists_to_triangle_lists, REX_PLATFORM_ANDROID, "GPU",
+                     "Force convert quad lists to triangle lists");
+ 
+ REXCVAR_DEFINE_BOOL(force_convert_triangle_fans_to_lists, false, "GPU",
+-- 
+2.56.1
+

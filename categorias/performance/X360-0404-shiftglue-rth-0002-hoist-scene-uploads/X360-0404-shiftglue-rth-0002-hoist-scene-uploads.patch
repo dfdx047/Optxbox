@@ -1,0 +1,13 @@
+diff --git a/src/graphics/vulkan/shared_memory.cpp b/src/graphics/vulkan/shared_memory.cpp
+index bbcaa74a..cb048a3a 100644
+--- a/src/graphics/vulkan/shared_memory.cpp
++++ b/src/graphics/vulkan/shared_memory.cpp
+@@ -27,7 +27,7 @@
+ #include <rex/perf/counter.h>
+ #include <rex/ui/vulkan/util.h>
+ 
+-REXCVAR_DEFINE_BOOL(vulkan_hoist_split_uploads, REX_PLATFORM_WIN32, "GPU/Vulkan",
++REXCVAR_DEFINE_BOOL(vulkan_hoist_split_uploads, REX_PLATFORM_WIN32 || REX_PLATFORM_ANDROID, "GPU/Vulkan",
+                     "Record a vertex or index upload needed during an open FH1 rendering ahead "
+                     "of that rendering, instead of ending it, when no draw in it can have read "
+                     "the uploaded pages (on Windows only until measured elsewhere; on the "

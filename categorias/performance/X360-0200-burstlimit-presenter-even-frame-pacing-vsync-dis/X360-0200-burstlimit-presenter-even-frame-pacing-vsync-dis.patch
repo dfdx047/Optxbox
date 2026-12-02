@@ -1,0 +1,847 @@
+From c4db5a39f4991654872f3a4429209efce8dcf02f Mon Sep 17 00:00:00 2001
+From: iExplosiveRage <120578068+iExplosiveRage@users.noreply.github.com>
+Date: Sun, 18 Oct 2026 12:40:24 +0300
+Subject: [PATCH] presenter: even frame pacing with VSync, guest vblank locked
+ to the display (#14)
+
+- The guest output thread wakes the UI thread when a new frame is ready and a
+  frame is never presented twice; present_vsync (default on) presents with
+  sync interval 1, one new frame per display refresh.
+- frame_pacing: host vblank tracking; offline, a guest vblank rate that the
+  display's refresh rate is a whole multiple of fires on every k-th display
+  vblank instead of its own timer (no drift -> no skipped / doubled frames).
+  kGuestVblankRateDisplay = the display's refresh rate. Online timing is
+  unchanged.
+- perf: host present times and guest swap -> present latency; the FPS overlay
+  shows the real present rate, its 1% low and present-time graph; perf_report
+  adds present stats.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ include/rex/graphics/frame_pacing.h |  42 +++++++++-
+ include/rex/perf/frame_rate.h       |  12 +++
+ include/rex/ui/presenter.h          |  13 ++++
+ src/core/frame_pacing.cpp           | 110 ++++++++++++++++++++++++++
+ src/core/perf/frame_rate.cpp        |  67 ++++++++++++++++
+ src/graphics/graphics_system.cpp    |  85 +++++++++++++++++++-
+ src/ui/d3d12/d3d12_presenter.cpp    |  29 ++++---
+ src/ui/overlay/debug_overlay.cpp    |  35 ++++++++-
+ src/ui/presenter.cpp                | 116 +++++++++++++++++++++++++---
+ src/ui/rex_app.cpp                  |  33 +++++++-
+ 10 files changed, 515 insertions(+), 27 deletions(-)
+
+diff --git a/include/rex/graphics/frame_pacing.h b/include/rex/graphics/frame_pacing.h
+index 125e7fe..d40c865 100644
+--- a/include/rex/graphics/frame_pacing.h
++++ b/include/rex/graphics/frame_pacing.h
+@@ -7,12 +7,52 @@
+  */
+ #pragma once
+ 
++#include <chrono>
++#include <cstdint>
++
+ namespace rex::graphics {
+ 
++// SetGuestVblankRate value: the guest vblank follows the refresh rate of the
++// display the game is shown on (60 Hz until it's known).
++constexpr double kGuestVblankRateDisplay = -1.0;
++
+ // Rate of the guest's vertical blank interrupts in Hz, for games that pace
+ // their frames by it: 0 = as configured (the video mode's refresh with vsync
+-// on, 1000 with it off). Thread-safe, applies live.
++// on, 1000 with it off), kGuestVblankRateDisplay = the display's refresh rate.
++// Thread-safe, applies live.
++// With host vsync on (present_vsync), a rate that is the display's refresh
++// rate or a whole fraction of it (60 on a 60, 120 or 240 Hz display, 144 on a
++// 144 Hz one, within 1.5%) is locked to the display's own vblanks, so every
++// frame stays on screen for the same number of refreshes and the guest never
++// drifts against the display. Not while an online game session is open (its
++// timing stays as it was).
+ void SetGuestVblankRate(double hz);
+ double GetGuestVblankRate();
+ 
++// Host display vblanks (the monitor the presenter shows the game on), for
++// locking the guest vblank to the display.
++struct HostVblankInfo {
++  uint64_t count = 0;      // vblanks seen so far
++  int64_t time_ns = 0;     // steady clock time of the latest one
++  double period_ns = 0.0;  // measured refresh period, 0 = unknown yet
++  bool stable = false;     // the period is steady (a fixed refresh rate)
++};
++// Called by the presenter after each vblank of its monitor, with the refresh
++// rate of the monitor's display mode (0 if unknown).
++void NotifyHostVblank(double nominal_refresh_hz);
++// Forgets the measured period (the presenter moved to another monitor or lost
++// it).
++void ResetHostVblank();
++HostVblankInfo GetHostVblank();
++// Waits for a host vblank after the one numbered `count`. Returns false on the
++// timeout. `info` gets the latest state either way.
++bool WaitForHostVblank(uint64_t count, std::chrono::nanoseconds timeout, HostVblankInfo& info);
++// The display's measured refresh rate in Hz, 0 if not known.
++double GetHostRefreshRate();
++
++// Whether the presenter waits for vertical sync (present_vsync), set by the
++// presenter.
++void SetHostVsync(bool vsync);
++bool IsHostVsync();
++
+ }  // namespace rex::graphics
+diff --git a/include/rex/perf/frame_rate.h b/include/rex/perf/frame_rate.h
+index a2b0997..69166e3 100644
+--- a/include/rex/perf/frame_rate.h
++++ b/include/rex/perf/frame_rate.h
+@@ -23,6 +23,18 @@ uint64_t GetGuestSwapCount();
+ // the last 255). Returns how many were written.
+ size_t GetGuestFrameTimes(float* out_ms, size_t max_count);
+ 
++// Called after each successful host present (the real cadence on the screen,
++// what RTSS / PresentMon see). new_guest_frame: it shows a guest frame that
++// wasn't presented before (its swap -> present latency is recorded).
++void RecordHostPresent(bool new_guest_frame);
++uint64_t GetHostPresentCount();
++// Times between the latest host presents in milliseconds, oldest first (up to
++// the last 255). Returns how many were written.
++size_t GetHostPresentIntervals(float* out_ms, size_t max_count);
++// Guest swap -> host present latencies of the latest new guest frames in
++// milliseconds, oldest first (up to the last 255).
++size_t GetGuestToPresentLatencies(float* out_ms, size_t max_count);
++
+ // Guest frontbuffer size (before resolution scaling) of the latest swap.
+ void RecordGuestFrontbuffer(uint32_t width, uint32_t height);
+ 
+diff --git a/include/rex/ui/presenter.h b/include/rex/ui/presenter.h
+index d1d8a44..617589c 100644
+--- a/include/rex/ui/presenter.h
++++ b/include/rex/ui/presenter.h
+@@ -875,6 +875,9 @@ class Presenter {
+   bool WaitForUITickFromUIThread();
+   // May be called from any thread.
+   void ForceUIThreadPaintTick();
++  // present_vsync: if there has been a present since the latest vblank, waits
++  // for the next one (at most 50 ms).
++  void WaitForVsyncPresentSlotFromUIThread();
+ 
+   // Must be called only in the end of entry points - reinitialization of the
+   // presenter may be done by the handler if it was called from the UI thread
+@@ -954,6 +957,9 @@ class Presenter {
+   std::atomic<int64_t> guest_output_refresh_time_ns_{0};
+   // UI thread: guest_output_refresh_count_ when it painted last.
+   uint64_t ui_painted_guest_output_refresh_count_ = 0;
++  // guest_output_refresh_count_ at the latest present (by whichever thread
++  // painted), to tell presents of new guest frames from repeats.
++  std::atomic<uint64_t> presented_guest_output_refresh_count_{0};
+ 
+   std::mutex guest_output_paint_config_mutex_;
+   // UI thread: writable, guest output thread: read-only.
+@@ -1052,6 +1058,13 @@ class Presenter {
+ 
+   std::mutex dxgi_ui_tick_mutex_;
+   uint64_t dxgi_ui_tick_last_vblank_ = 1;
++  // dxgi_ui_tick_last_vblank_ at the latest UI thread present (present_vsync).
++  uint64_t dxgi_ui_tick_last_present_vblank_ = 0;
++  // Vblank thread only: the output its vblanks were last measured on, its
++  // display mode refresh rate, and the number of waits.
++  IDXGIOutput* host_vblank_output_ = nullptr;
++  double host_vblank_nominal_hz_ = 0.0;
++  uint64_t host_vblank_waits_ = 0;
+   // If output is null or shutdown is true, the signal may not be sent, either
+   // don't limit the frame rate in this case (an exceptional situation, such as
+   // a failure to find the output in DXGI), or don't draw at all if the window
+diff --git a/src/core/frame_pacing.cpp b/src/core/frame_pacing.cpp
+index 0b5a372..efa849c 100644
+--- a/src/core/frame_pacing.cpp
++++ b/src/core/frame_pacing.cpp
+@@ -7,15 +7,37 @@
+  */
+ #include <rex/graphics/frame_pacing.h>
+ 
++#include <algorithm>
+ #include <atomic>
++#include <cmath>
++#include <condition_variable>
++#include <mutex>
+ 
+ namespace rex::graphics {
+ 
+ namespace {
+ std::atomic<double> g_guest_vblank_rate{0.0};
++std::atomic<bool> g_host_vsync{true};
++
++std::mutex g_host_vblank_mutex;
++std::condition_variable g_host_vblank_condition;
++HostVblankInfo g_host_vblank;
++// Running variance of the vblank intervals (ns^2) and how many fed it.
++double g_host_vblank_variance = 0.0;
++uint32_t g_host_vblank_samples = 0;
++
++int64_t SteadyNowNs() {
++  return std::chrono::duration_cast<std::chrono::nanoseconds>(
++             std::chrono::steady_clock::now().time_since_epoch())
++      .count();
++}
+ }  // namespace
+ 
+ void SetGuestVblankRate(double hz) {
++  if (hz == kGuestVblankRateDisplay) {
++    g_guest_vblank_rate.store(hz, std::memory_order_relaxed);
++    return;
++  }
+   g_guest_vblank_rate.store(hz > 0.0 ? hz : 0.0, std::memory_order_relaxed);
+ }
+ 
+@@ -23,4 +45,92 @@ double GetGuestVblankRate() {
+   return g_guest_vblank_rate.load(std::memory_order_relaxed);
+ }
+ 
++void NotifyHostVblank(double nominal_refresh_hz) {
++  const int64_t now = SteadyNowNs();
++  {
++    std::lock_guard<std::mutex> lock(g_host_vblank_mutex);
++    HostVblankInfo& v = g_host_vblank;
++    if (v.time_ns) {
++      const double interval = double(now - v.time_ns);
++      // Up to 500 Hz, down to 20 Hz.
++      if (interval >= 2.0e6 && interval <= 50.0e6) {
++        if (v.period_ns <= 0.0) {
++          v.period_ns = interval;
++          g_host_vblank_variance = 0.0;
++          g_host_vblank_samples = 1;
++        } else if (interval < v.period_ns * 1.5 && interval > v.period_ns * 0.5) {
++          // Exponential averages over ~32 vblanks: the waits wake a little
++          // late at times, the average stays on the real period.
++          const double delta = interval - v.period_ns;
++          v.period_ns += delta / 32.0;
++          g_host_vblank_variance += (delta * delta - g_host_vblank_variance) / 32.0;
++          if (g_host_vblank_samples < 1000) {
++            ++g_host_vblank_samples;
++          }
++        } else if (interval < v.period_ns * 0.5) {
++          // Much shorter: a different (faster) refresh rate - start over.
++          v.period_ns = interval;
++          g_host_vblank_variance = 0.0;
++          g_host_vblank_samples = 1;
++        }
++        // Longer ones are missed wakes (or a variable refresh rate) - they
++        // only count toward the stability below through the variance.
++      }
++      // Steady: the intervals deviate by under 10% (the wakes are up to a few
++      // hundred microseconds late on a busy system; a variable refresh rate
++      // display waiting for frames deviates much more).
++      // And near the refresh rate the display mode says, if known (with a
++      // variable refresh rate the vblanks may follow the game's own frames -
++      // locking the game to them would feed back on itself).
++      bool nominal = true;
++      if (nominal_refresh_hz > 0.0 && v.period_ns > 0.0) {
++        const double measured_hz = 1.0e9 / v.period_ns;
++        nominal = std::abs(measured_hz - nominal_refresh_hz) <=
++                  std::max(1.5, nominal_refresh_hz * 0.015);
++      }
++      v.stable = nominal && g_host_vblank_samples >= 32 && v.period_ns > 0.0 &&
++                 std::sqrt(g_host_vblank_variance) < v.period_ns * 0.1;
++    }
++    v.time_ns = now;
++    ++v.count;
++  }
++  g_host_vblank_condition.notify_all();
++}
++
++void ResetHostVblank() {
++  std::lock_guard<std::mutex> lock(g_host_vblank_mutex);
++  g_host_vblank.time_ns = 0;
++  g_host_vblank.period_ns = 0.0;
++  g_host_vblank.stable = false;
++  g_host_vblank_variance = 0.0;
++  g_host_vblank_samples = 0;
++}
++
++HostVblankInfo GetHostVblank() {
++  std::lock_guard<std::mutex> lock(g_host_vblank_mutex);
++  return g_host_vblank;
++}
++
++bool WaitForHostVblank(uint64_t count, std::chrono::nanoseconds timeout, HostVblankInfo& info) {
++  std::unique_lock<std::mutex> lock(g_host_vblank_mutex);
++  const bool signaled = g_host_vblank_condition.wait_for(
++      lock, timeout, [count] { return g_host_vblank.count > count; });
++  info = g_host_vblank;
++  return signaled;
++}
++
++double GetHostRefreshRate() {
++  std::lock_guard<std::mutex> lock(g_host_vblank_mutex);
++  return g_host_vblank.period_ns > 0.0 && g_host_vblank_samples >= 32 ? 1.0e9 / g_host_vblank.period_ns
++                                                                       : 0.0;
++}
++
++void SetHostVsync(bool vsync) {
++  g_host_vsync.store(vsync, std::memory_order_relaxed);
++}
++
++bool IsHostVsync() {
++  return g_host_vsync.load(std::memory_order_relaxed);
++}
++
+ }  // namespace rex::graphics
+diff --git a/src/core/perf/frame_rate.cpp b/src/core/perf/frame_rate.cpp
+index 25cf5d0..8f1a583 100644
+--- a/src/core/perf/frame_rate.cpp
++++ b/src/core/perf/frame_rate.cpp
+@@ -27,8 +27,75 @@ std::atomic<uint32_t> g_scale_y{0};
+ std::atomic<uint32_t> g_requested_scale_x{0};
+ std::atomic<uint32_t> g_requested_scale_y{0};
+ std::atomic<uint32_t> g_percent{100};
++// Host presents (UI or guest output thread, one at a time): times by present
++// number, and swap -> present latencies of new guest frames.
++std::array<std::atomic<int64_t>, kSwapTimeHistory> g_present_times_ns{};
++std::atomic<uint64_t> g_present_count{0};
++std::array<std::atomic<int64_t>, kSwapTimeHistory> g_present_latency_ns{};
++std::atomic<uint64_t> g_present_latency_count{0};
++
++int64_t SteadyNowNs() {
++  return std::chrono::duration_cast<std::chrono::nanoseconds>(
++             std::chrono::steady_clock::now().time_since_epoch())
++      .count();
++}
++
++size_t ReadIntervals(const std::array<std::atomic<int64_t>, kSwapTimeHistory>& times,
++                     uint64_t count, float* out_ms, size_t max_count) {
++  if (!out_ms || count < 2) {
++    return 0;
++  }
++  const size_t frames =
++      size_t(std::min<uint64_t>({uint64_t(max_count), count - 1, kSwapTimeHistory - 1}));
++  for (size_t i = 0; i < frames; ++i) {
++    const uint64_t newer = count - frames + i;
++    const int64_t interval_ns = times[newer % kSwapTimeHistory].load(std::memory_order_relaxed) -
++                                times[(newer - 1) % kSwapTimeHistory].load(std::memory_order_relaxed);
++    out_ms[i] = float(std::max<int64_t>(interval_ns, 0)) * 1.0e-6f;
++  }
++  return frames;
++}
+ }  // namespace
+ 
++void RecordHostPresent(bool new_guest_frame) {
++  const int64_t now = SteadyNowNs();
++  const uint64_t index = g_present_count.load(std::memory_order_relaxed);
++  g_present_times_ns[index % kSwapTimeHistory].store(now, std::memory_order_relaxed);
++  g_present_count.store(index + 1, std::memory_order_release);
++  const uint64_t swaps = g_guest_swap_count.load(std::memory_order_acquire);
++  if (new_guest_frame && swaps) {
++    const int64_t swap_time =
++        g_swap_times_ns[(swaps - 1) % kSwapTimeHistory].load(std::memory_order_relaxed);
++    const uint64_t latency_index = g_present_latency_count.load(std::memory_order_relaxed);
++    g_present_latency_ns[latency_index % kSwapTimeHistory].store(
++        std::max<int64_t>(now - swap_time, 0), std::memory_order_relaxed);
++    g_present_latency_count.store(latency_index + 1, std::memory_order_release);
++  }
++}
++
++uint64_t GetHostPresentCount() {
++  return g_present_count.load(std::memory_order_relaxed);
++}
++
++size_t GetHostPresentIntervals(float* out_ms, size_t max_count) {
++  return ReadIntervals(g_present_times_ns, g_present_count.load(std::memory_order_acquire), out_ms,
++                       max_count);
++}
++
++size_t GetGuestToPresentLatencies(float* out_ms, size_t max_count) {
++  const uint64_t count = g_present_latency_count.load(std::memory_order_acquire);
++  if (!out_ms) {
++    return 0;
++  }
++  const size_t n = size_t(std::min<uint64_t>({uint64_t(max_count), count, kSwapTimeHistory - 1}));
++  for (size_t i = 0; i < n; ++i) {
++    out_ms[i] = float(g_present_latency_ns[(count - n + i) % kSwapTimeHistory].load(
++                    std::memory_order_relaxed)) *
++                1.0e-6f;
++  }
++  return n;
++}
++
+ void RecordGuestSwap() {
+   const int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           std::chrono::steady_clock::now().time_since_epoch())
+diff --git a/src/graphics/graphics_system.cpp b/src/graphics/graphics_system.cpp
+index 7be64b7..ad5b71d 100644
+--- a/src/graphics/graphics_system.cpp
++++ b/src/graphics/graphics_system.cpp
+@@ -14,6 +14,8 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <cctype>
++#include <chrono>
++#include <cmath>
+ #include <cstdint>
+ #include <string>
+ #include <functional>
+@@ -27,6 +29,7 @@
+ #include <rex/graphics/frame_pacing.h>
+ #include <rex/kernel/xboxkrnl/video.h>
+ #include <rex/logging.h>
++#include <rex/net/session.h>
+ #include <rex/stream.h>
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/xthread.h>
+@@ -190,9 +193,89 @@ X_STATUS GraphicsSystem::SetupGuestGpu(runtime::FunctionDispatcher* function_dis
+         HANDLE precise_timer = CreateWaitableTimerExW(
+             nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+ #endif  // REX_PLATFORM_WIN32
++        // Locking to the display: the host vblank last seen, and the one the
++        // guest vblank was last fired at.
++        uint64_t host_vblank_seen = 0;
++        uint64_t host_vblank_fired = 0;
++        bool was_locked = false;
++        uint32_t logged_divisor = 0;
++        int64_t logged_time_ns = 0;
+         while (vsync_worker_running_) {
+           uint64_t current_time = chrono::Clock::QueryGuestTickCount();
+-          const double game_rate_hz = rex::graphics::GetGuestVblankRate();
++          double game_rate_hz = rex::graphics::GetGuestVblankRate();
++          const bool display_rate = game_rate_hz == rex::graphics::kGuestVblankRateDisplay;
++          if (display_rate) {
++            // The display's refresh rate (60 until it's measured).
++            game_rate_hz = rex::graphics::GetHostRefreshRate();
++            if (game_rate_hz <= 0.0) {
++              game_rate_hz = 60.0;
++            }
++          }
++
++          // With host vsync, a rate that is the display's refresh rate or a
++          // whole fraction of it fires on every k-th display vblank instead
++          // of a timer of its own: a timer drifts against the display (60.00
++          // vs a 59.95 Hz display, 144.0 vs 143.9), and every so often two
++          // frames land in one refresh and none in the next - a skipped and a
++          // doubled frame. Not online (the timing there stays as it was), and
++          // only while the display's vblanks come steadily.
++          uint32_t lock_divisor = 0;
++          rex::graphics::HostVblankInfo host = rex::graphics::GetHostVblank();
++          const int64_t now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
++                                     std::chrono::steady_clock::now().time_since_epoch())
++                                     .count();
++          if (game_rate_hz > 0.0 && game_rate_hz < 500.0 && rex::graphics::IsHostVsync() &&
++              host.stable && host.period_ns > 0.0 &&
++              now_ns - host.time_ns < int64_t(host.period_ns * 3.0) &&
++              !rex::net::IsGameSessionOpen()) {
++            const double host_hz = 1.0e9 / host.period_ns;
++            const double divisor = std::round(host_hz / game_rate_hz);
++            if (display_rate) {
++              lock_divisor = 1;
++            } else if (divisor >= 1.0 && divisor <= 8.0 &&
++                       std::abs(host_hz / divisor - game_rate_hz) <= game_rate_hz * 0.015) {
++              lock_divisor = uint32_t(divisor);
++            }
++          }
++          if (lock_divisor != logged_divisor && now_ns - logged_time_ns > 2'000'000'000) {
++            // Once per change (at most every 2 s), for logs from players.
++            if (lock_divisor) {
++              REXLOG_INFO("GPU VSync: guest vblank locked to the display ({:.2f} Hz / {})",
++                          1.0e9 / host.period_ns, lock_divisor);
++            } else if (logged_divisor) {
++              REXLOG_INFO("GPU VSync: guest vblank on its own timer ({:.2f} Hz)", game_rate_hz);
++            }
++            logged_divisor = lock_divisor;
++            logged_time_ns = now_ns;
++          }
++          if (lock_divisor) {
++            if (!was_locked) {
++              // Fire on the next display vblank.
++              host_vblank_seen = host.count;
++              host_vblank_fired = host.count >= lock_divisor ? host.count - lock_divisor : 0;
++              was_locked = true;
++            }
++            const auto timeout = std::chrono::nanoseconds(int64_t(host.period_ns * 3.0));
++            if (rex::graphics::WaitForHostVblank(host_vblank_seen, timeout, host)) {
++              host_vblank_seen = host.count;
++              if (host.count - host_vblank_fired >= lock_divisor) {
++                MarkVblank();
++                host_vblank_fired = host.count;
++                last_frame_time = chrono::Clock::QueryGuestTickCount();
++              }
++              continue;
++            }
++            // The display's vblanks stopped (minimized, moved, lost): the
++            // timer below until they're back.
++          }
++          if (was_locked) {
++            // Back to the timer: go on from now (one vblank, not a burst for
++            // the time spent waiting).
++            was_locked = false;
++            current_time = chrono::Clock::QueryGuestTickCount();
++            last_frame_time = current_time;
++          }
++
+           uint64_t interval_ticks;
+           if (game_rate_hz > 0.0) {
+             interval_ticks =
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+index 23f1f80..c3601c9 100644
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -20,6 +20,7 @@
+ #include <rex/cvar.h>
+ #include <rex/logging.h>
+ #include <rex/math.h>
++#include <rex/graphics/frame_pacing.h>
+ #include <rex/perf/frame_rate.h>
+ #include <rex/ui/d3d12/d3d12_presenter.h>
+ #include <rex/ui/d3d12/d3d12_provider.h>
+@@ -1334,20 +1335,26 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+       capture(image);
+     }
+   }
+-  // Present as soon as possible, without waiting for vsync (the host refresh
+-  // rate may be something like 144 Hz, which is not a multiple of the common
+-  // 30 Hz or 60 Hz guest refresh rate), and allowing dropping outdated queued
+-  // frames for lower latency. Also, if possible, allowing tearing to use
+-  // variable refresh rate in borderless fullscreen (note that if DXGI
+-  // fullscreen is ever used in, the allow tearing flag must not be passed in
+-  // fullscreen, but DXGI fullscreen is largely unneeded with the flip
+-  // presentation model used in Direct3D 12).
++  // present_vsync (the default): sync interval 1 - the frame is shown from
++  // the next vblank, whole, and every present is shown (the presenter makes at
++  // most one per refresh). Variable refresh rate displays still show each
++  // frame when it comes, below their maximum refresh rate.
++  // Off: present as soon as possible, without waiting for vsync, allowing
++  // dropping outdated queued frames for lower latency, and tearing if possible
++  // (variable refresh rate in borderless fullscreen; if DXGI fullscreen is
++  // ever used, the allow tearing flag must not be passed in fullscreen).
++  // Without a variable refresh rate that shows frames torn, and in a window
++  // the compositor shows whichever present is the latest at its vblank.
++  const bool vsync = rex::graphics::IsHostVsync();
+   const bool profile_present = rex::perf::IsGpuProfiling();
+   const auto present_start = profile_present ? std::chrono::steady_clock::now()
+                                              : std::chrono::steady_clock::time_point();
+-  HRESULT present_result = paint_context_.swap_chain->Present(
+-      0, DXGI_PRESENT_RESTART |
+-             (paint_context_.swap_chain_allows_tearing ? DXGI_PRESENT_ALLOW_TEARING : 0));
++  HRESULT present_result =
++      vsync ? paint_context_.swap_chain->Present(1, 0)
++            : paint_context_.swap_chain->Present(
++                  0, DXGI_PRESENT_RESTART | (paint_context_.swap_chain_allows_tearing
++                                                 ? DXGI_PRESENT_ALLOW_TEARING
++                                                 : 0));
+   if (profile_present) {
+     rex::perf::GpuProfileStats& stats = rex::perf::GetGpuProfileStats();
+     stats.present_calls.fetch_add(1, std::memory_order_relaxed);
+diff --git a/src/ui/overlay/debug_overlay.cpp b/src/ui/overlay/debug_overlay.cpp
+index 0854111..e93e93f 100644
+--- a/src/ui/overlay/debug_overlay.cpp
++++ b/src/ui/overlay/debug_overlay.cpp
+@@ -12,6 +12,7 @@
+ #include <rex/ui/overlay/debug_overlay.h>
+ 
+ #include <algorithm>
++#include <array>
+ #include <cstdio>
+ #include <string>
+ #include <utility>
+@@ -162,9 +163,22 @@ void DebugOverlayDialog::OnDraw(ImGuiIO& io) {
+     fps_window_swaps_ = swaps;
+   }
+ 
+-  // Frame times of the latest guest frames, for the graph.
++  // Frame times for the graph and the frame time: the times between the real
++  // presents to the screen (what RTSS / PresentMon show), so uneven
++  // presentation shows even when the game's own frames are even. The guest
++  // frame times until there are presents to measure.
++  std::array<float, 255> present_intervals{};
++  const size_t present_count =
++      rex::perf::GetHostPresentIntervals(present_intervals.data(), present_intervals.size());
+   std::array<float, kGraphFrames> frame_times{};
+-  const size_t frame_count = rex::perf::GetGuestFrameTimes(frame_times.data(), kGraphFrames);
++  size_t frame_count = 0;
++  if (present_count >= 2) {
++    frame_count = std::min(present_count, kGraphFrames);
++    std::copy(present_intervals.begin() + (present_count - frame_count),
++              present_intervals.begin() + present_count, frame_times.begin());
++  } else {
++    frame_count = rex::perf::GetGuestFrameTimes(frame_times.data(), kGraphFrames);
++  }
+   float frame_time_ms = 0.0f;
+   if (frame_count) {
+     const size_t average_frames = std::min<size_t>(frame_count, 30);
+@@ -198,7 +212,22 @@ void DebugOverlayDialog::OnDraw(ImGuiIO& io) {
+   if (std::string upscaler = UpscalerText(); !upscaler.empty()) {
+     rows.emplace_back("Upscaler", std::move(upscaler));
+   }
+-  std::snprintf(text, sizeof(text), "%.0f FPS", io.Framerate);
++  // Presents per second and their 1% low (the 99th percentile time between
++  // presents) over the latest ones (up to 255).
++  if (present_count >= 10) {
++    double total_ms = 0.0;
++    for (size_t i = 0; i < present_count; ++i) {
++      total_ms += present_intervals[i];
++    }
++    std::array<float, 255> sorted = present_intervals;
++    std::sort(sorted.begin(), sorted.begin() + present_count);
++    const float p99_ms = sorted[std::min(present_count - 1, (present_count * 99) / 100)];
++    std::snprintf(text, sizeof(text), "%.0f FPS \xC2\xB7 1%% low %.0f",
++                  total_ms > 0.0 ? 1000.0 * double(present_count) / total_ms : 0.0,
++                  p99_ms > 0.0f ? 1000.0 / double(p99_ms) : 0.0);
++  } else {
++    std::snprintf(text, sizeof(text), "%.0f FPS", io.Framerate);
++  }
+   rows.emplace_back("Display", text);
+   if (stats_provider_) {
+     const FrameStats stats = stats_provider_();
+diff --git a/src/ui/presenter.cpp b/src/ui/presenter.cpp
+index 9578238..1226bf0 100644
+--- a/src/ui/presenter.cpp
++++ b/src/ui/presenter.cpp
+@@ -18,7 +18,9 @@
+ #include <rex/assert.h>
+ #include <rex/cvar.h>
+ #include <rex/graphics/draw_overrides.h>
++#include <rex/graphics/frame_pacing.h>
+ #include <rex/logging.h>
++#include <rex/perf/frame_rate.h>
+ #include <rex/platform.h>
+ #include <rex/graphics/wide_aspect.h>
+ #include <rex/ui/presenter.h>
+@@ -27,6 +29,14 @@
+ REXCVAR_DEFINE_BOOL(host_present_from_non_ui_thread, true, "UI/Presenter",
+                     "Allow presentation from non-UI thread");
+ 
++REXCVAR_DEFINE_BOOL(present_vsync, true, "UI/Presenter",
++                    "Present with vertical sync: each frame is shown from the display's next "
++                    "refresh, at most one new frame per refresh, without tearing (variable "
++                    "refresh rate displays still follow the frame rate), and a frame rate that "
++                    "the refresh rate is a multiple of is locked to the display. Off = present "
++                    "at once, tearing allowed.")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
++
+ REXCVAR_DEFINE_BOOL(present_letterbox, true, "UI/Presenter",
+                     "Enable letterboxing for non-native aspect ratios");
+ 
+@@ -411,13 +421,33 @@ void Presenter::PaintFromUIThread(bool force_paint) {
+                                  std::chrono::steady_clock::now().time_since_epoch())
+                                  .count();
+       constexpr int64_t kGuestOutputLiveNs = 100'000'000;
+-      if (ui_tick && !force_paint && guest_refreshes == ui_painted_guest_output_refresh_count_ &&
++      // With present_vsync also a forced tick without a new guest frame (a
++      // guest frame that the previous paint already took): presenting it again
++      // would take the next refresh, and the next new frame would be shown a
++      // refresh late.
++      const bool vsync = REXCVAR_GET(present_vsync);
++      if ((ui_tick || vsync) && !force_paint &&
++          guest_refreshes == ui_painted_guest_output_refresh_count_ &&
+           now_ns - guest_output_refresh_time_ns_.load(std::memory_order_relaxed) <
+               kGuestOutputLiveNs) {
+         request_ui_paint_after_current_ui_thread_paint_ = true;
+       } else {
+-        ui_painted_guest_output_refresh_count_ = guest_refreshes;
++        // With vertical sync, at most one present per display refresh: a
++        // second one would queue behind the first and show a refresh late (or
++        // block in Present). Wait for the next vblank and present the newest
++        // guest frame then.
++        if (vsync) {
++          WaitForVsyncPresentSlotFromUIThread();
++        }
++        ui_painted_guest_output_refresh_count_ =
++            guest_output_refresh_count_.load(std::memory_order_acquire);
+         paint_result = PaintAndPresent(draw_ui);
++#if REX_PLATFORM_WIN32
++        {
++          std::scoped_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
++          dxgi_ui_tick_last_present_vblank_ = dxgi_ui_tick_last_vblank_;
++        }
++#endif  // REX_PLATFORM_WIN32
+         if (surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedOutdated) {
+           // Request another PaintFromUIThread which will try to recover from
+           // the outdated connection in the next frame (not immediately, so the
+@@ -1366,13 +1396,15 @@ bool Presenter::RequestPaintOrConnectionRecoveryViaWindow(bool force_ui_thread_p
+   // theoretically. For safety, check whether the window exists unconditionally.
+   assert_not_null(window_);
+   assert_not_null(surface_);
++  // Force the tick even if a paint is pending already: that paint may be a UI
++  // tick repaint that would otherwise wait for the next vblank first.
++  if (force_ui_thread_paint_tick) {
++    ForceUIThreadPaintTick();
++  }
+   if (ui_thread_paint_requested_.exchange(true, std::memory_order_relaxed)) {
+     // Invalidation pending already, no need to do it twice.
+     return false;
+   }
+-  if (force_ui_thread_paint_tick) {
+-    ForceUIThreadPaintTick();
+-  }
+   window_->RequestPaint();
+   return true;
+ }
+@@ -1449,7 +1481,16 @@ bool Presenter::InSurfaceOnMonitorFromUIThread() const {
+ Presenter::PaintResult Presenter::PaintAndPresent(bool execute_ui_drawers) {
+   assert_false(execute_ui_drawers && !is_in_ui_thread_paint_);
+   assert_true(surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedPaintable);
++  rex::graphics::SetHostVsync(REXCVAR_GET(present_vsync));
++  // Taken before painting: a guest frame refreshed meanwhile may or may not be
++  // in this paint - counted as new next time rather than never.
++  const uint64_t guest_refreshes = guest_output_refresh_count_.load(std::memory_order_acquire);
+   PaintResult result = PaintAndPresentImpl(execute_ui_drawers);
++  if (result == PaintResult::kPresented || result == PaintResult::kPresentedSuboptimal) {
++    const uint64_t last_presented =
++        presented_guest_output_refresh_count_.exchange(guest_refreshes, std::memory_order_relaxed);
++    rex::perf::RecordHostPresent(guest_refreshes != last_presented);
++  }
+   switch (result) {
+     case PaintResult::kPresented:
+       surface_paint_connection_was_optimal_at_successful_paint_ = true;
+@@ -1512,7 +1553,12 @@ void Presenter::HandleUIDrawersChangeFromUIThread(bool drawers_were_empty) {
+ 
+ void Presenter::UpdateUITicksNeededFromUIThread() {
+ #if REX_PLATFORM_WIN32
+-  bool new_needed = AreUITicksNeededFromUIThread();
++  // The vblank thread also runs without UI drawers: its vblanks pace the
++  // presents with present_vsync and lock the guest vblank to the display
++  // (rex::graphics::NotifyHostVblank). The UI frame rate limit itself still
++  // applies only with drawers (WaitForUITickFromUIThread).
++  bool new_needed =
++      paint_mode_ != PaintMode::kNone && !surface_paint_connection_has_implicit_vsync_;
+   if (dxgi_ui_ticks_needed_ == new_needed) {
+     return;
+   }
+@@ -1560,11 +1606,39 @@ bool Presenter::WaitForUITickFromUIThread() {
+ 
+ void Presenter::ForceUIThreadPaintTick() {
+ #if REX_PLATFORM_WIN32
+-  std::scoped_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
+-  dxgi_ui_tick_force_requested_ = true;
++  {
++    std::scoped_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
++    dxgi_ui_tick_force_requested_ = true;
++  }
++  // Wake a UI thread waiting for the next vblank in WaitForUITickFromUIThread
++  // at once. Without this a new guest frame waited for the monitor's next
++  // vblank to be presented (GitHub #14): presents snapped to the refresh grid a
++  // refresh late, and a frame that came in while the UI thread was busy was
++  // presented right away instead - two presents in one refresh, the first one
++  // never shown, then a refresh with nothing new (a skipped frame).
++  dxgi_ui_tick_signal_condition_.notify_all();
+ #endif  // XE_PLATFORM
+ }
+ 
++void Presenter::WaitForVsyncPresentSlotFromUIThread() {
++#if REX_PLATFORM_WIN32
++  std::unique_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
++  if (!AreDXGIUITicksWaitable(dxgi_ui_tick_lock) ||
++      dxgi_ui_tick_last_vblank_ != dxgi_ui_tick_last_present_vblank_) {
++    return;
++  }
++  // Bounded, in case the vblanks stop (the monitor is turned off).
++  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
++  const uint64_t presented_at = dxgi_ui_tick_last_present_vblank_;
++  while (dxgi_ui_tick_last_vblank_ == presented_at && AreDXGIUITicksWaitable(dxgi_ui_tick_lock)) {
++    if (dxgi_ui_tick_signal_condition_.wait_until(dxgi_ui_tick_lock, deadline) ==
++        std::cv_status::timeout) {
++      break;
++    }
++  }
++#endif  // REX_PLATFORM_WIN32
++}
++
+ #if REX_PLATFORM_WIN32
+ Microsoft::WRL::ComPtr<IDXGIOutput> Presenter::GetDXGIOutputForMonitor(IDXGIFactory1* factory,
+                                                                        HMONITOR monitor) {
+@@ -1601,7 +1675,31 @@ void Presenter::DXGIUITickThread() {
+     {
+       Microsoft::WRL::ComPtr<IDXGIOutput> dxgi_output = dxgi_ui_tick_output_;
+       dxgi_ui_tick_lock.unlock();
+-      wait_succeeded = SUCCEEDED(dxgi_ui_tick_output_->WaitForVBlank());
++      // The display mode's refresh rate of this output, re-read now and then
++      // (for rex::graphics::NotifyHostVblank).
++      if (dxgi_output.Get() != host_vblank_output_ || !(host_vblank_waits_ & 1023)) {
++        if (dxgi_output.Get() != host_vblank_output_) {
++          host_vblank_output_ = dxgi_output.Get();
++          rex::graphics::ResetHostVblank();
++        }
++        host_vblank_nominal_hz_ = 0.0;
++        DXGI_OUTPUT_DESC output_desc;
++        MONITORINFOEXW monitor_info = {};
++        monitor_info.cbSize = sizeof(monitor_info);
++        DEVMODEW mode = {};
++        mode.dmSize = sizeof(mode);
++        if (SUCCEEDED(dxgi_output->GetDesc(&output_desc)) &&
++            GetMonitorInfoW(output_desc.Monitor, &monitor_info) &&
++            EnumDisplaySettingsW(monitor_info.szDevice, ENUM_CURRENT_SETTINGS, &mode) &&
++            mode.dmDisplayFrequency > 1) {
++          host_vblank_nominal_hz_ = double(mode.dmDisplayFrequency);
++        }
++      }
++      ++host_vblank_waits_;
++      wait_succeeded = SUCCEEDED(dxgi_output->WaitForVBlank());
++      if (wait_succeeded) {
++        rex::graphics::NotifyHostVblank(host_vblank_nominal_hz_);
++      }
+     }
+     dxgi_ui_tick_lock.lock();
+     if (wait_succeeded) {
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index 936af5f..3bc3510 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -266,6 +266,10 @@ void PerfReportCommand(std::string_view args) {
+     std::vector<float> frame_ms;
+     uint64_t seen_swaps = start_swaps;
+     float recent[255];
++    // Host presents: the real cadence on the screen.
++    std::vector<float> present_ms;
++    const uint64_t start_presents = perf::GetHostPresentCount();
++    uint64_t seen_presents = start_presents;
+     uint64_t peak_memory = 0;
+     while (std::chrono::duration<double>(clock::now() - start).count() < seconds) {
+       std::this_thread::sleep_for(std::chrono::milliseconds(100));
+@@ -274,6 +278,13 @@ void PerfReportCommand(std::string_view args) {
+       const size_t take = size_t(std::min<uint64_t>(swaps - seen_swaps, count));
+       frame_ms.insert(frame_ms.end(), recent + (count - take), recent + count);
+       seen_swaps = swaps;
++      const uint64_t presents = perf::GetHostPresentCount();
++      const size_t present_count = perf::GetHostPresentIntervals(recent, 255);
++      const size_t present_take =
++          size_t(std::min<uint64_t>(presents - seen_presents, present_count));
++      present_ms.insert(present_ms.end(), recent + (present_count - present_take),
++                        recent + present_count);
++      seen_presents = presents;
+       peak_memory = std::max(peak_memory, tc.memory_bytes.load());
+     }
+     const double elapsed = std::chrono::duration<double>(clock::now() - start).count();
+@@ -286,6 +297,15 @@ void PerfReportCommand(std::string_view args) {
+       }
+       return frame_ms[std::min(frame_ms.size() - 1, size_t(p * double(frame_ms.size())))];
+     };
++    const uint64_t presents = perf::GetHostPresentCount() - start_presents;
++    std::sort(present_ms.begin(), present_ms.end());
++    // Guest swap -> present latencies of the latest new frames (up to 254).
++    std::vector<float> latency_ms(recent, recent + perf::GetGuestToPresentLatencies(recent, 255));
++    std::sort(latency_ms.begin(), latency_ms.end());
++    auto percentile_of = [](const std::vector<float>& v, double p) -> double {
++      return v.empty() ? 0.0 : double(v[std::min(v.size() - 1, size_t(p * double(v.size())))]);
++    };
++    const double present_p99 = percentile_of(present_ms, 0.99);
+     auto per_second = [&](size_t i) { return double(after[i] - before[i]) / elapsed; };
+     const perf::RenderInfo render = perf::GetRenderInfo();
+     const std::string summary = fmt::format(
+@@ -302,8 +322,17 @@ void PerfReportCommand(std::string_view args) {
+         double(after[8] - before[8]) * 1.0e-6 / elapsed, tc.memory_bytes.load() >> 20,
+         peak_memory >> 20, tc.limit_soft_mb.load(), tc.limit_hard_mb.load(),
+         tc.vram_usage_bytes.load() >> 20, tc.vram_budget_bytes.load() >> 20);
+-    REXLOG_INFO("perf_report: {}", summary);
+-    done(true, summary);
++    const std::string present_summary = fmt::format(
++        "present fps {:.1f} presents {} | present ms p1 {:.2f} p50 {:.2f} p99 {:.2f} max {:.2f} "
++        "1%low {:.1f} | swap->present ms p50 {:.2f} p99 {:.2f} (last {})",
++        double(presents) / elapsed, presents, percentile_of(present_ms, 0.01),
++        percentile_of(present_ms, 0.5), present_p99,
++        present_ms.empty() ? 0.0 : double(present_ms.back()),
++        present_p99 > 0.0 ? 1000.0 / present_p99 : 0.0, percentile_of(latency_ms, 0.5),
++        percentile_of(latency_ms, 0.99), latency_ms.size());
++    const std::string full_summary = summary + " | " + present_summary;
++    REXLOG_INFO("perf_report: {}", full_summary);
++    done(true, full_summary);
+   }).detach();
+ }
+ 
+-- 
+2.56.1
+
