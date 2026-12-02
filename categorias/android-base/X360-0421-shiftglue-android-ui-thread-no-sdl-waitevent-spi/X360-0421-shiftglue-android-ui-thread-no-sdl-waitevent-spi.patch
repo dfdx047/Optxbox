@@ -1,0 +1,37 @@
+From 26824c612a829c6ef7dc3baa507a4e1ce4a52222 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Thu, 1 Oct 2026 12:29:13 -0600
+Subject: [PATCH] fix(ui): stop the android ui thread spinning in sdl_waitevent
+
+SDL's Android SDL_WaitEvent pumps with a new poll sentinel on every
+pass, and adding it posts a wake to the thread about to wait, so the UI
+thread spun at a full core with no events. Nothing polls in cycles
+here, so the sentinel is turned off on Android.
+
+Tests: on a Snapdragon 8 Elite the UI thread went from 99 % of a core
+to 1 % at the title screen
+---
+ src/ui/windowed_app_context_sdl.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
+index 1b5e17fd..5b6ae24c 100644
+--- a/src/ui/windowed_app_context_sdl.cpp
++++ b/src/ui/windowed_app_context_sdl.cpp
+@@ -56,6 +56,13 @@ bool SDLWindowedAppContext::Initialize() {
+   }
+   const char* video_driver_in_use = SDL_GetCurrentVideoDriver();
+   REXLOG_INFO("SDL video driver: {}", video_driver_in_use ? video_driver_in_use : "unknown");
++#if REX_PLATFORM_ANDROID
++  // SDL's Android SDL_WaitEvent pumps with a new poll sentinel on every pass,
++  // and adding it posts a wake to the very thread about to wait, so the UI
++  // thread spun at a full core with no events. Nothing here polls in cycles
++  // (the loop waits), so the sentinel is not needed.
++  SDL_SetEventEnabled(SDL_EVENT_POLL_SENTINEL, false);
++#endif
+   uint32_t first = SDL_RegisterEvents(2);
+   if (first == 0) {
+     REXLOG_ERROR("SDL_RegisterEvents failed: {}", SDL_GetError());
+-- 
+2.56.1
+

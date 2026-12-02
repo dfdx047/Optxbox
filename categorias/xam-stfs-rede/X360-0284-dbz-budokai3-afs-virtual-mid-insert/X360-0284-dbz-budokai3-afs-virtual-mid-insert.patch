@@ -1,0 +1,1766 @@
+From: DBZ-Budokai-3-HD-Collection (patches/rexglue-sdk overlay)
+Subject: [PATCH] filesystem: virtual mid-insert AFS table for model-swap overrides (ReXGlue 0.10.0)
+
+Exported as unified diff from DBZ-Budokai-3-HD-Collection/patches/rexglue-sdk against
+rexglue-sdk f5337cdc947ff6d4c4196737e2c807a48f2a1fc2 (v0.10.0).
+Implements AfsGetVirtualTable() and AfsTranslateOffset() so override bins larger than
+the original AFS slot to_read grow in-place without rebuilding the ~280 MB AFS archive.
+
+diff --git a/include/rex/filesystem/afs.h b/include/rex/filesystem/afs.h
+new file mode 100644
+--- /dev/null
++++ b/include/rex/filesystem/afs.h
+@@ -0,0 +1,129 @@
++#pragma once
++
++#include <filesystem>
++#include <string>
++#include <vector>
++
++namespace rex::filesystem {
++
++// Find the AFS entry containing the given byte offset. Returns the entry index
++// (0-based) or -1 if the file is not an AFS / the offset is not inside an entry.
++// On success fills out_entry_start/out_entry_size with the entry's data range.
++int AfsFindEntry(const std::filesystem::path& host_path, uint64_t byte_offset,
++                 uint64_t& out_entry_start, uint64_t& out_entry_size);
++
++// Root folder where mods live (next to the executable, "mods").
++std::filesystem::path AfsModsRoot();
++
++// True when at least one enabled mod folder exists (cached scan). With no mods
++// installed there is no override lookup and no virtual AFS table work to do on
++// the read path, so callers can take a fast path (see HostPathFile::ReadSync).
++bool AfsModsPresent();
++
++// dbz3 - AFS I/O instrumentation (cvar `dbz3_io_logging`).
++//
++// Every guest read goes through HostPathFile::ReadSync, which is SYNCHRONOUS:
++// the guest thread blocks for the whole physical read plus the per-read lookup
++// work done in the host layer. Sampling both halves is the only way to tell a
++// slow disk (read_ns high) from host-side overhead (pre_ns high) -- neither the
++// game nor the emulator log any I/O timing otherwise. AfsIoRecordRead() feeds
++// the counters; every 5 s one summary line is emitted and, for reads above
++// `dbz3_io_slow_ms`, one line per slow read (capped per window).
++struct AfsIoReadSample {
++  const std::filesystem::path* host_path;  // container path; nullptr when unknown
++  int entry_index;       // AFS entry index, or -1 when unknown
++  uint64_t offset;       // byte offset inside the container
++  uint64_t bytes;        // bytes requested
++  uint64_t pre_ns;       // time resolving the read (lookup/override/virtual table)
++  uint64_t read_ns;      // time inside the physical read
++  bool from_cache;       // served by the readahead cache (no physical read)
++};
++void AfsIoRecordRead(const AfsIoReadSample& sample);
++
++// dbz3 - aviso de disco lento SIEMPRE activo (no depende de `dbz3_io_logging`).
++// Cuenta lecturas fisicas de 50 ms o mas y emite UNA linea de aviso por sesion
++// con el volumen y el peor caso: es la explicacion directa de los tirones de
++// carga en un disco mecanico o de red, y sin esto el usuario no tiene forma de
++// saberlo. Solo cuenta atomos por lectura fisica.
++void AfsIoNoteSlowRead(const std::filesystem::path& path, uint64_t read_ns);
++
++// Counts one host file open (an open storm on a slow disk is a red flag and is
++// reported in the same summary line).
++void AfsIoRecordOpen();
++
++// Look for a mod-provided replacement for the given AFS entry. A mod is a
++// subfolder under <exe>/mods/<mod>/us/<afs_filename>/<entry_index>. Returns true
++// and fills out_path if a replacement exists.
++bool AfsFindModOverride(const std::filesystem::path& host_path, int entry_index,
++                        std::filesystem::path& out_path);
++
++// Look for a mod-provided replacement of an ENTIRE file (not a single AFS
++// entry): mods/<mod>/<filename>, mods/<mod>/us/<filename> or
++// mods/<mod>/eu/<filename>. Returns true and fills out_path if found.
++bool AfsFindModFileOverride(const std::filesystem::path& host_path,
++                            std::filesystem::path& out_path);
++
++// List mod folders under the mods root. Returns mod folder names; enabled ones
++// first. Rescans the directory (used by the launcher UI).
++std::vector<std::string> AfsListMods();
++
++// Reset the mod cache so the next lookup rescans the mods folder (used by the
++// launcher to refresh enable/disable without restarting the app).
++void AfsResetModCache();
++
++// Enable (enable=true) or disable a mod by name via a ".disabled" marker file.
++void AfsSetModEnabled(const std::string& mod_name, bool enable);
++
++// Map an EUR (PAL) asset filename to the US-style name the game expects. When
++// running the EUR asset layout, the game looks for US names; this returns the
++// name to present for a given real file. Returns the input if no mapping.
++std::string AfsRegionFileName(const std::string& region, const std::string& real_name);
++
++// Virtual mid-insert AFS table. Builds a consistent table where entries with a
++// mod override larger than their physical slot grow in place and all following
++// entries shift by the accumulated delta (exactly like a rebuilt AFS with
++// mid-insert). Returns the size of the header+table region (8 + count*8) and
++// fills out_vtable with the bytes to present to the guest. out_any_growth is
++// set when at least one entry grew (so data reads need offset translation).
++// Returns 0 if the file is not a parseable AFS.
++size_t AfsGetVirtualTable(const std::filesystem::path& host_path,
++                          std::vector<uint8_t>& out_vtable, bool& out_any_growth);
++
++// Same as AfsGetVirtualTable but WITHOUT copying the bytes: returns a pointer to
++// the cached table (nullptr when the file is not a parseable AFS). The pointer is
++// valid until AfsResetModCache(). Used on the read path, which must not copy the
++// whole table (thousands of reads per transition) just to check `any_growth`.
++const std::vector<uint8_t>* AfsGetVirtualTableFast(const std::filesystem::path& host_path,
++                                                   bool& out_any_growth);
++
++// Size the guest must see for an AFS container: the physical size, or -- when the
++// virtual mid-insert layout grows (data_cmn.afs with mods) -- the virtual end of
++// the last entry. Without it, a large growth pushes the last entries past the
++// physical EOF and the guest never gets their bytes (garbage LZX -> crash in the
++// guest decompressor at boot, data_cmn entries 3983+).
++uint64_t AfsVirtualSize(const std::filesystem::path& host_path, uint64_t physical_size);
++
++// Translate a virtual file offset (as the guest sees it) to the physical offset
++// inside the real AFS file, using the virtual mid-insert layout. Returns the
++// entry index or -1 if the offset is not inside any entry (table region /
++// padding). On success fills out_physical_offset and, if that entry has a mod
++// override, out_override_path with the mod file and out_override_mod_offset with
++// the offset inside the override file.
++int AfsTranslateOffset(const std::filesystem::path& host_path, uint64_t virtual_offset,
++                       uint64_t& out_physical_offset,
++                       std::filesystem::path& out_override_path,
++                       uint64_t& out_override_mod_offset);
++
++// Resolve a run of contiguous bytes in the virtual mid-insert layout starting at
++// the given (guest-visible) offset. Fills out_source_file with the file to read
++// from (the real AFS or a mod override) and out_source_offset with the offset
++// inside it, and out_run_length with how many contiguous bytes that source
++// covers. An EMPTY out_source_file means the run is padding/gap/EOF and should
++// be served as zeros. Returns false when the offset is past the virtual end of
++// the AFS (everything after is zeros). The header+table region ([0, hdr_size))
++// is reported as a zero-run (the caller serves the virtual table bytes itself).
++bool AfsVirtualRange(const std::filesystem::path& host_path, uint64_t virtual_offset,
++                     std::filesystem::path& out_source_file, uint64_t& out_source_offset,
++                     uint64_t& out_run_length);
++
++}  // namespace rex::filesystem
+
+diff --git a/src/filesystem/afs.cpp b/src/filesystem/afs.cpp
+new file mode 100644
+--- /dev/null
++++ b/src/filesystem/afs.cpp
+@@ -0,0 +1,989 @@
++// dbz1 - AFS (ADX File System) parsing and mod override manager.
++//
++// The game stores its data in AFS containers (data_XX.afs, adx_XX.afs) and
++// references entries by position. This module parses the AFS header/table so we
++// can map byte ranges to entry indices, and (with mods enabled) redirect reads
++// of a specific entry to a file provided by a mod -- allowing model swaps and
++// move-set replacements without repacking the .afs.
++//
++// Format (confirmed from community docs + binary inspection):
++//   offset 0: "AFS" magic (3 bytes) + 1 padding byte
++//   offset 4: entry count (uint32)
++//   offset 8: table of (address uint32, size uint32) -- 8 bytes per entry
++//   after table: optional name/metadata block (not needed for indexing)
++// Entries are aligned to 0x800 and their data lives at [address, address+size).
++
++#include <rex/filesystem/afs.h>
++
++#include <algorithm>
++#include <atomic>
++#include <cctype>
++#include <chrono>
++#include <cstdio>
++#include <cstring>
++#include <fstream>
++#include <map>
++#include <mutex>
++#include <unordered_map>
++#include <sstream>
++#include <string>
++#include <vector>
++
++#include <rex/filesystem.h>
++#include <rex/cvar.h>
++#include <rex/dbz3_build.h>
++#include <rex/logging.h>
++
++// dbz1_diag_logging is defined in src/system/dbz1_diag_flags.cpp (shared
++// runtime). Declared here so the read path can test it as a plain bool instead
++// of a name lookup + string compare per read.
++REXCVAR_DECLARE(bool, dbz1_diag_logging);
++
++// dbz3 - AFS I/O diagnostics. `dbz3_io_logging` reports one summary line every
++// 5 s (read rate, latency percentiles, slow reads, opens) and one line per read
++// above `dbz3_io_slow_ms`. It is a diagnostic, so it is OFF by default: users
++// should not get log lines they did not ask for. Enable it from the launcher's
++// Dev tab when measuring a "the game is slow" report.
++REXCVAR_DEFINE_BOOL(dbz3_io_logging, false, "DBZ3/Dev",
++                    "Log AFS I/O statistics (read rate, latency, slow reads)");
++REXCVAR_DEFINE_INT32(dbz3_io_slow_ms, 25, "DBZ3/Dev",
++                     "Log a line for AFS reads slower than this many milliseconds");
++
++// DBZ3 - build stamp of THIS DLL (rexruntime). No la version del juego, sino la
++// del runtime: el launcher la compara con la suya para detectar instalaciones
++// MIXTAS (copiar solo el exe o solo una DLL encima de una carpeta vieja deja un
++// build que no se puede identificar desde su log). Ver rex/dbz3_build.h.
++REXCVAR_DEFINE_STRING(dbz3_runtime_build, DBZ3_RUNTIME_BUILD, "DBZ3/Dev",
++                      "Build de rexruntime (lo comprueba el launcher)");
++
++// DBZ3 - capacidad (solo lectura): este runtime sirve entradas AFS ANADIDAS por mods
++// (indices >= numero de entradas del contenedor) y hace crecer cualquier entrada.
++// El exe la consulta antes de aplicar personajes nuevos (roster_ext.cpp).
++REXCVAR_DEFINE_BOOL(dbz3_afs_append, true, "DBZ3/Dev",
++                    "Runtime con entradas AFS anadidas por mods (personajes nuevos)");
++
++namespace rex::filesystem {
++
++namespace {
++
++constexpr char kAfsMagic[3] = {'A', 'F', 'S'};
++
++// Parsed AFS index for one container file.
++struct AfsFileIndex {
++  std::filesystem::path host_path;
++  uint32_t entry_count = 0;
++  std::vector<uint64_t> entry_offsets;
++  std::vector<uint64_t> entry_sizes;
++};
++
++std::mutex g_afs_index_mutex;
++std::map<std::string, AfsFileIndex> g_afs_index_cache;
++
++bool LoadAfsIndex(const std::filesystem::path& host_path, AfsFileIndex& out_index) {
++  std::ifstream file(host_path, std::ios::binary);
++  if (!file) {
++    return false;
++  }
++  char magic[3];
++  file.read(magic, 3);
++  if (file.gcount() != 3 || std::memcmp(magic, kAfsMagic, 3) != 0) {
++    return false;
++  }
++  file.seekg(1, std::ios::cur);  // padding byte
++  uint32_t count = 0;
++  file.read(reinterpret_cast<char*>(&count), 4);
++  if (!file || count == 0 || count > 1u << 20) {
++    return false;
++  }
++  out_index.host_path = host_path;
++  out_index.entry_count = count;
++  out_index.entry_offsets.resize(count);
++  out_index.entry_sizes.resize(count);
++  for (uint32_t i = 0; i < count; ++i) {
++    uint32_t addr = 0, size = 0;
++    file.read(reinterpret_cast<char*>(&addr), 4);
++    file.read(reinterpret_cast<char*>(&size), 4);
++    if (!file) {
++      return false;
++    }
++    out_index.entry_offsets[i] = addr;
++    out_index.entry_sizes[i] = size;
++  }
++  return true;
++}
++
++const AfsFileIndex* GetOrLoadAfsIndex(const std::filesystem::path& host_path) {
++  std::lock_guard<std::mutex> lock(g_afs_index_mutex);
++  const std::string key = rex::path_to_utf8(host_path);
++  auto it = g_afs_index_cache.find(key);
++  if (it != g_afs_index_cache.end()) {
++    return &it->second;
++  }
++  AfsFileIndex index;
++  if (LoadAfsIndex(host_path, index)) {
++    auto [inserted_it, _] = g_afs_index_cache.emplace(key, std::move(index));
++    return &inserted_it->second;
++  }
++  return nullptr;
++}
++
++}  // namespace
++
++// ---------------------------------------------------------------------------
++// dbz3 - AFS I/O instrumentation.
++//
++// The host read path (HostPathFile::ReadSync -> FileHandle::Read -> ReadFile) is
++// synchronous: the guest thread blocks for the whole read. Without timing on
++// that call there is no way to tell "slow disk" from "emulator overhead" -- the
++// game logs nothing and a user report ("va lento") is otherwise unmeasurable.
++// These counters answer that with one line every 5 s.
++// ---------------------------------------------------------------------------
++
++namespace {
++
++std::atomic<uint64_t> g_io_reads{0};
++std::atomic<uint64_t> g_io_bytes{0};
++std::atomic<uint64_t> g_io_pre_ns{0};
++std::atomic<uint64_t> g_io_read_ns{0};
++std::atomic<uint64_t> g_io_max_ns{0};
++std::atomic<uint64_t> g_io_slow{0};
++std::atomic<uint64_t> g_io_cache_hits{0};
++std::atomic<uint64_t> g_io_opens{0};
++std::atomic<uint64_t> g_io_slow_logged{0};
++// Aviso de disco lento SIEMPRE activo (independiente de `dbz3_io_logging`): un
++// log de usuario tiene que explicar por si solo los tirones de carga. Solo
++// cuenta lecturas fisicas muy lentas (>= kSlowDiskNs) y emite UNA linea por
++// sesion, con el volumen y el peor caso; el log normal sigue limpio.
++constexpr uint64_t kSlowDiskNs = 50000000ull;  // 50 ms
++constexpr int kSlowDiskReadsToWarn = 5;
++std::atomic<uint32_t> g_slow_disk_reads{0};
++std::atomic<uint64_t> g_slow_disk_max_ns{0};
++std::atomic<bool> g_slow_disk_warned{false};
++
++// log2 histogram of physical read latencies (bucket b = [2^b, 2^(b+1)) ns), so
++// p95/p99 come out of a handful of atomics without sorting anything.
++constexpr int kIoBuckets = 24;
++std::atomic<uint64_t> g_io_hist[kIoBuckets];
++std::atomic<int64_t> g_io_window_start_ns{0};
++std::mutex g_io_flush_mutex;
++constexpr int64_t kIoWindowNs = 5000000000ll;  // 5 s
++constexpr uint64_t kIoSlowLinesPerWindow = 10;
++
++int64_t IoNowNs() {
++  return std::chrono::duration_cast<std::chrono::nanoseconds>(
++             std::chrono::steady_clock::now().time_since_epoch())
++      .count();
++}
++
++uint64_t IoPercentile(const uint64_t (&hist)[kIoBuckets], uint64_t total, double p) {
++  if (total == 0) {
++    return 0;
++  }
++  const uint64_t want = uint64_t(double(total) * p) + 1;
++  uint64_t acc = 0;
++  for (int i = 0; i < kIoBuckets; ++i) {
++    acc += hist[i];
++    if (acc >= want) {
++      return uint64_t(1) << i;
++    }
++  }
++  return uint64_t(1) << (kIoBuckets - 1);
++}
++
++// Emits the window summary and resets the counters. Caller holds the flush mutex.
++void IoFlushWindow() {
++  const uint64_t reads = g_io_reads.exchange(0, std::memory_order_relaxed);
++  const uint64_t bytes = g_io_bytes.exchange(0, std::memory_order_relaxed);
++  const uint64_t pre_ns = g_io_pre_ns.exchange(0, std::memory_order_relaxed);
++  const uint64_t read_ns = g_io_read_ns.exchange(0, std::memory_order_relaxed);
++  const uint64_t max_ns = g_io_max_ns.exchange(0, std::memory_order_relaxed);
++  const uint64_t slow = g_io_slow.exchange(0, std::memory_order_relaxed);
++  const uint64_t hits = g_io_cache_hits.exchange(0, std::memory_order_relaxed);
++  const uint64_t opens = g_io_opens.exchange(0, std::memory_order_relaxed);
++  uint64_t hist[kIoBuckets];
++  uint64_t sampled = 0;
++  for (int i = 0; i < kIoBuckets; ++i) {
++    hist[i] = g_io_hist[i].exchange(0, std::memory_order_relaxed);
++    sampled += hist[i];
++  }
++  g_io_slow_logged.store(0, std::memory_order_relaxed);
++  if (reads == 0 && opens == 0) {
++    return;
++  }
++  const uint64_t physical = reads - hits;
++  REXLOG_INFO(
++      "dbz3: io reads={} phys={} cache={} mb={} pre_avg_us={} read_avg_us={} p95_us={} "
++      "p99_us={} max_us={} slow={} opens={}",
++      reads, physical, hits, bytes >> 20,
++      physical ? (pre_ns / physical) / 1000 : 0, physical ? (read_ns / physical) / 1000 : 0,
++      IoPercentile(hist, sampled, 0.95) / 1000, IoPercentile(hist, sampled, 0.99) / 1000,
++      max_ns / 1000, slow, opens);
++}
++
++}  // namespace
++
++// DBZ3 - aviso de disco lento, SIEMPRE activo y una sola vez por sesion. El
++// coste es un atomico por lectura fisica (el tiempo de la lectura ya se mide para
++// la instrumentacion). Se dispara con lecturas de 50 ms o mas, que en un SSD no
++// existen y en un disco mecanico son la causa directa de los tirones de carga
++// (nota: la ruta puede ser un disco de red, que se comporta igual de mal).
++void AfsIoNoteSlowRead(const std::filesystem::path& path, uint64_t read_ns) {
++  if (g_slow_disk_warned.load(std::memory_order_relaxed) || read_ns < kSlowDiskNs) {
++    return;
++  }
++  const uint32_t count = g_slow_disk_reads.fetch_add(1, std::memory_order_relaxed) + 1;
++  uint64_t prev_max = g_slow_disk_max_ns.load(std::memory_order_relaxed);
++  while (read_ns > prev_max &&
++         !g_slow_disk_max_ns.compare_exchange_weak(prev_max, read_ns,
++                                                   std::memory_order_relaxed)) {
++  }
++  if (count < kSlowDiskReadsToWarn || g_slow_disk_warned.exchange(true)) {
++    return;
++  }
++  const std::string volume = rex::path_to_utf8(path.root_name());
++  REXLOG_WARN(
++      "dbz3: aviso - {} lecturas de disco lentas (peor caso {} ms, volumen {}) - el juego se "
++      "esta leyendo de un disco lento, que es lo que produce los tirones de carga; mover la "
++      "carpeta del juego a un SSD los elimina (los datos son los mismos)",
++      count, g_slow_disk_max_ns.load(std::memory_order_relaxed) / 1000000,
++      volume.empty() ? "?" : volume.c_str());
++}
++
++void AfsIoRecordRead(const AfsIoReadSample& sample) {
++  if (!REXCVAR_GET(dbz3_io_logging)) {
++    return;
++  }
++  g_io_reads.fetch_add(1, std::memory_order_relaxed);
++  g_io_bytes.fetch_add(sample.bytes, std::memory_order_relaxed);
++  g_io_pre_ns.fetch_add(sample.pre_ns, std::memory_order_relaxed);
++  if (sample.from_cache) {
++    g_io_cache_hits.fetch_add(1, std::memory_order_relaxed);
++  } else {
++    g_io_read_ns.fetch_add(sample.read_ns, std::memory_order_relaxed);
++    uint64_t prev = g_io_max_ns.load(std::memory_order_relaxed);
++    while (sample.read_ns > prev &&
++           !g_io_max_ns.compare_exchange_weak(prev, sample.read_ns, std::memory_order_relaxed)) {
++    }
++    int bucket = 0;
++    while (bucket < kIoBuckets - 1 && (uint64_t(1) << (bucket + 1)) <= sample.read_ns) {
++      ++bucket;
++    }
++    g_io_hist[bucket].fetch_add(1, std::memory_order_relaxed);
++  }
++
++  const uint64_t slow_ns = uint64_t(REXCVAR_GET(dbz3_io_slow_ms)) * 1000000ull;
++  if (!sample.from_cache && sample.read_ns >= slow_ns) {
++    g_io_slow.fetch_add(1, std::memory_order_relaxed);
++    if (g_io_slow_logged.fetch_add(1, std::memory_order_relaxed) < kIoSlowLinesPerWindow) {
++      REXLOG_INFO("dbz3: io SLOW {}us afs={} entry={} off=0x{:X} n=0x{:X} pre={}us",
++                  sample.read_ns / 1000,
++                  sample.host_path ? sample.host_path->filename().string() : "?",
++                  sample.entry_index, sample.offset, sample.bytes, sample.pre_ns / 1000);
++    }
++  }
++
++  const int64_t now = IoNowNs();
++  int64_t start = g_io_window_start_ns.load(std::memory_order_acquire);
++  if (start == 0) {
++    g_io_window_start_ns.store(now, std::memory_order_release);
++    return;
++  }
++  if (now - start < kIoWindowNs || !g_io_flush_mutex.try_lock()) {
++    return;
++  }
++  start = g_io_window_start_ns.load(std::memory_order_relaxed);
++  if (now - start >= kIoWindowNs) {
++    g_io_window_start_ns.store(now, std::memory_order_relaxed);
++    IoFlushWindow();
++  }
++  g_io_flush_mutex.unlock();
++}
++
++void AfsIoRecordOpen() {
++  if (!REXCVAR_GET(dbz3_io_logging)) {
++    return;
++  }
++  g_io_opens.fetch_add(1, std::memory_order_relaxed);
++}
++
++// Map a byte offset within the .afs to an entry index, or -1 if not inside any
++// entry. Returns the entry whose [address, address+size) contains the offset.
++int AfsFindEntry(const std::filesystem::path& host_path, uint64_t byte_offset,
++                 uint64_t& out_entry_start, uint64_t& out_entry_size) {
++  const AfsFileIndex* index = GetOrLoadAfsIndex(host_path);
++  if (!index) {
++    return -1;
++  }
++  // Binary search for the last entry whose start address <= byte_offset.
++  int lo = 0, hi = int(index->entry_count) - 1, found = -1;
++  while (lo <= hi) {
++    int mid = (lo + hi) / 2;
++    if (index->entry_offsets[mid] <= byte_offset) {
++      found = mid;
++      lo = mid + 1;
++    } else {
++      hi = mid - 1;
++    }
++  }
++  if (found < 0) {
++    return -1;
++  }
++  const uint64_t start = index->entry_offsets[found];
++  const uint64_t size = index->entry_sizes[found];
++  if (byte_offset < start + size) {
++    out_entry_start = start;
++    out_entry_size = size;
++    return found;
++  }
++  return -1;
++}
++
++// Root folder where mods live ("mods"). The core executable can live in a
++// release subfolder (dbz3_avx2/dbz3_legacy) while the mods stay next to the
++// game data, so walk up from the executable looking for a "mods" directory.
++std::filesystem::path AfsModsRoot() {
++  return rex::filesystem::GetExecutableFolder() / "mods";
++}
++
++namespace {
++
++// Cache of enabled mod directories, scanned once (sorted for priority).
++std::mutex g_mod_dirs_mutex;
++std::vector<std::filesystem::path> g_mod_dirs_cache;
++bool g_mod_dirs_scanned = false;
++// 1.4.3 EX: resultado de AfsFindModOverride por "<afs>#<entrada>" (vacio = sin
++// override). Antes cada lectura hacia 2 stat por mod instalado, con el mutex
++// tomado; se vacia al reescanear los mods.
++std::unordered_map<std::string, std::filesystem::path> g_override_cache;
++
++void ScanModDirs() {
++  std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++  if (g_mod_dirs_scanned) {
++    return;
++  }
++  g_mod_dirs_cache.clear();
++  g_override_cache.clear();
++  const std::filesystem::path mods_root = AfsModsRoot();
++  std::error_code ec;
++  if (std::filesystem::is_directory(mods_root, ec)) {
++    std::filesystem::directory_iterator it(mods_root, ec);
++    for (; !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
++      const auto& mod_entry = *it;
++      std::error_code fec;
++      if (!mod_entry.is_directory(fec)) {
++        continue;
++      }
++      // Desactivado = marcador ".disabled" dentro o carpeta "<mod>.disabled" (como ListMods del
++      // launcher); ".install_*" es un zip a medio instalar. Antes solo se miraba el marcador.
++      // native(): string() lanza con nombres fuera de la pagina de codigos de Windows
++      const std::filesystem::path::string_type name = mod_entry.path().filename().native();
++      const std::filesystem::path::string_type off = std::filesystem::path(".disabled").native();
++      const bool suffix = name.size() > off.size() &&
++                          name.compare(name.size() - off.size(), off.size(), off) == 0;
++      if (name.empty() || name[0] == '.' || suffix ||
++          std::filesystem::exists(mod_entry.path() / ".disabled", fec)) {
++        continue;
++      }
++      g_mod_dirs_cache.push_back(mod_entry.path());
++    }
++  }
++  std::sort(g_mod_dirs_cache.begin(), g_mod_dirs_cache.end());
++  g_mod_dirs_scanned = true;
++}
++
++}  // namespace
++
++// Forma carpeta (mods/<mod>/us/<afs>/<n>/<archivo>): el primer archivo en orden alfabetico.
++// Las tres busquedas (contenido, tamano de la tabla y desplazamiento) usan esta misma eleccion.
++// Se saltan los restos de Windows/Mac y las notas (Thumbs.db, desktop.ini, .DS_Store, LEEME.txt).
++static std::filesystem::path FirstFileIn(const std::filesystem::path& dir) {
++  std::filesystem::path first;
++  std::error_code ec;
++  for (auto [it, iec] = std::pair{std::filesystem::directory_iterator(dir, ec), std::error_code{}};
++       !iec && it != std::filesystem::directory_iterator(); it.increment(iec)) {
++    std::error_code fec;
++    std::string name = rex::path_to_utf8(it->path().filename());
++    for (char& c : name) c = char(std::tolower(uint8_t(c)));
++    const auto ends = [&name](std::string_view s) {
++      return name.size() >= s.size() && name.compare(name.size() - s.size(), s.size(), s) == 0;
++    };
++    if (name.empty() || name[0] == '.' || name == "thumbs.db" || name == "desktop.ini" ||
++        ends(".txt") || ends(".md") || ends(".url")) {
++      continue;
++    }
++    if (it->is_regular_file(fec) && (first.empty() || it->path() < first)) first = it->path();
++  }
++  return first;
++}
++
++// Look for a mod-provided replacement for the given AFS entry. A mod is a
++// subfolder under <exe>/mods/<mod>/us/<afs_filename>/<entry_index>. The first
++// match (alphabetical mod order) wins. Returns true and fills out_path if found.
++bool AfsFindModOverride(const std::filesystem::path& host_path, int entry_index,
++                        std::filesystem::path& out_path) {
++  const std::string afs_name = host_path.filename().string();
++  const std::string entry_name = std::to_string(entry_index);
++  ScanModDirs();
++  std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++  // Los avisos por lectura se emiten SOLO en modo diagnostico: el juego hace
++  // cientos de lecturas AFS por segundo en las transiciones y este log
++  // (2 lineas + ruta completa por lectura) ensuciaba los logs y anadia trabajo
++  // al hilo del guest. Con dbz1_diag_logging (Dev) se recupera el detalle.
++  const bool log_override_lookups = REXCVAR_GET(dbz1_diag_logging);
++  if (log_override_lookups) {
++    REXLOG_INFO("AFS OVERRIDE LOOKUP: afs={} entry={} host={}", afs_name, entry_name,
++                rex::path_to_utf8(host_path));
++  }
++  const std::string cache_key = afs_name + "#" + entry_name;
++  if (!log_override_lookups) {
++    auto cached = g_override_cache.find(cache_key);
++    if (cached != g_override_cache.end()) {
++      if (cached->second.empty()) {
++        return false;
++      }
++      out_path = cached->second;
++      return true;
++    }
++  }
++  for (const auto& mod_dir : g_mod_dirs_cache) {
++    auto candidate = mod_dir / "us" / afs_name / entry_name;
++    std::error_code ec;
++    if (std::filesystem::is_regular_file(candidate, ec)) {
++      // Plain-file form: mods/<mod>/us/<afs>/<entry_index>
++      if (log_override_lookups) {
++        REXLOG_INFO("AFS OVERRIDE HIT: {}", rex::path_to_utf8(candidate));
++      }
++      out_path = candidate;
++      g_override_cache[cache_key] = out_path;
++      return true;
++    }
++    if (std::filesystem::is_directory(candidate, ec)) {
++      // Folder form: mods/<mod>/us/<afs>/<entry_index>/<file>. Use the first
++      // regular file inside in lexicographic order (A9: directory_iterator no
++      // garantiza orden; antes el ganador dependia del sistema de archivos).
++      const std::filesystem::path first = FirstFileIn(candidate);
++      if (!first.empty()) {
++        if (log_override_lookups) {
++          REXLOG_INFO("AFS OVERRIDE HIT (folder): {}", rex::path_to_utf8(first));
++        }
++        out_path = first;
++        g_override_cache[cache_key] = out_path;
++        return true;
++      }
++    }
++  }
++  g_override_cache[cache_key].clear();
++  if (log_override_lookups) {
++    REXLOG_INFO("AFS OVERRIDE MISS: mods_cache={} entries:",
++                std::to_string(g_mod_dirs_cache.size()));
++    for (const auto& mod_dir : g_mod_dirs_cache) {
++      REXLOG_INFO("  mod_dir={}", rex::path_to_utf8(mod_dir));
++    }
++  }
++  return false;
++}
++
++// Look for a mod-provided replacement of an ENTIRE file (not a single AFS
++// entry). A mod is a subfolder under <exe>/mods/<mod>/<filename> (or the region
++// subfolders mods/<mod>/us/<filename> / mods/<mod>/eu/<filename>). The first
++// match (alphabetical mod order) wins. Returns true and fills out_path if found.
++bool AfsFindModFileOverride(const std::filesystem::path& host_path,
++                            std::filesystem::path& out_path) {
++  const std::string file_name = host_path.filename().string();
++  ScanModDirs();
++  std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++  for (const auto& mod_dir : g_mod_dirs_cache) {
++    std::error_code ec;
++    // Preferred: mods/<mod>/<filename>
++    auto candidate = mod_dir / file_name;
++    if (std::filesystem::is_regular_file(candidate, ec)) {
++      out_path = candidate;
++      return true;
++    }
++    // Region subfolders: mods/<mod>/us/<filename> and mods/<mod>/eu/<filename>.
++    candidate = mod_dir / "us" / file_name;
++    if (std::filesystem::is_regular_file(candidate, ec)) {
++      out_path = candidate;
++      return true;
++    }
++    candidate = mod_dir / "eu" / file_name;
++    if (std::filesystem::is_regular_file(candidate, ec)) {
++      out_path = candidate;
++      return true;
++    }
++  }
++  return false;
++}
++
++namespace {
++
++// Virtual mid-insert AFS layout, cached per container. Builds a consistent
++// table where entries with an override larger than their physical slot grow in
++// place and later entries shift by the accumulated delta -- exactly like a
++// rebuilt AFS (mid-insert). Data reads are then translated back to the physical
++// file (or served from the override file).
++struct VirtualAfsLayout {
++  uint32_t entry_count = 0;
++  std::vector<uint64_t> virt_addrs;  // address the guest sees (shifted)
++  std::vector<uint64_t> virt_sizes;  // size the guest sees (grown entries)
++  std::vector<uint64_t> phys_addrs;  // real address in the AFS file
++  std::vector<uint64_t> delta;       // virt - phys per entry
++  std::vector<std::filesystem::path> mod_paths;  // override file per entry
++  std::vector<uint8_t> table_bytes;  // "AFS" + count + virtual table
++  bool any_growth = false;           // at least one entry grew (needs translation)
++};
++std::mutex g_vafs_mutex;
++std::map<std::string, VirtualAfsLayout> g_vafs_cache;
++
++// Non-logging override lookup (used by the virtual table builder, which probes
++// every entry of the AFS). g_mod_dirs_mutex must be held.
++bool FindModOverrideQuiet(const std::filesystem::path& host_path, int entry_index,
++                          std::filesystem::path& out_path) {
++  const std::string afs_name = host_path.filename().string();
++  const std::string entry_name = std::to_string(entry_index);
++  for (const auto& mod_dir : g_mod_dirs_cache) {
++    auto candidate = mod_dir / "us" / afs_name / entry_name;
++    std::error_code ec;
++    if (std::filesystem::is_regular_file(candidate, ec)) {
++      out_path = candidate;
++      return true;
++    }
++    if (std::filesystem::is_directory(candidate, ec)) {
++      if (const auto first = FirstFileIn(candidate); !first.empty()) {
++        out_path = first;
++        return true;
++      }
++    }
++  }
++  return false;
++}
++
++// Highest entry index >= first_new that some enabled mod provides for this AFS
++// (mods/<mod>/us/<afs>/<N> as file or folder). Those entries do not exist in the
++// physical container: the virtual table APPENDS them after the last real entry
++// (new characters/slots ship their own bins without replacing any). Returns -1 if
++// none. g_mod_dirs_mutex must be held.
++int64_t MaxAppendedOverride(const std::filesystem::path& host_path, uint32_t first_new) {
++  const std::string afs_name = host_path.filename().string();
++  int64_t best = -1;
++  for (const auto& mod_dir : g_mod_dirs_cache) {
++    std::error_code ec;
++    const auto dir = mod_dir / "us" / afs_name;
++    if (!std::filesystem::is_directory(dir, ec)) {
++      continue;
++    }
++    for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
++      const std::string name = e.path().filename().string();
++      if (name.empty() || name.size() > 6 ||
++          name.find_first_not_of("0123456789") != std::string::npos) {
++        continue;
++      }
++      std::error_code dec;
++      if (e.is_directory(dec) && FirstFileIn(e.path()).empty()) {
++        continue;   // carpeta <N> vacia: no hay nada que servir
++      }
++      const int64_t idx = std::stoll(name);
++      if (idx >= int64_t(first_new) && idx > best) {
++        best = idx;
++      }
++    }
++  }
++  return best;
++}
++
++const VirtualAfsLayout* GetOrLoadVirtualAfs(const std::filesystem::path& host_path) {
++  std::lock_guard<std::mutex> lock(g_vafs_mutex);
++  const std::string key = rex::path_to_utf8(host_path);
++  auto it = g_vafs_cache.find(key);
++  if (it != g_vafs_cache.end()) {
++    return &it->second;
++  }
++  const AfsFileIndex* index = GetOrLoadAfsIndex(host_path);
++  if (!index) {
++    return nullptr;
++  }
++  VirtualAfsLayout layout;
++  const size_t phys_count = index->entry_count;
++  ScanModDirs();
++  std::lock_guard<std::mutex> lock_mods(g_mod_dirs_mutex);
++  // Entradas ANADIDAS por mods (indice >= nº fisico), con un tope de seguridad.
++  const int64_t appended_max = MaxAppendedOverride(host_path, uint32_t(phys_count));
++  const size_t count =
++      appended_max >= 0 ? std::min<size_t>(size_t(appended_max) + 1, phys_count + 0x4000)
++                        : phys_count;
++  layout.entry_count = uint32_t(count);
++  layout.virt_addrs.resize(count);
++  layout.virt_sizes.resize(count);
++  layout.phys_addrs.resize(count);
++  layout.delta.resize(count);
++  layout.mod_paths.resize(count);
++
++  // Build the virtual table: for each entry, if it has an override file larger
++  // than the physical slot, the entry grows to the override size (aligned to
++  // the AFS slot granularity 0x800) and the accumulated delta shifts all later
++  // entries. This mirrors exactly a mid-insert AFS rebuild.
++  // Si la tabla virtual (cabecera 8 B + count x 8 + par del directorio de nombres)
++  // no cabe antes de la primera entrada, TODO el contenido se desplaza (alineado a
++  // 0x800, como un AFS reconstruido).
++  uint64_t acc_delta = 0;
++  if (phys_count) {
++    const uint64_t need = 8 + (uint64_t(count) + 1) * 8;
++    const uint64_t first = index->entry_offsets[0];
++    if (need > first) {
++      acc_delta = (need - first + 0x7FF) & ~uint64_t(0x7FF);
++      layout.any_growth = true;
++    }
++  }
++  for (uint32_t i = 0; i < phys_count; ++i) {
++    const uint64_t phys_addr = index->entry_offsets[i];
++    const uint64_t phys_size = index->entry_sizes[i];
++    // Guest read size: the guest allocates ceil(size/0x1000)*0x1000 for each
++    // entry (its buffer for the bin). A mod bin fits without growing as long as
++    // it does not exceed this to_read. Physical slot length (distance to the
++    // next entry) is only used to compute the shift when the entry must grow.
++    const uint64_t next_phys =
++        (i + 1 < phys_count) ? index->entry_offsets[i + 1] : phys_addr + phys_size;
++    const uint64_t slot_len = next_phys - phys_addr;
++
++    layout.phys_addrs[i] = phys_addr;
++    layout.virt_addrs[i] = phys_addr + acc_delta;
++    layout.delta[i] = acc_delta;
++    uint64_t virt_size = phys_size;
++
++    std::filesystem::path mod_path;
++    if (FindModOverrideQuiet(host_path, int(i), mod_path)) {
++      std::error_code ec;
++      const uint64_t fsz = std::filesystem::file_size(mod_path, ec);
++      layout.mod_paths[i] = mod_path;
++      if (!ec && fsz > phys_size) {
++        // The override bin is larger than the original entry: the guest must see
++        // its REAL size (a table size smaller than the LZX stream truncates it ->
++        // crash in the guest decompressor; seen with a 1198 B LIPS over a 1166 B
++        // entry, i.e. bigger than the entry but still under to_read). Later
++        // entries shift only when the bin does not fit in the physical slot.
++        virt_size = fsz;
++        const uint64_t grown_slot = (fsz + 0x7FF) & ~uint64_t(0x7FF);
++        if (grown_slot > slot_len) {
++          acc_delta += grown_slot - slot_len;
++        }
++        layout.any_growth = true;
++      }
++    }
++    layout.virt_sizes[i] = virt_size;
++  }
++
++  // Entradas anadidas: CONTIGUAS a la ultima entrada (alineadas a 0x800), porque ADXF
++  // deduce el offset de cada fichero sumando los tamanos de los anteriores en sectores.
++  // El directorio de nombres del AFS queda tapado en el espacio virtual (el juego no lo
++  // usa; la tabla virtual ya no lo referencia). Sin override = entrada vacia.
++  if (count > phys_count) {
++    uint64_t vend = acc_delta;
++    if (phys_count) {
++      const size_t last = phys_count - 1;
++      vend = layout.virt_addrs[last] + layout.virt_sizes[last];
++    }
++    vend = (vend + 0x7FF) & ~uint64_t(0x7FF);
++    for (size_t i = phys_count; i < count; ++i) {
++      std::filesystem::path mod_path;
++      uint64_t fsz = 0;
++      if (FindModOverrideQuiet(host_path, int(i), mod_path)) {
++        std::error_code fec;
++        fsz = std::filesystem::file_size(mod_path, fec);
++        if (fec) {
++          fsz = 0;
++        } else {
++          layout.mod_paths[i] = mod_path;
++        }
++      }
++      layout.phys_addrs[i] = 0;
++      layout.virt_addrs[i] = vend;
++      layout.virt_sizes[i] = fsz;
++      layout.delta[i] = 0;
++      vend = (vend + fsz + 0x7FF) & ~uint64_t(0x7FF);
++    }
++    layout.any_growth = true;
++  }
++
++  // Serialize the virtual header+table.
++  const size_t hdr = 8;
++  const size_t tbl = size_t(count) * 8;
++  layout.table_bytes.assign(hdr + tbl, 0);
++  layout.table_bytes[0] = 'A';
++  layout.table_bytes[1] = 'F';
++  layout.table_bytes[2] = 'S';
++  layout.table_bytes[3] = 0;
++  const uint32_t count32 = uint32_t(count);
++  std::memcpy(&layout.table_bytes[4], &count32, 4);
++  for (uint32_t i = 0; i < count; ++i) {
++    uint32_t addr = static_cast<uint32_t>(layout.virt_addrs[i]);
++    uint32_t size = static_cast<uint32_t>(layout.virt_sizes[i]);
++    std::memcpy(&layout.table_bytes[hdr + i * 8], &addr, 4);
++    std::memcpy(&layout.table_bytes[hdr + i * 8 + 4], &size, 4);
++  }
++
++  auto [inserted_it, _] = g_vafs_cache.emplace(key, std::move(layout));
++  return &inserted_it->second;
++}
++
++}  // namespace
++
++// Resolve a run of contiguous bytes in the virtual mid-insert layout. See the
++// header for the contract. Header/table offsets report as a zero-run so the
++// caller can serve the virtual table bytes itself; gap/pad/EOF also report as
++// zero-runs (never leak physical bytes at a shifted offset).
++bool AfsVirtualRange(const std::filesystem::path& host_path, uint64_t virtual_offset,
++                     std::filesystem::path& out_source_file, uint64_t& out_source_offset,
++                     uint64_t& out_run_length) {
++  out_source_file.clear();
++  out_source_offset = 0;
++  out_run_length = 0;
++  const VirtualAfsLayout* layout = GetOrLoadVirtualAfs(host_path);
++  if (!layout || !layout->any_growth) {
++    return false;
++  }
++  const uint64_t vh_size = layout->table_bytes.size();
++  if (virtual_offset < vh_size) {
++    out_run_length = vh_size - virtual_offset;
++    return true;  // header region: zeros, caller serves the virtual table
++  }
++  const uint64_t count = layout->entry_count;
++  int lo = 0, hi = int(count) - 1, found = -1;
++  while (lo <= hi) {
++    const int mid = (lo + hi) / 2;
++    if (layout->virt_addrs[mid] <= virtual_offset) {
++      found = mid;
++      lo = mid + 1;
++    } else {
++      hi = mid - 1;
++    }
++  }
++  if (found < 0) {
++    // Gap between the header region and the first entry (or past it): serve
++    // zeros up to the first entry's start.
++    const uint64_t first = layout->virt_addrs[0];
++    if (virtual_offset >= first) {
++      return false;
++    }
++    out_run_length = first - virtual_offset;
++    return true;
++  }
++  const uint64_t start = layout->virt_addrs[found];
++  const uint64_t size = layout->virt_sizes[found];
++  if (virtual_offset >= start + size) {
++    // Past this entry: a gap/pad run up to the next entry's start (or EOF).
++    const uint64_t next =
++        (uint64_t(found) + 1 < count) ? layout->virt_addrs[found + 1] : 0;
++    if (next == 0 || virtual_offset >= next) {
++      return false;  // EOF: everything after is zeros
++    }
++    out_run_length = next - virtual_offset;
++    return true;  // gap: zeros
++  }
++  // Inside the entry.
++  if (!layout->mod_paths[found].empty()) {
++    out_source_file = layout->mod_paths[found];
++    out_source_offset = virtual_offset - start;
++  } else {
++    out_source_file = host_path;
++    out_source_offset = virtual_offset - layout->delta[found];
++  }
++  out_run_length = start + size - virtual_offset;
++  return true;
++}
++
++size_t AfsGetVirtualTable(const std::filesystem::path& host_path,
++                          std::vector<uint8_t>& out_vtable, bool& out_any_growth) {
++  const VirtualAfsLayout* layout = GetOrLoadVirtualAfs(host_path);
++  if (!layout) {
++    return 0;
++  }
++  out_vtable = layout->table_bytes;
++  out_any_growth = layout->any_growth;
++  return layout->table_bytes.size();
++}
++
++const std::vector<uint8_t>* AfsGetVirtualTableFast(const std::filesystem::path& host_path,
++                                                   bool& out_any_growth) {
++  const VirtualAfsLayout* layout = GetOrLoadVirtualAfs(host_path);
++  if (!layout) {
++    out_any_growth = false;
++    return nullptr;
++  }
++  out_any_growth = layout->any_growth;
++  return &layout->table_bytes;
++}
++
++uint64_t AfsVirtualSize(const std::filesystem::path& host_path, uint64_t physical_size) {
++  if (host_path.extension() != ".afs" || !AfsModsPresent()) {
++    return physical_size;
++  }
++  const VirtualAfsLayout* layout = GetOrLoadVirtualAfs(host_path);
++  if (!layout || !layout->any_growth || layout->entry_count == 0) {
++    return physical_size;
++  }
++  const size_t last = layout->entry_count - 1;
++  uint64_t vend = layout->virt_addrs[last] + layout->virt_sizes[last];
++  if (layout->phys_addrs[last] != 0 || last == 0) {
++    // ultima entrada fisica: conservar la cola (directorio de nombres) desplazada
++    const uint64_t tail = physical_size > layout->phys_addrs[last]
++                              ? physical_size - layout->phys_addrs[last]
++                              : 0;
++    vend = layout->virt_addrs[last] + std::max<uint64_t>(layout->virt_sizes[last], tail);
++  }
++  return std::max(physical_size, (vend + 0x7FF) & ~uint64_t(0x7FF));
++}
++
++bool AfsModsPresent() {
++  ScanModDirs();
++  std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++  return !g_mod_dirs_cache.empty();
++}
++
++// Translate a virtual offset back to the physical file (or to a mod override).
++// See header.
++int AfsTranslateOffset(const std::filesystem::path& host_path, uint64_t virtual_offset,
++                       uint64_t& out_physical_offset,
++                       std::filesystem::path& out_override_path,
++                       uint64_t& out_override_mod_offset) {
++  const VirtualAfsLayout* layout = GetOrLoadVirtualAfs(host_path);
++  if (!layout) {
++    return -1;
++  }
++  out_override_path.clear();
++  out_override_mod_offset = 0;
++
++  // Find the entry whose [virt_addr, virt_addr + virt_size) contains the offset
++  // (binary search on the sorted virtual addresses).
++  int lo = 0, hi = int(layout->entry_count) - 1, found = -1;
++  while (lo <= hi) {
++    const int mid = (lo + hi) / 2;
++    if (layout->virt_addrs[mid] <= virtual_offset) {
++      found = mid;
++      lo = mid + 1;
++    } else {
++      hi = mid - 1;
++    }
++  }
++  if (found < 0) {
++    return -1;
++  }
++  const uint64_t start = layout->virt_addrs[found];
++  const uint64_t size = layout->virt_sizes[found];
++  if (virtual_offset >= start + size) {
++    return -1;
++  }
++  out_physical_offset = virtual_offset - layout->delta[found];
++
++  // If the entry has a mod override, return the mod file path.
++  const std::string afs_name = host_path.filename().string();
++  const std::string entry_name = std::to_string(found);
++  ScanModDirs();
++  std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++  for (const auto& mod_dir : g_mod_dirs_cache) {
++    auto candidate = mod_dir / "us" / afs_name / entry_name;
++    std::error_code ec;
++    if (std::filesystem::is_regular_file(candidate, ec)) {
++      out_override_path = candidate;
++      out_override_mod_offset = virtual_offset - start;
++      return found;
++    }
++    if (std::filesystem::is_directory(candidate, ec)) {
++      if (const auto first = FirstFileIn(candidate); !first.empty()) {
++        out_override_path = first;
++        out_override_mod_offset = virtual_offset - start;
++        return found;
++      }
++    }
++  }
++  return found;
++}
++
++// List mod folders under the mods root. Returns enabled mods first.
++std::vector<std::string> AfsListMods() {
++  std::vector<std::string> result;
++  std::error_code ec;
++  const std::filesystem::path mods_root = AfsModsRoot();
++  if (!std::filesystem::is_directory(mods_root, ec)) {
++    return result;
++  }
++  std::vector<std::string> enabled, disabled;
++  for (const auto& mod_entry : std::filesystem::directory_iterator(mods_root, ec)) {
++    if (!mod_entry.is_directory()) {
++      continue;
++    }
++    const std::string name = rex::path_to_utf8(mod_entry.path().filename());
++    if (std::filesystem::exists(mod_entry.path() / ".disabled")) {
++      disabled.push_back(name);
++    } else {
++      enabled.push_back(name);
++    }
++  }
++  std::sort(enabled.begin(), enabled.end());
++  std::sort(disabled.begin(), disabled.end());
++  result.insert(result.end(), enabled.begin(), enabled.end());
++  result.insert(result.end(), disabled.begin(), disabled.end());
++  return result;
++}
++
++void AfsSetModEnabled(const std::string& mod_name, bool enable) {
++  const std::filesystem::path mod_dir = AfsModsRoot() / mod_name;
++  const std::filesystem::path marker = mod_dir / ".disabled";
++  std::error_code ec;
++  if (enable) {
++    std::filesystem::remove(marker, ec);
++  } else {
++    std::filesystem::create_directories(mod_dir, ec);
++    std::ofstream marker_file(marker);
++    marker_file << "disabled\n";
++  }
++  // Force a rescan on next lookup.
++  {
++    std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++    g_mod_dirs_scanned = false;
++  }
++}
++
++void AfsResetModCache() {
++  // Force rescan: clear index cache and mod cache so the next file open /
++  // launcher refresh picks up new mods and enable/disable changes.
++  {
++    std::lock_guard<std::mutex> lock(g_mod_dirs_mutex);
++    g_mod_dirs_scanned = false;
++    g_mod_dirs_cache.clear();
++  }
++  // A7/A8 (B26): los lectores guardan punteros a estas caches y los usan sin lock (la tabla
++  // virtual de AfsGetVirtualTableFast, el indice de AfsFindEntry). Un clear() los dejaba
++  // colgando si alguien leia durante el reset. Ahora se retiran sin liberar: mover un std::map
++  // no mueve sus nodos, asi que todo puntero ya entregado sigue valido.
++  // ponytail: crece una copia por reset (hoy 2 por arranque, antes del guest); si algun dia se
++  // resetea en plena partida, pasar a snapshots shared_ptr<const T>.
++  static std::vector<std::map<std::string, AfsFileIndex>> retired_index;
++  static std::vector<std::map<std::string, VirtualAfsLayout>> retired_vafs;
++  {
++    std::lock_guard<std::mutex> lock(g_afs_index_mutex);
++    retired_index.push_back(std::move(g_afs_index_cache));
++    g_afs_index_cache.clear();
++  }
++  {
++    std::lock_guard<std::mutex> lock(g_vafs_mutex);
++    retired_vafs.push_back(std::move(g_vafs_cache));
++    g_vafs_cache.clear();
++  }
++}
++
++// Map an EUR (PAL) asset filename to the name the game expects. The game's
++// language filename for English is "data_us.afs" in the US layout but
++// "data_en.afs" in the EUR (PAL) layout; all other language files keep their
++// names (data_fr, data_sp, data_ge, data_it, data_yah, adx_jp). Returns the
++// presented name, or the original if no mapping applies.
++std::string AfsRegionFileName(const std::string& region, const std::string& real_name) {
++  if (region != "eur") {
++    return real_name;
++  }
++  if (real_name == "data_en.afs") {
++    return "data_us.afs";
++  }
++  return real_name;
++}
++
++}  // namespace rex::filesystem
+
+diff --git a/include/rex/filesystem/devices/host_path_entry.h b/include/rex/filesystem/devices/host_path_entry.h
+--- a/include/rex/filesystem/devices/host_path_entry.h
++++ b/include/rex/filesystem/devices/host_path_entry.h
+@@ -43,6 +43,9 @@
+   bool SetCreateTimestamp(uint64_t timestamp) override;
+   bool SetAccessTimestamp(uint64_t timestamp) override;
+   bool SetWriteTimestamp(uint64_t timestamp) override;
++  // Lists this directory on the host once (the device no longer walks the whole
++  // game folder at startup: that took 30 s before the launcher showed).
++  void EnsureChildrenListed() override;
+ 
+  private:
+   friend class HostPathDevice;
+@@ -53,6 +56,7 @@
+   X_STATUS RenameEntryInternal(const std::vector<std::string_view>& path_parts) override;
+ 
+   std::filesystem::path host_path_;
++  bool children_listed_ = false;
+ };
+ 
+ }  // namespace rex::filesystem
+
+diff --git a/src/filesystem/devices/host_path_entry.cpp b/src/filesystem/devices/host_path_entry.cpp
+--- a/src/filesystem/devices/host_path_entry.cpp
++++ b/src/filesystem/devices/host_path_entry.cpp
+@@ -9,17 +9,29 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <cctype>
++#include <algorithm>
+ #include <rex/filesystem/devices/host_path_entry.h>
+ #include <rex/filesystem/devices/host_path_file.h>
+ 
+ #include <rex/filesystem.h>
++#include <rex/filesystem/afs.h>
+ #include <rex/filesystem/device.h>
+ #include <rex/filesystem/devices/host_path_device.h>
++#include <rex/cvar.h>
+ #include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/memory/mapped_memory.h>
+ #include <rex/string.h>
+ 
++// dbz1_audio_jp is defined in src/system/dbz1_audio_jp_flag.cpp (shared storage).
++REXCVAR_DECLARE(bool, dbz1_audio_jp);
++// dbz1_region is defined in src/system/dbz1_region_flag.cpp (shared storage).
++REXCVAR_DECLARE(std::string, dbz1_region);
++// dbz1_diag_logging is defined in src/system/dbz1_diag_flags.cpp (shared runtime).
++REXCVAR_DECLARE(bool, dbz1_diag_logging);
++#include <fstream>
++
+ namespace rex::filesystem {
+ 
+ HostPathEntry::HostPathEntry(Device* device, Entry* parent, const std::string_view path,
+@@ -28,6 +40,21 @@
+ 
+ HostPathEntry::~HostPathEntry() = default;
+ 
++void HostPathEntry::EnsureChildrenListed() {
++  if (children_listed_ || !(attributes_ & kFileAttributeDirectory)) {
++    return;
++  }
++  children_listed_ = true;
++  for (auto& info : rex::filesystem::ListFiles(host_path_)) {
++    if (GetChild(rex::path_to_utf8(info.name))) {
++      continue;  // already created by a lookup
++    }
++    if (auto* child = Create(device_, this, host_path_ / info.name, info)) {
++      children_.push_back(std::unique_ptr<Entry>(child));
++    }
++  }
++}
++
+ HostPathEntry* HostPathEntry::Create(Device* device, Entry* parent,
+                                      const std::filesystem::path& full_path,
+                                      rex::filesystem::FileInfo file_info) {
+@@ -44,8 +71,23 @@
+     if (device->is_read_only()) {
+       entry->attributes_ |= kFileAttributeReadOnly;
+     }
+-    entry->size_ = file_info.total_size;
+-    entry->allocation_size_ = rex::round_up(file_info.total_size, device->bytes_per_sector());
++    // AFS con crecimiento virtual (mods): el guest debe ver el tamano VIRTUAL o las
++    // ultimas entradas desplazadas quedan tras el EOF fisico (ver AfsVirtualSize).
++    // Con un override de fichero completo, el tamano (y la tabla virtual) son los del
++    // fichero del mod, que es el que se abre (ver HostPathEntry::Open / ReadSync).
++    uint64_t size = file_info.total_size;
++    if (full_path.extension() == ".afs") {
++      std::filesystem::path whole_override;
++      std::error_code ec;
++      if (AfsFindModFileOverride(full_path, whole_override)) {
++        const uint64_t override_size = std::filesystem::file_size(whole_override, ec);
++        size = AfsVirtualSize(whole_override, ec ? file_info.total_size : override_size);
++      } else {
++        size = AfsVirtualSize(full_path, file_info.total_size);
++      }
++    }
++    entry->size_ = size;
++    entry->allocation_size_ = rex::round_up(size, device->bytes_per_sector());
+   }
+   return entry;
+ }
+@@ -56,18 +98,107 @@
+     REXFS_ERROR("Attempting to open file for write access on read-only device");
+     return X_STATUS_ACCESS_DENIED;
+   }
++
++  // Audio language override: when Japanese audio is requested, redirect any
++  // English/regional audio file to its Japanese counterpart. US layout uses
++  // adx_us/adx_jp; EUR layout has only adx_jp (the game opens it directly).
++  std::filesystem::path open_path = host_path_;
++  if (REXCVAR_GET(dbz1_audio_jp)) {
++    const std::string fn = open_path.filename().string();
++    if (fn == "adx_us.afs" || fn == "adx_usa.afs") {
++      // Redirect to the Japanese pack. US uses adx_jp, EUR uses adx_jp too
++      // (the only audio file); try adx_jp first.
++      auto jp_candidate = open_path.parent_path() / "adx_jpn.afs";
++      if (std::filesystem::is_regular_file(jp_candidate)) {
++        open_path = jp_candidate;
++      }
++    }
++  }
++
++  // Region naming override: the game hardcodes US-style asset filenames for
++  // the English pack (data_us.afs) regardless of region. The EUR layout names
++  // it data_en.afs; present the EUR file under the name the game expects.
++  if (REXCVAR_GET(dbz1_region) == "eur") {
++    const std::string fn = open_path.filename().string();
++    std::filesystem::path parent = open_path.parent_path();
++    if (fn == "data_us.afs") {
++      open_path = parent / "data_en.afs";
++    }
++  }
++
++  // TEMP diagnostic: log audio and .afs opens to see what EUR requests.
++  // Gated by dbz1_diag_logging so no log file is written in normal play.
++  if (REXCVAR_GET(dbz1_diag_logging)) {
++    static uint32_t diag_open_count = 0;
++    if (diag_open_count < 200) {
++      const std::string fn = open_path.filename().string();
++      if (fn.find("adx") != std::string::npos || fn.find(".afs") != std::string::npos) {
++        ++diag_open_count;
++        std::ofstream diag_file("dbz1_host_opens.log", std::ios::app);
++        if (diag_file) {
++          diag_file << open_path.string() << std::endl;
++        }
++      }
++    }
++  }
++
++  // Mod override (whole file): if a mod provides a full replacement for this
++  // file (mods/<mod>/<filename> or mods/<mod>/us|eu/<filename>), open the mod's
++  // file instead. This is how fan-made packs (e.g. custom music as
++  // opening.sfd/adx_usa.afs/Ending00.sfd) are applied without any overlay or
++  // duplication of the game assets.
++  {
++    std::filesystem::path mod_path;
++    if (AfsFindModFileOverride(open_path, mod_path)) {
++      open_path = mod_path;
++    }
++  }
++
+   auto file_handle = rex::filesystem::FileHandle::OpenExisting(
+-      host_path_, desired_access, static_cast<HostPathDevice*>(device_)->allow_share_delete());
++      open_path, desired_access, static_cast<HostPathDevice*>(device_)->allow_share_delete());
+   if (!file_handle) {
++    REXFS_ERROR("Open FAILED: guest={} host={}", path(), rex::path_to_utf8(open_path));
+     // TODO(benvanik): pick correct response.
+     return X_STATUS_NO_SUCH_FILE;
+   }
++  // dbz3: opens are counted in the AFS I/O summary (an open storm on a slow
++  // disk is a red flag; the guest normally opens each container once).
++  AfsIoRecordOpen();
++  // dbz3: los videos (intro, creditos) se abren una vez por reproduccion; dejar
++  // constancia en el log ayuda a diagnosticar cuelgues al reproducirlos (issue #19,
++  // creditos en negro en Linux).
++  {
++    std::string ext = open_path.extension().string();
++    std::transform(ext.begin(), ext.end(), ext.begin(),
++                   [](unsigned char c) { return char(std::tolower(c)); });
++    if (ext == ".sfd") {
++      std::error_code size_ec;
++      const auto bytes = std::filesystem::file_size(open_path, size_ec);
++      REXFS_INFO("dbz3: video abierto: guest={} host={} ({} MB)", path(),
++                 rex::path_to_utf8(open_path), size_ec ? 0 : uint64_t(bytes >> 20));
++    }
++  }
+   *out_file = new HostPathFile(desired_access, this, std::move(file_handle));
+   return X_STATUS_SUCCESS;
+ }
+ 
+ std::unique_ptr<memory::MappedMemory> HostPathEntry::OpenMapped(memory::MappedMemory::Mode mode,
+                                                                 size_t offset, size_t length) {
++  // Mapped AFS reads bypass HostPathFile::ReadSync. Keep them in the same
++  // diagnostic trace so select-screen composites and other mapped entries are
++  // visible during roster/stage captures.
++  if (REXCVAR_GET(dbz1_diag_logging) && host_path_.extension() == ".afs") {
++    uint64_t entry_start = 0, entry_size = 0;
++    const int entry_index = AfsFindEntry(host_path_, offset, entry_start, entry_size);
++    if (entry_index >= 0) {
++      std::ofstream diag_file("dbz1_afs_reads.log", std::ios::app);
++      if (diag_file) {
++        diag_file << host_path_.filename().string() << " mapped entry=" << entry_index
++                  << std::hex << " off=0x" << offset << " n=0x" << length << " eoff=0x"
++                  << entry_start << " esize=0x" << entry_size << std::dec << std::endl;
++      }
++    }
++  }
+   return memory::MappedMemory::Open(host_path_, mode, offset, length);
+ }
+ 
+@@ -143,8 +274,11 @@
+     return;
+   }
+   if (file_info.type == rex::filesystem::FileInfo::Type::kFile) {
+-    size_ = file_info.total_size;
+-    allocation_size_ = rex::round_up(file_info.total_size, device()->bytes_per_sector());
++    const uint64_t size = host_path_.extension() == ".afs"
++                              ? AfsVirtualSize(host_path_, file_info.total_size)
++                              : file_info.total_size;
++    size_ = size;
++    allocation_size_ = rex::round_up(size, device()->bytes_per_sector());
+   }
+ }
+ 
+
+diff --git a/src/filesystem/devices/host_path_file.cpp b/src/filesystem/devices/host_path_file.cpp
+--- a/src/filesystem/devices/host_path_file.cpp
++++ b/src/filesystem/devices/host_path_file.cpp
+@@ -11,9 +11,172 @@
+ 
+ #include <rex/filesystem/devices/host_path_entry.h>
+ #include <rex/filesystem/devices/host_path_file.h>
++#include <rex/filesystem/afs.h>
++#include <rex/cvar.h>
++#include <rex/logging.h>
++
++#include <algorithm>
++#include <chrono>
++#include <cstring>
++#include <fstream>
++
++// dbz1_diag_logging is defined in src/system/dbz1_diag_flags.cpp (shared runtime).
++REXCVAR_DECLARE(bool, dbz1_diag_logging);
++// dbz3 I/O diagnostics/readahead cvars are defined in src/filesystem/afs.cpp.
++REXCVAR_DECLARE(bool, dbz3_io_logging);
++REXCVAR_DECLARE(bool, dbz3_io_readahead);
++REXCVAR_DECLARE(int32_t, dbz3_io_readahead_kb);
++
++
++
++// dbz3 - sequential readahead for AFS containers.
++//
++// Host reads are synchronous (one ReadFile per guest read), so a burst of small
++// sequential reads -- loading screens and ADX audio streaming do hundreds per
++// transition -- turns into one disk seek per read. On a mechanical drive that is
++// exactly the "va lento / tirones" profile users report. When the guest reads
++// sequentially inside a container, we read a bigger chunk once and serve the
++// following reads from RAM (bounded per stream, adaptive 256 KB .. _kb). Purely
++// a cache: the bytes come from the same file at the same offsets, so the result
++// is identical; it is skipped entirely while mods are installed (their reads are
++// remapped) and can be turned off with `dbz3_io_readahead=false`.
++REXCVAR_DEFINE_BOOL(dbz3_io_readahead, true, "DBZ3/Dev",
++                    "Read AFS containers ahead of the guest (slow disks)");
++REXCVAR_DEFINE_INT32(dbz3_io_readahead_kb, 2048, "DBZ3/Dev",
++                     "Maximum readahead window per AFS container, in KB");
+ 
+ namespace rex::filesystem {
+ 
++namespace {
++
++constexpr size_t kReadaheadStreams = 4;
++constexpr size_t kReadaheadMinChunk = 256 * 1024;
++constexpr size_t kReadaheadMaxChunk = 64 * 1024 * 1024;
++
++int64_t IoNowNs() {
++  return std::chrono::duration_cast<std::chrono::nanoseconds>(
++             std::chrono::steady_clock::now().time_since_epoch())
++      .count();
++}
++
++struct ReadaheadStream {
++  std::filesystem::path path;
++  std::vector<uint8_t> buffer;
++  uint64_t window_start = 0;  // file offset of buffer[0]
++  size_t window_size = 0;     // valid bytes in buffer
++  uint64_t last_end = 0;      // end offset of the last request served
++  size_t chunk = kReadaheadMinChunk;
++  uint64_t stamp = 0;
++};
++
++std::mutex g_rh_mutex;
++ReadaheadStream g_rh[kReadaheadStreams];
++uint64_t g_rh_stamp = 0;
++
++// Caller holds g_rh_mutex. Returns the stream for `path`, reusing the least
++// recently used slot when there is no entry yet.
++ReadaheadStream* ReadaheadStreamFor(const std::filesystem::path& path) {
++  ReadaheadStream* oldest = &g_rh[0];
++  for (auto& stream : g_rh) {
++    if (stream.path == path) {
++      return &stream;
++    }
++    if (stream.stamp < oldest->stamp) {
++      oldest = &stream;
++    }
++  }
++  oldest->path = path;
++  oldest->buffer.clear();
++  oldest->buffer.shrink_to_fit();
++  oldest->window_start = 0;
++  oldest->window_size = 0;
++  oldest->last_end = 0;
++  oldest->chunk = kReadaheadMinChunk;
++  return oldest;
++}
++
++void ReadaheadInvalidate(const std::filesystem::path& path) {
++  std::lock_guard<std::mutex> lock(g_rh_mutex);
++  for (auto& stream : g_rh) {
++    if (stream.path == path) {
++      stream.buffer.clear();
++      stream.window_size = 0;
++      stream.last_end = 0;
++    }
++  }
++}
++
++// Serves [offset, offset+size) from the container's readahead window, refilling
++// it with one bigger read when the access is sequential. Returns true when the
++// request was answered from the cache (got bytes, possibly short at EOF); false
++// means "take the normal path" (disabled, first access, random seek, or a read
++// error/EOF that the caller must report exactly like before).
++bool ReadaheadRead(const std::filesystem::path& path, FileHandle& file, uint64_t file_size,
++                   uint64_t offset, uint8_t* dst, size_t size, size_t& got) {
++  if (!REXCVAR_GET(dbz3_io_readahead) || size == 0) {
++    return false;
++  }
++  const uint64_t limit_kb = uint64_t(REXCVAR_GET(dbz3_io_readahead_kb));
++  if (limit_kb == 0) {
++    return false;
++  }
++  const size_t max_chunk = size_t(std::min<uint64_t>(limit_kb * 1024, kReadaheadMaxChunk));
++
++  std::lock_guard<std::mutex> lock(g_rh_mutex);
++  ReadaheadStream* stream = ReadaheadStreamFor(path);
++  stream->stamp = ++g_rh_stamp;
++
++  // 1) The request fits in the window we already have in RAM.
++  if (stream->window_size && offset >= stream->window_start &&
++      offset + size <= stream->window_start + stream->window_size) {
++    std::memcpy(dst, stream->buffer.data() + (offset - stream->window_start), size);
++    stream->last_end = offset + size;
++    got = size;
++    return true;
++  }
++
++  // 2) Not sequential (or nothing cached): drop the window and let the normal
++  //    path serve this read. The next read decides whether to read ahead.
++  if (offset != stream->last_end) {
++    stream->window_size = 0;
++    stream->last_end = offset + size;
++    return false;
++  }
++
++  // 3) Sequential: read one bigger chunk and serve the request from it.
++  size_t chunk = std::min(max_chunk, stream->chunk);
++  if (file_size) {
++    if (offset >= file_size) {
++      stream->window_size = 0;
++      stream->last_end = offset + size;
++      return false;
++    }
++    chunk = size_t(std::min<uint64_t>(chunk, file_size - offset));
++  }
++  if (chunk < size) {
++    chunk = size;
++  }
++  stream->buffer.resize(chunk);
++  size_t read = 0;
++  if (!file.Read(size_t(offset), stream->buffer.data(), chunk, &read)) {
++    stream->window_size = 0;
++    return false;
++  }
++  stream->buffer.resize(read);
++  stream->window_start = offset;
++  stream->window_size = read;
++  stream->chunk = std::min(max_chunk, chunk * 2);
++  stream->last_end = offset + size;
++  const size_t served = std::min(size, read);
++  if (served) {
++    std::memcpy(dst, stream->buffer.data(), served);
++  }
++  got = served;
++  return served > 0;
++}
++
++}  // namespace
++
+ HostPathFile::HostPathFile(uint32_t file_access, HostPathEntry* entry,
+                            std::unique_ptr<rex::filesystem::FileHandle> file_handle)
+     : File(file_access, entry), file_handle_(std::move(file_handle)) {}
+@@ -30,11 +193,193 @@
+     return X_STATUS_ACCESS_DENIED;
+   }
+ 
+-  if (file_handle_->Read(byte_offset, buffer.data(), buffer.size(), out_bytes_read)) {
+-    return X_STATUS_SUCCESS;
+-  } else {
++  const bool io_logging = REXCVAR_GET(dbz3_io_logging);
++  const int64_t time_begin = io_logging ? IoNowNs() : 0;
++  const bool diag = REXCVAR_GET(dbz1_diag_logging);
++
++  HostPathEntry* host_entry = entry() ? static_cast<HostPathEntry*>(entry()) : nullptr;
++  const std::filesystem::path* host_path = host_entry ? &host_entry->host_path() : nullptr;
++  const bool is_afs = host_path && host_path->extension() == ".afs";
++  // With no mod installed there is no override and no virtual table to consult:
++  // the whole lookup block below is skipped. It used to build a map key string
++  // per lookup, take two locks and -- for data_cmn.afs -- copy the complete
++  // virtual table on every read.
++  const bool has_mods = is_afs && AfsModsPresent();
++  int entry_index = -1;
++  // 1.4.3 EX: true si la lectura fisica de abajo es identica a la del AFS sin
++  // mods (este AFS no tiene entradas que crecen y la entrada no tiene override).
++  // Entonces puede usar el readahead aunque haya mods instalados: antes, con el
++  // pack de personajes (casi todos los jugadores), cada lectura iba al disco.
++  bool identity_read = !has_mods;
++
++  if (host_entry && (diag || has_mods)) {
++    // v1.4.1: la tabla virtual y los offsets se calculan sobre el fichero que de verdad
++    // esta abierto. Con un override de fichero completo (p. ej. un pack de musica que
++    // trae su propio adx_usa.afs con otra disposicion) el handle es el del mod; antes la
++    // tabla se construia con el AFS original y, en cuanto otro mod anadia entradas a ese
++    // AFS (las voces de los personajes nuevos), se leia el pack con los offsets del
++    // original: la musica salia vacia ("con el mod de personajes se me quita la musica").
++    const std::filesystem::path& path = file_handle_->path();
++
++    // TEMP diagnostic: log every AFS read mapped to its entry index, so a play
++    // session can reveal which data_cmn/data_eng entries each character/stage
++    // loads (roster -> bin mapping). Gated by dbz1_diag_logging (F10/dev
++    // toggle) so no file is written in normal play. Writes dbz1_afs_reads.log.
++    if (diag) {
++      uint64_t entry_start = 0, entry_size = 0;
++      entry_index = AfsFindEntry(path, byte_offset, entry_start, entry_size);
++      if (entry_index >= 0) {
++        std::ofstream diag_file("dbz1_afs_reads.log", std::ios::app);
++        if (diag_file) {
++          diag_file << path.filename().string() << " entry=" << entry_index << std::hex
++                    << " off=0x" << byte_offset << " n=0x" << buffer.size() << " eoff=0x"
++                    << entry_start << " esize=0x" << entry_size << std::dec << std::endl;
++        }
++      }
++    }
++
++    if (has_mods) {
++      // Virtual mid-insert AFS table: presents a consistent AFS table where
++      // overridden entries larger than their slot grow in place (like a rebuilt
++      // AFS). The guest then allocates a buffer large enough for the mod bin, and
++      // data reads are served consistently: every byte range is translated to the
++      // physical file (or the override), and anything outside an entry (header,
++      // gap, pad, EOF) is served as zeros -- NEVER as a physical read at a stale
++      // offset, which would pull garbage from the middle of another entry and
++      // crash the guest's sub-block parser.
++      // Cualquier AFS (data_cmn, data_eng...): solo hay traduccion si ese AFS tiene
++      // overrides que CRECEN (any_growth); si no, se cae a la ruta normal.
++      {
++        bool any_growth = false;
++        const std::vector<uint8_t>* vtable = AfsGetVirtualTableFast(path, any_growth);
++        identity_read = !any_growth;
++        if (any_growth && vtable) {
++          size_t served = 0;
++          uint64_t off = byte_offset;
++          const uint64_t end = byte_offset + buffer.size();
++          const size_t vh_size = vtable->size();
++          while (off < end) {
++            std::filesystem::path src;
++            uint64_t src_off = 0, run = 0;
++            uint64_t chunk;
++            if (off < vh_size) {
++              // Header+table region: serve the virtual table bytes.
++              chunk = std::min<uint64_t>(vh_size - off, end - off);
++              std::memcpy(buffer.data() + served, vtable->data() + off, size_t(chunk));
++            } else if (AfsVirtualRange(path, off, src, src_off, run) && run > 0) {
++              chunk = std::min(run, end - off);
++              if (src.empty()) {
++                // Gap/pad region: zeros (never leak physical bytes).
++                std::memset(buffer.data() + served, 0, size_t(chunk));
++              } else if (src == path) {
++                size_t got = 0;
++                if (!file_handle_->Read(src_off, buffer.data() + served, size_t(chunk), &got)) {
++                  got = 0;
++                }
++                if (got < chunk) {
++                  std::memset(buffer.data() + served + got, 0, size_t(chunk - got));
++                }
++              } else {
++                std::ifstream mod_file(src, std::ios::binary);
++                if (mod_file) {
++                  mod_file.seekg(std::streamoff(src_off), std::ios::beg);
++                  mod_file.read(reinterpret_cast<char*>(buffer.data() + served),
++                                std::streamsize(chunk));
++                  const size_t got = size_t(mod_file.gcount());
++                  if (got < chunk) {
++                    std::memset(buffer.data() + served + got, 0, size_t(chunk - got));
++                  }
++                } else {
++                  std::memset(buffer.data() + served, 0, size_t(chunk));
++                }
++              }
++            } else {
++              // Past the virtual end of the AFS: zeros.
++              chunk = end - off;
++              std::memset(buffer.data() + served, 0, size_t(chunk));
++            }
++            off += chunk;
++            served += size_t(chunk);
++          }
++          if (out_bytes_read) {
++            *out_bytes_read = served;
++          }
++          return served > 0 ? X_STATUS_SUCCESS : X_STATUS_END_OF_FILE;
++        }
++      }
++
++      uint64_t entry_start = 0, entry_size = 0;
++      const int mod_entry = AfsFindEntry(path, byte_offset, entry_start, entry_size);
++      if (entry_index < 0) {
++        entry_index = mod_entry;
++      }
++      if (mod_entry >= 0) {
++        std::filesystem::path mod_path;
++        if (AfsFindModOverride(path, mod_entry, mod_path)) {
++          std::ifstream mod_file(mod_path, std::ios::binary);
++          if (mod_file) {
++            uint64_t mod_offset = byte_offset - entry_start;
++            const size_t to_read = buffer.size();
++            mod_file.seekg(std::streamoff(mod_offset), std::ios::beg);
++            mod_file.read(reinterpret_cast<char*>(buffer.data()), std::streamsize(to_read));
++            size_t got = mod_file.gcount() > 0 ? size_t(mod_file.gcount()) : 0;
++            if (out_bytes_read) {
++              *out_bytes_read = got;
++            }
++            return got > 0 ? X_STATUS_SUCCESS : X_STATUS_END_OF_FILE;
++          }
++        }
++      }
++    }
++  }
++
++  // Se mide SIEMPRE (dos lecturas de reloj, nanosegundos): ademas de la
++  // instrumentacion opcional, alimenta el aviso de disco lento, que tiene que
++  // salir en el log normal (una linea por sesion) sin que el usuario active nada.
++  const int64_t time_pre = IoNowNs();
++
++  // Physical read, with the sequential readahead cache in front of it (only for
++  // AFS containers without mods, where a byte offset maps 1:1 to the file). The
++  // cache is keyed by the file the handle actually opened, and only used when it
++  // is the same file as the entry (region/audio remaps open a different one, and
++  // then the entry size would not describe it).
++  size_t got = 0;
++  bool from_cache = false;
++  const std::filesystem::path& phys_path = file_handle_->path();
++  if (is_afs && identity_read && host_path && *host_path == phys_path &&
++      ReadaheadRead(phys_path, *file_handle_, host_entry->size(), byte_offset, buffer.data(),
++                    buffer.size(), got)) {
++    from_cache = true;
++  } else if (!file_handle_->Read(byte_offset, buffer.data(), buffer.size(), &got)) {
++    if (out_bytes_read) {
++      *out_bytes_read = 0;
++    }
++    if (io_logging) {
++      const int64_t now = IoNowNs();
++      AfsIoRecordRead({host_path, entry_index, byte_offset, buffer.size(),
++                       uint64_t(time_pre - time_begin), uint64_t(now - time_pre), false});
++    }
+     return X_STATUS_END_OF_FILE;
+   }
++
++  // The original code passed `out_bytes_read` straight to FileHandle::Read; now
++  // the count goes through a local (readahead may answer without touching the
++  // file), so it MUST be written back or the caller reads uninitialized memory
++  // and the guest hangs on its first container read.
++  if (out_bytes_read) {
++    *out_bytes_read = got;
++  }
++  const int64_t time_after = IoNowNs();
++  if (io_logging) {
++    AfsIoRecordRead({host_path, entry_index, byte_offset, buffer.size(),
++                     uint64_t(time_pre - time_begin),
++                     from_cache ? 0 : uint64_t(time_after - time_pre), from_cache});
++  }
++  if (!from_cache && host_path) {
++    // Aviso de disco lento (siempre activo; UNA linea por sesion como maximo).
++    AfsIoNoteSlowRead(*host_path, uint64_t(time_after - time_pre));
++  }
++  return X_STATUS_SUCCESS;
+ }
+ 
+ X_STATUS HostPathFile::WriteSync(std::span<const uint8_t> buffer, size_t byte_offset,
+@@ -44,6 +389,7 @@
+     return X_STATUS_ACCESS_DENIED;
+   }
+ 
++  ReadaheadInvalidate(file_handle_->path());
+   if (file_handle_->Write(byte_offset, buffer.data(), buffer.size(), out_bytes_written)) {
+     return X_STATUS_SUCCESS;
+   } else {
+@@ -56,6 +402,7 @@
+     return X_STATUS_ACCESS_DENIED;
+   }
+ 
++  ReadaheadInvalidate(file_handle_->path());
+   if (file_handle_->SetLength(length)) {
+     return X_STATUS_SUCCESS;
+   } else {
+
+diff --git a/src/filesystem/CMakeLists.txt b/src/filesystem/CMakeLists.txt
+--- a/src/filesystem/CMakeLists.txt
++++ b/src/filesystem/CMakeLists.txt
+@@ -2,6 +2,7 @@
+     device.cpp
+     entry.cpp
+     virtual_file_system.cpp
++    afs.cpp
+     devices/disc_image_device.cpp
+     devices/disc_image_entry.cpp
+     devices/disc_image_file.cpp

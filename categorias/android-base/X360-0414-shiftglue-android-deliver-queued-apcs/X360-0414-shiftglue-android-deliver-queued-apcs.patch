@@ -1,0 +1,41 @@
+From d5110a5d95e8954c7b41c3be5e62206b6c972f77 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Thu, 1 Oct 2026 01:59:50 -0600
+Subject: [PATCH] fix(android): deliver queued apcs to their thread
+
+Android queued user callbacks with sigqueue(tid, ...), but sigqueue
+takes a process id, so the signal never reached the thread (ESRCH):
+every APC the guest queued, an overlapped read's completion routine
+among them, was dropped. Bionic has pthread_sigqueue from API 29,
+below the supported minimum, so Android uses it as Linux does.
+
+Tests: Android arm64 emulator; no delivery failures during a session
+(EINVAL remains only for threads already exiting at shutdown);
+fh1-buy-car passes three consecutive runs on --gpu_backend=null
+---
+ src/core/threading_posix.cpp | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/src/core/threading_posix.cpp b/src/core/threading_posix.cpp
+index 84cb51bb..97b05e39 100644
+--- a/src/core/threading_posix.cpp
++++ b/src/core/threading_posix.cpp
+@@ -920,12 +920,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
+ #else
+     sigval value{};
+     value.sival_ptr = this;
+-#if REX_PLATFORM_ANDROID
+-    int result = sigqueue(pthread_gettid_np(thread_),
+-                          GetSystemSignal(SignalType::kThreadUserCallback), value);
+-#else
++    // sigqueue takes a process id, so on Android it never reached the thread
++    // (ESRCH): every queued APC, the completion routine of an overlapped
++    // read among them, was dropped. Bionic has pthread_sigqueue from API 29.
+     int result = pthread_sigqueue(thread_, GetSystemSignal(SignalType::kThreadUserCallback), value);
+-#endif
+ #endif
+     if (result != 0) {
+       REXSYS_WARN("QueueUserCallback: signal delivery failed ({})", result);
+-- 
+2.56.1
+
