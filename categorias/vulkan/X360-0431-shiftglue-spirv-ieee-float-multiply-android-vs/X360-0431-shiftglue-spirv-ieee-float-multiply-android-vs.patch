@@ -1,0 +1,96 @@
+From 884b0c5c895d4259f12cd0283d41f7015564692a Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Fri, 9 Oct 2026 19:03:34 -0600
+Subject: [PATCH] perf(spirv): multiply as ieee floats in android vertex
+ shaders
+
+The Direct3D 9 rule (0 * anything = 0) costs a minimum, a compare and
+a select for every product, which was most of a typical FH1 vertex
+shader on the Adreno 740, and vertex shading is about 3 ms of the
+Odin's 14 ms replay. spirv_ieee_vertex_math (Android default) drops the
+rule in vertex shaders; products stay unfused so the depth prepass and
+the scene still compute the same positions.
+
+Tests: Odin frame-600 replay 14.19 to 13.87 ms (two pairs), and it,
+free-roam-2000, race-4500, photo-1440 and title-400 replay
+byte-identical with and without the rule; shadows drive within noise
+---
+ .../rex/graphics/pipeline/shader/spirv_translator.h |  2 ++
+ src/graphics/pipeline/shader/spirv_translator.cpp   | 13 +++++++++++++
+ .../pipeline/shader/spirv_translator_alu.cpp        |  9 +++++++--
+ 3 files changed, 22 insertions(+), 2 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/spirv_translator.h b/include/rex/graphics/pipeline/shader/spirv_translator.h
+index a89fb923..5f8bab8e 100644
+--- a/include/rex/graphics/pipeline/shader/spirv_translator.h
++++ b/include/rex/graphics/pipeline/shader/spirv_translator.h
+@@ -806,6 +806,8 @@ class SpirvShaderTranslator : public ShaderTranslator {
+   bool is_depth_only_fragment_shader_ = false;
+   // spirv_fast_pixel_math for the current (pixel) shader.
+   bool fast_pixel_math_ = false;
++  // spirv_ieee_vertex_math for the current (vertex) shader: no multiply rule.
++  bool ieee_math_ = false;
+ 
+   std::unique_ptr<SpirvBuilder> builder_;
+ 
+diff --git a/src/graphics/pipeline/shader/spirv_translator.cpp b/src/graphics/pipeline/shader/spirv_translator.cpp
+index b771a9a0..14d1bea1 100644
+--- a/src/graphics/pipeline/shader/spirv_translator.cpp
++++ b/src/graphics/pipeline/shader/spirv_translator.cpp
+@@ -37,6 +37,18 @@ REXCVAR_DEFINE_BOOL(vulkan_bindless_textures, REX_PLATFORM_ANDROID, "GPU/Vulkan"
+                     "per-draw indices instead of per-draw descriptor sets and pushes, on devices "
+                     "with Vulkan 1.2 descriptor indexing (RECORDER_PER_DRAW_BACKLOG PD-4)")
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++// On Android: the rule was most of a typical FH1 vertex shader on the
++// Adreno 740 (a depth-only one: 81 multiplies, 88 compares, 94 selects and 81
++// minimums). Without it the Odin 2 Portal's frame-600 replay falls from 14.19
++// to 13.87 ms, and that frame, free roam, a race, photo mode and the title
++// replay byte-identical.
++REXCVAR_DEFINE_BOOL(spirv_ieee_vertex_math, REX_PLATFORM_ANDROID, "GPU",
++                    "Vulkan: vertex shaders multiply as IEEE floats, without the Direct3D 9 "
++                    "rule that 0 * anything = 0 (a compare and a select per product). "
++                    "Products stay unfused, so positions match between passes; a 0 * Inf "
++                    "vertex comes out NaN")
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++
+ // On Android: the Odin 2 Portal's 1x drive GPU frame falls about 4 ms (36 to
+ // 32), with only scattered pixels of foliage and shadow noise changing. That
+ // was with plain IEEE products, whose 0 * Inf = NaN smeared the scene (#403);
+@@ -307,6 +319,7 @@ void SpirvShaderTranslator::StartTranslation() {
+   fast_pixel_math_ = REXCVAR_GET(spirv_fast_pixel_math) && is_pixel_shader() &&
+                      !current_shader().writes_depth();
+   builder_->allow_contraction = fast_pixel_math_;
++  ieee_math_ = REXCVAR_GET(spirv_ieee_vertex_math) && is_vertex_shader();
+   std::fill(std::begin(spec_texture_signs_), std::end(spec_texture_signs_), spv::NoResult);
+ 
+   builder_->addCapability(IsSpirvTessEvalShader() ? spv::CapabilityTessellation
+diff --git a/src/graphics/pipeline/shader/spirv_translator_alu.cpp b/src/graphics/pipeline/shader/spirv_translator_alu.cpp
+index b5bb9cec..56ba4e7e 100644
+--- a/src/graphics/pipeline/shader/spirv_translator_alu.cpp
++++ b/src/graphics/pipeline/shader/spirv_translator_alu.cpp
+@@ -26,6 +26,9 @@ spv::Id SpirvShaderTranslator::ZeroIfAnyOperandIsZero(spv::Id value, spv::Id ope
+                                                       spv::Id operand_1_abs) {
+   EnsureBuildPointAvailable();
+   int num_components = builder_->getNumComponents(value);
++  if (ieee_math_) {
++    return value;
++  }
+   if (fast_pixel_math_) {
+     return ZeroIfNan(value, num_components);
+   }
+@@ -208,8 +211,10 @@ spv::Id SpirvShaderTranslator::ProcessVectorAluOperation(
+       spv::Id result = builder_->createNoContractionBinOp(spv::OpFMul, result_type,
+                                                           multiplicands[0], multiplicands[1]);
+       uint32_t multiplicands_different =
+-          used_result_components &
+-          ~instr.vector_operands[0].GetIdenticalComponents(instr.vector_operands[1]);
++          ieee_math_ ? 0u
++                     : used_result_components &
++                           ~instr.vector_operands[0].GetIdenticalComponents(
++                               instr.vector_operands[1]);
+       if (multiplicands_different && !fast_pixel_math_) {
+         // Shader Model 3: +0 or denormal * anything = +-0.
+         spv::Id different_operands[2] = {multiplicands[0], multiplicands[1]};
+-- 
+2.56.1
+

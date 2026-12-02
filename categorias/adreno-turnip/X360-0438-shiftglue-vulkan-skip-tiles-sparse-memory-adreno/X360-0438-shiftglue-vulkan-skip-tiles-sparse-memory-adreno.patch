@@ -1,0 +1,197 @@
+From afa9c5ba96c33042f0cbf70dc4368cc1a0485294 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Wed, 14 Oct 2026 04:15:34 -0600
+Subject: [PATCH] perf(vulkan): skip later tiles early and use sparse memory on
+ adreno 740
+
+- fh1_untile_early_skip drops a later predicated tile's draw at the
+  start of IssueDraw instead of after its setup (NN-2.1).
+- vulkan_sparse_shared_memory_turnip is now 0 never, 1 the Adreno 740
+  only (default), 2 every Adreno: on the Odin the sparse mirror saves
+  292 MB of device memory and renders the same (NN-6.1).
+- Counters for render passes and for buffer uploads that split a pass,
+  by kind, kept from the rejected upload hoist (GPU pass P1).
+---
+ include/rex/graphics/shared_memory.h          |  1 +
+ .../rex/graphics/vulkan/command_processor.h   |  1 +
+ src/graphics/vulkan/command_processor.cpp     | 21 +++++++++
+ src/graphics/vulkan/shared_memory.cpp         | 46 +++++++++++++++++--
+ 4 files changed, 66 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/graphics/shared_memory.h b/include/rex/graphics/shared_memory.h
+index 0020eda7..76cbdf43 100644
+--- a/include/rex/graphics/shared_memory.h
++++ b/include/rex/graphics/shared_memory.h
+@@ -107,6 +107,7 @@ class SharedMemory {
+   const UploadStats& upload_stats(UploadKind kind) const {
+     return upload_stats_[size_t(kind)];
+   }
++  UploadKind upload_kind() const { return upload_kind_; }
+ 
+   // Command-processor thread only. Copy CPU-authoritative bytes, rejecting any
+   // GPU-written page and leaving destination unchanged on rejection. Callers
+diff --git a/include/rex/graphics/vulkan/command_processor.h b/include/rex/graphics/vulkan/command_processor.h
+index 9cbcd6e1..81217f3c 100644
+--- a/include/rex/graphics/vulkan/command_processor.h
++++ b/include/rex/graphics/vulkan/command_processor.h
+@@ -286,6 +286,7 @@ class VulkanCommandProcessor : public CommandProcessor {
+   bool IsFh1RenderingOpen(uint64_t id) const {
+     return in_render_pass_ && id && current_fh1_rendering_id_ == id;
+   }
++  bool in_render_pass() const { return in_render_pass_; }
+   system::GraphicsShaderTranslationObserver GetShaderTranslationObserver() const;
+   // Submits the open submission, waits for every queue operation and reopens
+   // the submission if one was open (FH1 resolve read-backs).
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 9897bb14..1119aff1 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -75,6 +75,11 @@ REXCVAR_DEFINE_INT32(fh1_debug_untile, 0, "GPU",
+                      "fh1_untile_predicated_tiling diagnostics: 1 keeps the first tile's "
+                      "predication, 2 draws the later tiles too")
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++REXCVAR_DEFINE_BOOL(fh1_untile_early_skip, true, "GPU",
++                    "fh1_untile_predicated_tiling: drop a later tile's draw at the start of "
++                    "IssueDraw instead of after its shaders, primitives, samplers and textures "
++                    "were set up (NN-2.1)")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ REXCVAR_DEFINE_INT32(fh1_untile_height, 720, "GPU",
+                      "The screen height in guest pixels the untiled first tile renders "
+                      "(fh1_untile_predicated_tiling)")
+@@ -4470,6 +4475,7 @@ void VulkanCommandProcessor::SubmitBarriersAndEnterRenderTargetCacheRenderPass(
+     }
+     in_render_pass_ = false;
+   }
++  PERF_counter_inc(kGpuRenderings);
+ 
+   current_render_pass_ = use_dynamic_rendering ? VK_NULL_HANDLE : render_pass;
+   current_framebuffer_ = framebuffer;
+@@ -4544,6 +4550,7 @@ void VulkanCommandProcessor::SubmitBarriersAndEnterRenderTargetCacheRenderPass(
+     }
+     in_render_pass_ = false;
+   }
++  PERF_counter_inc(kGpuRenderings);
+ 
+   current_render_pass_ = use_dynamic_rendering ? VK_NULL_HANDLE : render_pass;
+   current_framebuffer_ = framebuffer;
+@@ -4622,6 +4629,7 @@ void VulkanCommandProcessor::SubmitBarriersAndBeginFh1Rendering(
+   }
+   EndRenderPass();
+   deferred_command_buffer_.CmdVkBeginRendering(&rendering_info);
++  PERF_counter_inc(kGpuRenderings);
+   const char* const next_rendering_label = next_rendering_label_;
+   next_rendering_label_ = nullptr;
+   if (debug_labels_) {
+@@ -5169,6 +5177,18 @@ bool VulkanCommandProcessor::IssueDrawImpl(xenos::PrimitiveType prim_type, uint3
+     return IssueCopy();
+   }
+ 
++  // A later tile's draw under fh1_untile_predicated_tiling is dropped further
++  // down anyway (the first tile drew its objects over the whole height); the
++  // setup between here and there only fed the skipped draw.
++  if (untile_tiling_ && REXCVAR_GET(fh1_untile_early_skip) &&
++      regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_y_offset && TilingPassOfSelect() != 0 &&
++      !(REXCVAR_GET(fh1_debug_untile) & 2)) {
++    fh1_native_executor_->CountEvent("untile_skipped_draw");
++    PERF_counter_inc(kFh1UntileSkippedDraws);
++    ++untile_skipped_draws_;
++    return true;
++  }
++
+   bool surface_pitch_is_zero = regs.Get<reg::RB_SURFACE_INFO>().surface_pitch == 0;
+ 
+   const ui::vulkan::VulkanDevice::Properties& device_properties = GetVulkanDevice()->properties();
+@@ -6048,6 +6068,7 @@ bool VulkanCommandProcessor::IssueDrawImpl(xenos::PrimitiveType prim_type, uint3
+         vertex_buffers_in_sync_[vfetch_index >> 6] |= vfetch_bit;
+         continue;
+       }
++      SharedMemory::UploadKindScope upload_kind(*shared_memory_, SharedMemory::UploadKind::kVertex);
+       if (!shared_memory_->RequestRange(vfetch_constant.address << 2, vfetch_constant.size << 2)) {
+         REXGPU_ERROR(
+             "Failed to request vertex buffer at 0x{:08X} (size {}) in the shared "
+diff --git a/src/graphics/vulkan/shared_memory.cpp b/src/graphics/vulkan/shared_memory.cpp
+index fc2be701..2ed8b5a3 100644
+--- a/src/graphics/vulkan/shared_memory.cpp
++++ b/src/graphics/vulkan/shared_memory.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include <algorithm>
+ #include <cstring>
++#include <string_view>
+ #include <utility>
+ #include <vector>
+ 
+@@ -22,11 +23,17 @@
+ #include <rex/graphics/vulkan/fh1_native_executor.h>
+ #include <rex/logging.h>
+ #include <rex/math.h>
++#include <rex/perf/counter.h>
+ #include <rex/ui/vulkan/util.h>
+ 
+ REXCVAR_DEFINE_BOOL(vulkan_sparse_shared_memory, true, "GPU/Vulkan",
+                     "Use sparse shared memory on Vulkan")
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++REXCVAR_DEFINE_UINT32(vulkan_sparse_shared_memory_turnip, 1, "GPU/Vulkan",
++                      "Sparse shared memory on Turnip: 0 never, 1 on the Adreno 740 only "
++                      "(checked with Turnip gen8-v37, NN-6.1), 2 on every Adreno")
++    .range(0, 2)
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+ 
+ namespace rex::graphics::vulkan {
+ 
+@@ -64,9 +71,25 @@ bool VulkanSharedMemory::Initialize() {
+   buffer_create_info.queueFamilyIndexCount = 0;
+   buffer_create_info.pQueueFamilyIndices = nullptr;
+   // Turnip (Mesa, loaded on Android through android_gpu_driver) advertises
+-  // sparse residency, but resolves written into the sparse buffer read back
+-  // as zeros on the Adreno 740, so the whole frame came out black.
+-  const bool sparse_broken = vulkan_device->properties().driverID == VK_DRIVER_ID_MESA_TURNIP;
++  // sparse residency. With an older Turnip, resolves written into the sparse
++  // buffer read back as zeros on the Adreno 740, so the whole frame came out
++  // black; with the bundled gen8-v37 the Odin 2 (Adreno 740) race renders as
++  // with a dense buffer and its device memory falls by 290 MB (NN-6.1). Other
++  // Adrenos have not been checked, so they keep the dense buffer by default.
++  bool sparse_broken = false;
++  if (vulkan_device->properties().driverID == VK_DRIVER_ID_MESA_TURNIP) {
++    switch (REXCVAR_GET(vulkan_sparse_shared_memory_turnip)) {
++      case 0:
++        sparse_broken = true;
++        break;
++      case 1:
++        sparse_broken = std::string_view(vulkan_device->properties().deviceName).find("740") ==
++                        std::string_view::npos;
++        break;
++      default:
++        break;
++    }
++  }
+   if (sparse_broken && REXCVAR_GET(vulkan_sparse_shared_memory)) {
+     REXGPU_INFO("Shared memory: not using sparse residency on Turnip");
+   }
+@@ -282,6 +305,23 @@ bool VulkanSharedMemory::UploadRanges(
+   if (upload_page_ranges.empty()) {
+     return true;
+   }
++  for (const std::pair<uint32_t, uint32_t>& upload_range : upload_page_ranges) {
++    PERF_counter_add(kGpuUploadBytes, int64_t(upload_range.second) << page_size_log2());
++  }
++  // An upload while a rendering is open ends it: count it by what it was for.
++  if (command_processor_.in_render_pass()) {
++    switch (upload_kind()) {
++      case UploadKind::kIndex:
++        PERF_counter_inc(kGpuUploadSplitsIndex);
++        break;
++      case UploadKind::kTexture:
++        PERF_counter_inc(kGpuUploadSplitsTexture);
++        break;
++      default:
++        PERF_counter_inc(kGpuUploadSplitsVertex);
++        break;
++    }
++  }
+   // upload_page_ranges are sorted, use them to determine the range for the
+   // ordering barrier.
+   Use(Usage::kTransferDestination,
+-- 
+2.56.1
+

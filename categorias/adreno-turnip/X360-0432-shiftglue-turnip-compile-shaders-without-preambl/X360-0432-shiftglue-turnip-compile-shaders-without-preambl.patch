@@ -1,0 +1,55 @@
+From 8857164673482a3d6a2f4d4ae3eb71a326249c61 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Fri, 9 Oct 2026 19:34:40 -0600
+Subject: [PATCH] perf(android): compile turnip shaders without preambles
+
+ir3 hoists each shader's uniform work into a preamble that runs before
+the draw's waves, and FH1 issues about 1,800 small draws a frame. With
+IR3_SHADER_DEBUG=nopreamble the Odin 2 Portal's frame-600 replay falls
+from 13.88 to 13.65 ms, byte-identical. A custom Mesa driver now loads
+with it unless the environment or android_gpu_driver_env set
+IR3_SHADER_DEBUG (android_gpu_driver_no_preamble). Mesa's shader cache
+keys on the flag, so cached binaries are not reused.
+
+Tests: Odin replay two pairs 13.65/13.63 against 13.88/13.86 ms;
+shadows drive two pairs 8.4/7.8 % of frames over 17.5 ms against
+11.3/12.3 %, GPU median 15.54/15.47 against 15.72/15.64 ms
+---
+ src/ui/vulkan/android_gpu_driver.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/src/ui/vulkan/android_gpu_driver.cpp b/src/ui/vulkan/android_gpu_driver.cpp
+index 6ce16b96..498ad71c 100644
+--- a/src/ui/vulkan/android_gpu_driver.cpp
++++ b/src/ui/vulkan/android_gpu_driver.cpp
+@@ -36,6 +36,16 @@ REXCVAR_DEFINE_STRING(android_gpu_driver_env, "", "UI/Vulkan",
+                       "Environment for the custom driver, as NAME=value pairs separated by "
+                       "semicolons (Mesa Turnip reads TU_DEBUG, for one: TU_DEBUG=sysmem)")
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++// Turnip's ir3 hoists each shader's uniform work into a preamble that runs
++// before the draw's waves. FH1 draws are many and small (about 1,800 a
++// frame), and without preambles the Odin 2 Portal's frame-600 replay falls
++// from 13.89 to 13.65 ms, and the shadows drive has 8 % of frames over 17.5
++// ms instead of 12 %.
++REXCVAR_DEFINE_BOOL(android_gpu_driver_no_preamble, true, "UI/Vulkan",
++                    "Have a custom Mesa driver compile shaders without preambles "
++                    "(IR3_SHADER_DEBUG=nopreamble), unless android_gpu_driver_env or the "
++                    "environment sets IR3_SHADER_DEBUG")
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+ REXCVAR_DEFINE_BOOL(android_gpu_turbo, false, "UI/Vulkan",
+                     "Run the Adreno GPU at its highest clocks while the game is shown (thermal "
+                     "limits still apply); restored in the background and at exit")
+@@ -144,6 +154,10 @@ void* OpenAndroidCustomVulkanDriver(const std::filesystem::path& drivers_root) {
+     return nullptr;
+   }
+   // Settings the driver reads from the environment when it loads.
++  if (REXCVAR_GET(android_gpu_driver_no_preamble) && !getenv("IR3_SHADER_DEBUG")) {
++    setenv("IR3_SHADER_DEBUG", "nopreamble", 0);
++    REXLOG_INFO("Custom GPU driver {}: IR3_SHADER_DEBUG=nopreamble", name);
++  }
+   std::stringstream pairs(REXCVAR_GET(android_gpu_driver_env));
+   for (std::string pair; std::getline(pairs, pair, ';');) {
+     const size_t equals = pair.find('=');
+-- 
+2.56.1
+

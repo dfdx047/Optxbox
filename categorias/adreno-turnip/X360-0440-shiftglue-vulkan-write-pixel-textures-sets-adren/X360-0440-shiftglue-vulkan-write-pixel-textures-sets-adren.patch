@@ -1,0 +1,47 @@
+From fa09596c7dc193d7b020b45c02c315eb78c2c9c7 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Wed, 7 Oct 2026 23:37:48 -0600
+Subject: [PATCH] fix(vulkan): write pixel textures into sets on adreno
+
+On the Odin 2 Portal (Adreno 740) textures pushed with
+VK_KHR_push_descriptor read as null in some FH1 draws: the shadow mask
+samples its shadow map as an empty texture, so every pixel is shadowed,
+the exposure overshoots, the sky clips to white and paint, foliage and
+gauges lose their shading. A frame replay pinned it there: the shadow
+map's guest bytes and host image match desktop, the draw's output
+equals a null fetch, and only vulkan_push_texture_descriptors=false
+brings the frame back to desktop's. Writing one write per binding,
+pushing every draw and avoiding null descriptors did not help, so
+Qualcomm GPUs use descriptor sets.
+
+Tests: Odin frame-600 replay front buffer within 12.8 of desktop
+(was 49.7); free-roam, drive, pause and map routes on the Odin match
+the desktop captures; Windows preview builds
+---
+ src/graphics/vulkan/command_processor.cpp | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 16207afe..6ce4d20a 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -1212,8 +1212,14 @@ bool VulkanCommandProcessor::SetupContext() {
+   // fullDrawIndexUint32 is not supported.
+   guest_shader_pipeline_stages_ =
+       VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+-  push_pixel_texture_descriptors_ = REXCVAR_GET(vulkan_push_texture_descriptors) &&
+-                                   vulkan_device->extensions().ext_KHR_push_descriptor;
++  // The Adreno driver leaves pushed textures unreadable in some FH1 draws
++  // (the shadow mask samples its shadow map as a null texture, so the sky
++  // turns white and the paint and foliage lose their shading) while the
++  // same descriptors written into a set work: sets there.
++  push_pixel_texture_descriptors_ =
++      REXCVAR_GET(vulkan_push_texture_descriptors) &&
++      vulkan_device->extensions().ext_KHR_push_descriptor &&
++      device_properties.vendorID != uint32_t(ui::GraphicsProvider::GpuVendorID::kQualcomm);
+   guest_shader_vertex_stages_ = VK_SHADER_STAGE_VERTEX_BIT;
+   if (device_properties.tessellationShader) {
+     guest_shader_pipeline_stages_ |= VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT |
+-- 
+2.56.1
+
