@@ -13,30 +13,30 @@ Catálogo centralizado, deduplicado e verificado com `git apply --check` de patc
 
 ## Resumo do Catálogo
 
-- **Total de patches deduplicados:** **466** (a partir de 1.100 instâncias brutas escaneadas, incluindo 32 commits/overlays exportados diretamente de forks do SDK)
-- **Status:** `270` `validado` · `193` `experimental` · `3` `obsoleto`
+- **Total de patches deduplicados:** **475** (a partir de 1.100 instâncias brutas escaneadas, incluindo 32 commits/overlays exportados diretamente de forks do SDK)
+- **Status:** `284` `validado` · `188` `experimental` · `3` `obsoleto`
 - **Verificação `git apply --check` sobre `rexglue-sdk` `465f9ef502f96c3652b85daa223608920faf451a`:**
-  - `aplica limpo` (standalone): **89**
+  - `aplica limpo` (standalone): **91**
   - `depende de X` (aplica limpo em ordem sequencial / checkpoint `b769fa4`): **139**
-  - `precisa de ajuste` (outra base como ReXGlue 0.10.0 `f5337cd`, ShiftGlue, Renut/Plume, Mesa Turnip, dependência externa ou camada de jogo): **238**
+  - `precisa de ajuste` (outra base como ReXGlue 0.10.0 `f5337cd`, ShiftGlue, Renut/Plume, Mesa Turnip, dependência externa ou camada de jogo/app Android): **245**
 
 ## Categorias
 
 | Categoria | Qtd | Descrição |
 |---|---:|---|
 | [`categorias/adreno-turnip/`](categorias/adreno-turnip/) | 34 | Workarounds e otimizações para Adreno 6xx/7xx/8xx, Mesa Turnip (incluindo patches Mesa) e Qualcomm KGSL |
-| [`categorias/android-base/`](categorias/android-base/) | 57 | Build Android, Bionic/libc++, ciclo de vida de superfície/background, loader de drivers |
+| [`categorias/android-base/`](categorias/android-base/) | 58 | Build Android, Bionic/libc++, ciclo de vida de superfície/background, loader de drivers |
 | [`categorias/audio/`](categorias/audio/) | 12 | AAudio, SDL stereo, downmix 5.1→2.0 NEON, XMA, watchdog e eliminação de underruns |
 | [`categorias/codegen/`](categorias/codegen/) | 8 | Gerador de código ReXGlue (`bctr`, data fptr scan, `vpkd3d128`), `XenonRecomp` e `XenosRecomp` |
-| [`categorias/cpu-armv8.0/`](categorias/cpu-armv8.0/) | 5 | Compatibilidade ARMv8.0-a (`-march`), FTZ, lock global PPC, NEON e 2 MiB huge pages |
+| [`categorias/cpu-armv8.0/`](categorias/cpu-armv8.0/) | 6 | Compatibilidade ARMv8.0-a (`-march`), FTZ, lock global PPC, NEON e 2 MiB huge pages |
 | [`categorias/diagnostico/`](categorias/diagnostico/) | 71 | Telemetria, profilers de GPU/fila Vulkan, captura/replay de frames, `VK_EXT_device_fault` |
 | [`categorias/entrada/`](categorias/entrada/) | 8 | Toque como jogador 1, vibração, hooks de entrada, filtros de gamepad e teclado Android |
-| [`categorias/frame-gen/`](categorias/frame-gen/) | 13 | ZeroFG v1.1.0, interpolação 120 Hz, voto de refresh rate, FSR 3.1 e LSFG 3.1 |
-| [`categorias/mali/`](categorias/mali/) | 20 | Correções para ARM Mali (G57/G615/G710/G720) e PanVK: céu preto NaN, scissor, ASTC/AFRC, vertex stores |
-| [`categorias/performance/`](categorias/performance/) | 100 | Pacing, VSync, eliminação de polling, resolves diretos, render targets, hoisting e ADPF |
-| [`categorias/vulkan/`](categorias/vulkan/) | 127 | Renderer Vulkan, pipeline cache, swapchain, SPIR-V, texturas, upscalers FSR1/CAS/SGSR1 e Renut/Plume |
-| [`categorias/xam-stfs-rede/`](categorias/xam-stfs-rede/) | 11 | XAM, STFS (DLC corrompido), sockets POSIX, idioma, AFS virtual mid-insert e `libmspack` XMem |
-| **Total** | **466** | |
+| [`categorias/frame-gen/`](categorias/frame-gen/) | 14 | ZeroFG v1.1.0/v1.3.0, interpolação 120 Hz, voto de refresh rate, FSR 3.1 e LSFG 3.1 |
+| [`categorias/mali/`](categorias/mali/) | 21 | Correções para ARM Mali (G57/G615/G710/G720) e PanVK: céu preto NaN, scissor, ASTC/AFRC, vertex stores |
+| [`categorias/performance/`](categorias/performance/) | 103 | Pacing, VSync, eliminação de polling, resolves diretos, render targets, hoisting e ADPF |
+| [`categorias/vulkan/`](categorias/vulkan/) | 128 | Renderer Vulkan, pipeline cache, swapchain, SPIR-V, texturas, upscalers FSR1/CAS/SGSR1 e Renut/Plume |
+| [`categorias/xam-stfs-rede/`](categorias/xam-stfs-rede/) | 12 | XAM, STFS (DLC corrompido), sockets POSIX, idioma, AFS virtual mid-insert e `libmspack` XMem |
+| **Total** | **475** | |
 
 ## Repositórios de Origem Escaneados
 
@@ -46,7 +46,7 @@ Todos os repositórios de origem foram lidos em modo estritamente somente-leitur
 |---|---:|---|
 | `DarkSoulsAndroid` | 269 | `patches/` (0000–0198), `patches/renut/` (0001–0069), commit não exportado `1324074f` (WIP 0199) e `origin/burstlimit` `c4db5a3` |
 | `ProjectSwordMan` | 262 | `patches/` (0000–0193) e `patches/renut/` (0001–0069) — 100% deduplicados com `DarkSoulsAndroid` |
-| `Dragon-Burst` | 253 | `patches/` (197), `patches/renut/` (47), `patches/game/` (9) |
+| `Dragon-Burst` | 275 | `patches/` (199), `patches/renut/` (65), `patches/game/` (10), glue Android v0.2.3 |
 | `DragonFury` | 145 | `patches/` (79, base 0.10.0 `f5337cd`, incl. série `turnip-a6xx-*`), `patches/renut/` (59), `patches/game/` (7) |
 | `DragonBlast` | 112 | `patches/rexglue-sdk-android/` (48, base 0.10.0), `patches/renut/` (64) |
 | `RoadToHorizons` | 48 | `cmake/patches/` (15), `tools/experiments/` (4) e 29 commits Android/Vulkan/Adreno/FrameGen exportados de `thirdparty/shiftglue-sdk` |
@@ -78,14 +78,14 @@ Todos os repositórios de origem foram lidos em modo estritamente somente-leitur
 
 ## Destaques Imediatos por Frente Técnica
 
-- **Frame Generation (ZeroFG / FSR 3.1 / LSFG 3.1 / 120 Hz):** `X360-0350` (Plume Vulkan 1.3 sync2), `X360-0351` (Renut ZeroFG v1.1.0), `X360-0353` (robustez Mali + pacing de cutscenes ZeroFG), `X360-0093` (interpolação 120 Hz no SDK), `X360-0253` / `X360-0271` (voto de refresh e pacing FG no DragonBlast), `X360-0424` (FSR 3.1), `X360-0427` (LSFG 3.1), `X360-0425` (excluir HUD do FG + HDR).
+- **Frame Generation (ZeroFG / FSR 3.1 / LSFG 3.1 / 120 Hz):** `X360-0350` (Plume Vulkan 1.3 sync2), `X360-0351` (Renut ZeroFG v1.1.0), `X360-0471` (Renut ZeroFG v1.3.0 + guarda A8xx/Turnip), `X360-0353` (robustez Mali + pacing de cutscenes ZeroFG), `X360-0093` (interpolação 120 Hz no SDK), `X360-0253` / `X360-0271` (voto de refresh e pacing FG no DragonBlast), `X360-0424` (FSR 3.1), `X360-0427` (LSFG 3.1), `X360-0425` (excluir HUD do FG + HDR).
 - **Fila Vulkan / Present / Hitches:** `X360-0199` (WIP medição de lock da `VkQueue` em CP/refresh/paint/`vkQueuePresentKHR`), `X360-0187` (pipelines Vulkan assíncronos sem espera por submissão), `X360-0314` / `X360-0317` (lista de comandos própria para present), `X360-0324` (`VK_PRESENT_MODE_MAILBOX_KHR` com VSync off), `X360-0432` (ordem de leitura do flag `pending` do pipeline).
-- **Limitador de FPS / VSync / Pacing:** `X360-0024` (`frameskip-30fps`), `X360-0200` (pacing com VSync e vblank travado no display — `burstlimit c4db5a3`), `X360-0252` / `X360-0268` (`vblank-grid-delivery`, `vblank-hold`), `X360-0326` (`AChoreographer` display sync), `X360-0327` (`VK_GOOGLE_display_timing`), `X360-0329` (tempo de GPU real para ADPF).
+- **Limitador de FPS / VSync / Pacing:** `X360-0024` (`frameskip-30fps`), `X360-0200` (pacing com VSync e vblank travado no display — `burstlimit c4db5a3`), `X360-0252` / `X360-0268` (`vblank-grid-delivery`, `vblank-hold`), `X360-0326` (`AChoreographer` display sync), `X360-0327` (`VK_GOOGLE_display_timing`), `X360-0329` (tempo de GPU real para ADPF), `X360-0472`/`X360-0473` (otimizações mobile Renut: triple buffer, DepthHandOver, dead resolves, FP16 PS, discard load), `X360-0475` (fim do duplo pacing VBlank + KGSL turbo).
 - **Troca de Driver / Pipeline Cache:** `X360-0009` (`vulkan-driver-pipeline-cache`), `X360-0010` (`custom-vulkan-driver`), `X360-0174` (`pipeline-cache-save-lock`), `X360-0246` (`android-app-provided-vulkan-loader`), `X360-0247` (`vulkan-persistent-pipeline-cache-and-storage-read-fix`), `X360-0421` (SONAMEs únicos para drivers Qualcomm importados), `X360-0439` (carregar pipelines armazenados a partir do cache do driver).
 
 ## Índice Principal por Categoria
 
-Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE.tsv](INDICE.tsv).
+Para a lista tabular completa dos 475 patches com todas as colunas, veja [INDICE.tsv](INDICE.tsv).
 
 ### `adreno-turnip` (34)
 
@@ -124,7 +124,7 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0446](categorias/adreno-turnip/X360-0446-tu-cb-start-bindless-invalidate/LEIAME.md) — `tu-cb-start-bindless-invalidate` (`experimental`)
 - [X360-0447](categorias/adreno-turnip/X360-0447-tu-a7xx-restore-rb-regs-on-preempt/LEIAME.md) — `tu-a7xx-restore-rb-regs-on-preempt` (`experimental`)
 
-### `android-base` (57)
+### `android-base` (58)
 
 - [X360-0002](categorias/android-base/X360-0002-android-core/LEIAME.md) — `android-core` (`validado`)
 - [X360-0003](categorias/android-base/X360-0003-libcxx-clock-cast/LEIAME.md) — `libcxx-clock-cast` (`validado`)
@@ -183,6 +183,7 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0461](categorias/android-base/X360-0461-dragon-burst-android-renut/LEIAME.md) — `dragon-burst-android-renut` (`experimental`)
 - [X360-0464](categorias/android-base/X360-0464-dragonfury-overlay-stretch-gateway-android-texts/LEIAME.md) — `dragonfury-overlay-stretch-gateway-android-texts` (`experimental`)
 - [X360-0465](categorias/android-base/X360-0465-dragon-burst-gpu-wait-background/LEIAME.md) — `dragon-burst-gpu-wait-background` (`experimental`)
+- [X360-0474](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) — `android-wx-readonly-so-turnip-fallback-soc-detect` (`validado`)
 
 ### `audio` (12)
 
@@ -210,13 +211,14 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0448](categorias/codegen/X360-0448-xenonrecomp/LEIAME.md) — `xenonrecomp` (`experimental`)
 - [X360-0450](categorias/codegen/X360-0450-xenosrecomp/LEIAME.md) — `xenosrecomp` (`experimental`)
 
-### `cpu-armv8.0` (5)
+### `cpu-armv8.0` (6)
 
 - [X360-0190](categorias/cpu-armv8.0/X360-0190-ppc-global-lock-switch/LEIAME.md) — `ppc-global-lock-switch` (`validado`)
 - [X360-0280](categorias/cpu-armv8.0/X360-0280-android-march-variable/LEIAME.md) — `android-march-variable` (`experimental`)
 - [X360-0333](categorias/cpu-armv8.0/X360-0333-neon-format-and-constants/LEIAME.md) — `neon-format-and-constants` (`experimental`)
 - [X360-0426](categorias/cpu-armv8.0/X360-0426-shiftglue-linux-game-code-2mib-huge-pages/LEIAME.md) — `shiftglue-linux-game-code-2mib-huge-pages` (`experimental`)
 - [X360-0429](categorias/cpu-armv8.0/X360-0429-shiftglue-ppc-clear-flush-to-zero-guest-threads/LEIAME.md) — `shiftglue-ppc-clear-flush-to-zero-guest-threads` (`experimental`)
+- [X360-0468](categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/LEIAME.md) — `sdk-respect-output-dir` (`validado`)
 
 ### `diagnostico` (71)
 
@@ -303,7 +305,7 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0397](categorias/entrada/X360-0397-shiftglue-fh4droid-input/LEIAME.md) — `shiftglue-fh4droid-input` (`experimental`)
 - [X360-0458](categorias/entrada/X360-0458-dragonfury-dragon-universe-input/LEIAME.md) — `dragonfury-dragon-universe-input` (`experimental`)
 
-### `frame-gen` (13)
+### `frame-gen` (14)
 
 - [X360-0093](categorias/frame-gen/X360-0093-frame-interpolation/LEIAME.md) — `frame-interpolation` (`validado`)
 - [X360-0253](categorias/frame-gen/X360-0253-frame-generation-display-refresh-vote/LEIAME.md) — `frame-generation-display-refresh-vote` (`experimental`)
@@ -318,8 +320,9 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0424](categorias/frame-gen/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente/LEIAME.md) — `shiftglue-fsr31-frame-generation-vulkan-presente` (`validado`)
 - [X360-0425](categorias/frame-gen/X360-0425-shiftglue-keep-hud-out-of-frame-generation-hdr/LEIAME.md) — `shiftglue-keep-hud-out-of-frame-generation-hdr` (`validado`)
 - [X360-0427](categorias/frame-gen/X360-0427-shiftglue-lsfg31-frame-generation-dll/LEIAME.md) — `shiftglue-lsfg31-frame-generation-dll` (`experimental`)
+- [X360-0471](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) — `zerofg-v130-and-turnip-a8xx-guard` (`validado`)
 
-### `mali` (20)
+### `mali` (21)
 
 - [X360-0037](categorias/mali/X360-0037-mali-no-vertex-stores/LEIAME.md) — `mali-no-vertex-stores` (`validado`)
 - [X360-0038](categorias/mali/X360-0038-mali-optional-features/LEIAME.md) — `mali-optional-features` (`validado`)
@@ -341,8 +344,9 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0376](categorias/mali/X360-0376-rect-lists-on-cpu-mali/LEIAME.md) — `rect-lists-on-cpu-mali` (`validado`)
 - [X360-0396](categorias/mali/X360-0396-mali-scissor-pass/LEIAME.md) — `mali-scissor-pass` (`experimental`)
 - [X360-0411](categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/LEIAME.md) — `shiftglue-rth-0015-fast-mali-depth-transfers` (`experimental`)
+- [X360-0469](categorias/mali/X360-0469-mali-four-descriptor-sets/LEIAME.md) — `mali-four-descriptor-sets` (`validado`)
 
-### `performance` (100)
+### `performance` (103)
 
 - [X360-0007](categorias/performance/X360-0007-waitmultiple-no-polling/LEIAME.md) — `waitmultiple-no-polling` (`validado`)
 - [X360-0008](categorias/performance/X360-0008-mmio-fault-fast-path/LEIAME.md) — `mmio-fault-fast-path` (`validado`)
@@ -444,8 +448,11 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0433](categorias/performance/X360-0433-shiftglue-vulkan-allocate-android-texture-memory/LEIAME.md) — `shiftglue-vulkan-allocate-android-texture-memory` (`experimental`)
 - [X360-0439](categorias/performance/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver/LEIAME.md) — `shiftglue-vulkan-stored-android-pipelines-driver` (`experimental`)
 - [X360-0463](categorias/performance/X360-0463-dragon-burst-skip-velocity-without-blur/LEIAME.md) — `dragon-burst-skip-velocity-without-blur` (`experimental`)
+- [X360-0472](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) — `renut-generic-perf-native-present-handover-triple-buffer` (`validado`)
+- [X360-0473](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) — `renut-ps-fp16-discard-load-and-triple-buffer` (`validado`)
+- [X360-0475](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) — `renut-glue-vblank-pacing-cores-handshake-kgsl-turbo` (`validado`)
 
-### `vulkan` (127)
+### `vulkan` (128)
 
 - [X360-0009](categorias/vulkan/X360-0009-vulkan-driver-pipeline-cache/LEIAME.md) — `vulkan-driver-pipeline-cache` (`validado`)
 - [X360-0016](categorias/vulkan/X360-0016-android-fsr1-cas/LEIAME.md) — `android-fsr1-cas` (`validado`)
@@ -574,8 +581,9 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0434](categorias/vulkan/X360-0434-shiftglue-vulkan-bindless-max-per-set-descriptor/LEIAME.md) — `shiftglue-vulkan-bindless-max-per-set-descriptor` (`experimental`)
 - [X360-0435](categorias/vulkan/X360-0435-shiftglue-vulkan-end-disabled-occlusion-query-on/LEIAME.md) — `shiftglue-vulkan-end-disabled-occlusion-query-on` (`experimental`)
 - [X360-0436](categorias/vulkan/X360-0436-shiftglue-vulkan-pipeline-pending-flag-order/LEIAME.md) — `shiftglue-vulkan-pipeline-pending-flag-order` (`experimental`)
+- [X360-0470](categorias/vulkan/X360-0470-renut-900p-resolution-scale/LEIAME.md) — `renut-900p-resolution-scale` (`validado`)
 
-### `xam-stfs-rede` (11)
+### `xam-stfs-rede` (12)
 
 - [X360-0052](categorias/xam-stfs-rede/X360-0052-posix-online-sockets/LEIAME.md) — `posix-online-sockets` (`validado`)
 - [X360-0179](categorias/xam-stfs-rede/X360-0179-disc-image-game-root/LEIAME.md) — `disc-image-game-root` (`validado`)
@@ -588,3 +596,4 @@ Para a lista tabular completa dos 466 patches com todas as colunas, veja [INDICE
 - [X360-0449](categorias/xam-stfs-rede/X360-0449-libmspack-xmem-block-padding/LEIAME.md) — `libmspack-xmem-block-padding` (`experimental`)
 - [X360-0452](categorias/xam-stfs-rede/X360-0452-dragonfury-unlock-all-characters/LEIAME.md) — `dragonfury-unlock-all-characters` (`validado`)
 - [X360-0456](categorias/xam-stfs-rede/X360-0456-dragonfury-online-android-identity/LEIAME.md) — `dragonfury-online-android-identity` (`validado`)
+- [X360-0467](categorias/xam-stfs-rede/X360-0467-posix-listfiles-dt-unknown/LEIAME.md) — `posix-listfiles-dt-unknown` (`validado`)

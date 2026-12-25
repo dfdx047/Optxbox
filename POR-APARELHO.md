@@ -1,7 +1,7 @@
 # Índice por Aparelho, GPU e Driver (`POR-APARELHO.md`)
 
 > **Regra de evidência estrita:** apenas aparelhos, GPUs e drivers explicitamente citados no próprio patch, na mensagem de commit ou em documentos do repositório de origem aparecem abaixo.
-> Patches sem menção documental a aparelho/GPU/driver (250 de 466) estão explicitamente marcados como **`não documentado`** nos seus `LEIAME.md` e em `INDICE.tsv`.
+> Patches sem menção documental a aparelho/GPU/driver (250 de 475) estão explicitamente marcados como **`não documentado`** nos seus `LEIAME.md` e em `INDICE.tsv`.
 
 ## Por Aparelho Documentado
 
@@ -95,7 +95,7 @@
 - [X360-0304 — SwordMan (Android): Renut na Mali (RG Cube, Mali-G57 r40).](categorias/mali/X360-0304-mali-bc-decode-and-compact-descriptor-sets/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0376 — rect lists on cpu mali](categorias/mali/X360-0376-rect-lists-on-cpu-mali/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
 
-### POCO X6 Pro 5G (Dimensity 8300 Ultra / Mali-G615 MC6) (14 patches)
+### POCO X6 Pro 5G (Dimensity 8300 Ultra / Mali-G615 MC6) (22 patches)
 
 - [X360-0188 — Zandatsu (12/11, POCO X6 Pro): o semaforo acorda so quantos o contador deixa entrar (notify_...](categorias/performance/X360-0188-semaphore-wake-only-needed/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0004, X360-0007, X360-0012, X360-0055, `)
 - [X360-0189 — Zandatsu (12/11, POCO X6 Pro): sinais sem futex quando ninguem dorme no evento/semaforo, e e...](categorias/performance/X360-0189-wait-spin-and-skip-idle-wakes/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0004, X360-0007, X360-0012, X360-0055, `)
@@ -111,6 +111,14 @@
 - [X360-0380 — Dragon Fury renut/0207: every vertex fetch from memory (vfetchMemory, vfetchBound, vfetchMem...](categorias/vulkan/X360-0380-vfetch-wrapped-index-clamp/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0382 — Dragon Fury renut/0209: the host mip levels of scaled resolves take one bilinear sample a te...](categorias/vulkan/X360-0382-resolve-mips-bilinear/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0406 — shiftglue rth 0005 implicit lod uniform any driver](categorias/vulkan/X360-0406-shiftglue-rth-0005-implicit-lod-uniform-any-driv/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0467 — POSIX ListFiles: usar S_ISDIR(st.st_mode) quando Android FUSE devolve DT_UNKNOWN (saves)](categorias/xam-stfs-rede/X360-0467-posix-listfiles-dt-unknown/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `aplica limpo`)
+- [X360-0469 — Renut: layout mesclado de 4 descriptor sets em qualquer GPU não-Turnip com maxBoundDescriptorSets < 5 (Mali-G52/G57)](categorias/mali/X360-0469-mali-four-descriptor-sets/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0470 — Renut: escala nativa de resolução 900p (1600x900, fator 5/4 = 1.25x, código 7)](categorias/vulkan/X360-0470-renut-900p-resolution-scale/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0474 — Android 14+ W^X (libgame.so somente leitura), detecção de fallback silencioso do Turnip e fallback de SoC por placa](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### AYN Odin 2 Portal (SD8 Gen 2 / Adreno 740) (12 patches)
 
@@ -127,7 +135,7 @@
 - [X360-0437 — fix(vulkan): skip sparse shared memory on turnip](categorias/adreno-turnip/X360-0437-shiftglue-vulkan-skip-sparse-shared-memory-turni/LEIAME.md) (`adreno-turnip`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0440 — fix(vulkan): write pixel textures into sets on adreno](categorias/adreno-turnip/X360-0440-shiftglue-vulkan-write-pixel-textures-sets-adren/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 
-### AYN Odin 3 (9 patches)
+### AYN Odin 3 (16 patches)
 
 - [X360-0018 — gpu profile by category](categorias/diagnostico/X360-0018-gpu-profile-by-category/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
 - [X360-0093 — frame interpolation](categorias/frame-gen/X360-0093-frame-interpolation/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
@@ -138,6 +146,13 @@
 - [X360-0369 — Dragon Burst renut 0117: the Swap pacing follows the frame rate the game asked for](categorias/performance/X360-0369-renut-pacing-follows-frame-rate/LEIAME.md) (`performance`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0371 — Dragon Burst renut 0119: the Qualcomm driver gets the compact draw layout when it reports 5-...](categorias/adreno-turnip/X360-0371-qualcomm-driver-compact-sets/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0394 — Dragon Blast (2026-11-14): swordman_renut_swap_images, the Renut swap chain image count (rea...](categorias/vulkan/X360-0394-swap-images/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0467 — POSIX ListFiles: usar S_ISDIR(st.st_mode) quando Android FUSE devolve DT_UNKNOWN (saves)](categorias/xam-stfs-rede/X360-0467-posix-listfiles-dt-unknown/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `aplica limpo`)
+- [X360-0470 — Renut: escala nativa de resolução 900p (1600x900, fator 5/4 = 1.25x, código 7)](categorias/vulkan/X360-0470-renut-900p-resolution-scale/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0474 — Android 14+ W^X (libgame.so somente leitura), detecção de fallback silencioso do Turnip e fallback de SoC por placa](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### POCO F7 (3 patches)
 
@@ -156,10 +171,17 @@
 - [X360-0273 — audio force stereo dump speaker config](categorias/audio/X360-0273-audio-force-stereo-dump-speaker-config/LEIAME.md) (`audio`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0413 — feat(android): choose the recommended gpu driver by default](categorias/android-base/X360-0413-shiftglue-android-choose-recommended-gpu-driver/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 
-### Xiaomi Mi A3 (SD665 / Adreno 610) (2 patches)
+### Xiaomi Mi A3 (SD665 / Adreno 610) (9 patches)
 
 - [X360-0280 — android march variable](categorias/cpu-armv8.0/X360-0280-android-march-variable/LEIAME.md) (`cpu-armv8.0`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0395 — Dragon Blast (2026-11-14): vertex input locations for 16-attribute GPUs (Adreno 610, Mi A3 w...](categorias/vulkan/X360-0395-vertex-locations-16/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0467 — POSIX ListFiles: usar S_ISDIR(st.st_mode) quando Android FUSE devolve DT_UNKNOWN (saves)](categorias/xam-stfs-rede/X360-0467-posix-listfiles-dt-unknown/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `aplica limpo`)
+- [X360-0468 — SDK CMake: respeitar REXGLUE_OUTPUT_DIR para isolar libs estáticas ARMv8.2 e ARMv8.0](categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/LEIAME.md) (`cpu-armv8.0`, `validado`, base 465f9ef: `aplica limpo`)
+- [X360-0470 — Renut: escala nativa de resolução 900p (1600x900, fator 5/4 = 1.25x, código 7)](categorias/vulkan/X360-0470-renut-900p-resolution-scale/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0474 — Android 14+ W^X (libgame.so somente leitura), detecção de fallback silencioso do Turnip e fallback de SoC por placa](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### AYN Odin 2 Mini (SD8 Gen 2 / Adreno 740) (1 patches)
 
@@ -171,7 +193,7 @@
 
 ## Por GPU / SoC Documentado
 
-### ARM Mali (66 patches)
+### ARM Mali (71 patches)
 
 - [X360-0024 — frameskip 30fps](categorias/performance/X360-0024-frameskip-30fps/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
 - [X360-0025 — rb2 fixes turnip switches](categorias/adreno-turnip/X360-0025-rb2-fixes-turnip-switches/LEIAME.md) (`adreno-turnip`, `validado`, base 465f9ef: `aplica limpo`)
@@ -239,6 +261,11 @@
 - [X360-0411 — diff -ruN a/include/rex/graphics/vulkan/fh1_native_executor.h b/include/rex/graphics/vulkan/...](categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/LEIAME.md) (`mali`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0415 — feat(android): log the registers of an unexpected fault](categorias/diagnostico/X360-0415-shiftglue-android-log-registers-unexpected-fault/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0435 — fix(vulkan): end a disabled occlusion query only once](categorias/vulkan/X360-0435-shiftglue-vulkan-end-disabled-occlusion-query-on/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0469 — Renut: layout mesclado de 4 descriptor sets em qualquer GPU não-Turnip com maxBoundDescriptorSets < 5 (Mali-G52/G57)](categorias/mali/X360-0469-mali-four-descriptor-sets/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Adreno (35 patches)
 
@@ -310,7 +337,7 @@
 - [X360-0396 — Dragon Blast (2026-11-19): Zandatsu's renut/0032 (Mali parts only, without MGR's widescreen...](categorias/mali/X360-0396-mali-scissor-pass/LEIAME.md) (`mali`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0445 — tu: Fix bindless descriptor invalidate sequence](categorias/adreno-turnip/X360-0445-tu-fix-bindless-descriptor-invalidate/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 
-### Mali-G615 MC6 (12 patches)
+### Mali-G615 MC6 (17 patches)
 
 - [X360-0239 — thp8 runtime stack on android base](categorias/android-base/X360-0239-thp8-runtime-stack-on-android-base/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0314 — Zandatsu (02/11, issues #2, #13 e #23): saida para a tela numa lista de comandos propria nas...](categorias/performance/X360-0314-present-own-command-list/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
@@ -324,6 +351,11 @@
 - [X360-0380 — Dragon Fury renut/0207: every vertex fetch from memory (vfetchMemory, vfetchBound, vfetchMem...](categorias/vulkan/X360-0380-vfetch-wrapped-index-clamp/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0382 — Dragon Fury renut/0209: the host mip levels of scaled resolves take one bilinear sample a te...](categorias/vulkan/X360-0382-resolve-mips-bilinear/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0406 — shiftglue rth 0005 implicit lod uniform any driver](categorias/vulkan/X360-0406-shiftglue-rth-0005-implicit-lod-uniform-any-driv/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0469 — Renut: layout mesclado de 4 descriptor sets em qualquer GPU não-Turnip com maxBoundDescriptorSets < 5 (Mali-G52/G57)](categorias/mali/X360-0469-mali-four-descriptor-sets/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Adreno 650 (10 patches)
 
@@ -384,13 +416,17 @@
 - [X360-0419 — feat(android): present at a whole fraction of the display](categorias/vulkan/X360-0419-shiftglue-android-present-whole-fraction-display/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0434 — fix(vulkan): fit the bindless set into maxPerSetDescriptors](categorias/vulkan/X360-0434-shiftglue-vulkan-bindless-max-per-set-descriptor/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
 
-### Adreno 830 (5 patches)
+### Adreno 830 (9 patches)
 
 - [X360-0181 — Project SwordMan: o som que some (issues #3, #5, #8, #9, #11). Uma linha de audio por segund...](categorias/audio/X360-0181-audio-watchdog-1s-stats/LEIAME.md) (`audio`, `validado`, base 465f9ef: `depende de X360-0180, X360-0006, X360-0150, X360-0014, `)
 - [X360-0371 — Dragon Burst renut 0119: the Qualcomm driver gets the compact draw layout when it reports 5-...](categorias/adreno-turnip/X360-0371-qualcomm-driver-compact-sets/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0413 — feat(android): choose the recommended gpu driver by default](categorias/android-base/X360-0413-shiftglue-android-choose-recommended-gpu-driver/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0420 — fix(android): load imported qualcomm drivers under unique](categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0428 — perf(gpu): use the mobile gpu shader defaults on linux arm64](categorias/performance/X360-0428-shiftglue-mobile-gpu-shader-defaults-arm64/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0474 — Android 14+ W^X (libgame.so somente leitura), detecção de fallback silencioso do Turnip e fallback de SoC por placa](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Snapdragon 8 Elite (4 patches)
 
@@ -405,10 +441,14 @@
 - [X360-0312 — Zandatsu (01/11, logs 30/10): driver Qualcomm no Adreno 7xx Gen 3/8xx com menos de 8 descrip...](categorias/adreno-turnip/X360-0312-qualcomm-compact-descriptor-sets/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0447 — tu: restore the a7xx RB clear/buffer/CCU registers when](categorias/adreno-turnip/X360-0447-tu-a7xx-restore-rb-regs-on-preempt/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 
-### Adreno 610 (2 patches)
+### Adreno 610 (6 patches)
 
 - [X360-0199 — WIP 0199: Vulkan queue lock timing (NOT built or tested yet)](categorias/diagnostico/X360-0199-dsa-0199-wip-vulkan-queue-lock-timing/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `depende de X360-0001..X360-0198 (checkpoint b769fa4)`)
 - [X360-0395 — Dragon Blast (2026-11-14): vertex input locations for 16-attribute GPUs (Adreno 610, Mi A3 w...](categorias/vulkan/X360-0395-vertex-locations-16/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0468 — SDK CMake: respeitar REXGLUE_OUTPUT_DIR para isolar libs estáticas ARMv8.2 e ARMv8.0](categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/LEIAME.md) (`cpu-armv8.0`, `validado`, base 465f9ef: `aplica limpo`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Mali-G710 (2 patches)
 
@@ -430,7 +470,7 @@
 
 ## Por Driver Vulkan Documentado
 
-### Mesa Turnip (69 patches)
+### Mesa Turnip (72 patches)
 
 - [X360-0010 — custom vulkan driver](categorias/android-base/X360-0010-custom-vulkan-driver/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0011 — vulkan hitch diagnostics](categorias/diagnostico/X360-0011-vulkan-hitch-diagnostics/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `depende de X360-0001, X360-0009`)
@@ -501,6 +541,9 @@
 - [X360-0445 — tu: Fix bindless descriptor invalidate sequence](categorias/adreno-turnip/X360-0445-tu-fix-bindless-descriptor-invalidate/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0446 — tu: TU_DEBUG=oldbindlessinv switch, and a bindless](categorias/adreno-turnip/X360-0446-tu-cb-start-bindless-invalidate/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0447 — tu: restore the a7xx RB clear/buffer/CCU registers when](categorias/adreno-turnip/X360-0447-tu-a7xx-restore-rb-regs-on-preempt/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0474 — Android 14+ W^X (libgame.so somente leitura), detecção de fallback silencioso do Turnip e fallback de SoC por placa](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Driver Qualcomm do sistema (26 patches)
 
@@ -554,7 +597,7 @@
 - [X360-0420 — fix(android): load imported qualcomm drivers under unique](categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0437 — fix(vulkan): skip sparse shared memory on turnip](categorias/adreno-turnip/X360-0437-shiftglue-vulkan-skip-sparse-shared-memory-turni/LEIAME.md) (`adreno-turnip`, `validado`, base 465f9ef: `aplica limpo`)
 
-### KGSL (Adreno) (9 patches)
+### KGSL (Adreno) (10 patches)
 
 - [X360-0145 — xp optionally bound fence polling to the awaited subm](categorias/performance/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
 - [X360-0155 — xp optional adrenotools gpu turbo requested again aft](categorias/adreno-turnip/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai/LEIAME.md) (`adreno-turnip`, `validado`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
@@ -565,6 +608,7 @@
 - [X360-0310 — Zandatsu (27/10): a GPU reinicia sem o jogo fechar.](categorias/vulkan/X360-0310-plume-android-gpu-reset-gate/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0438 — perf(vulkan): skip later tiles early and use sparse memory on](categorias/adreno-turnip/X360-0438-shiftglue-vulkan-skip-tiles-sparse-memory-adreno/LEIAME.md) (`adreno-turnip`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0447 — tu: restore the a7xx RB clear/buffer/CCU registers when](categorias/adreno-turnip/X360-0447-tu-a7xx-restore-rb-regs-on-preempt/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Mesa Turnip Gen8 V37 (3 patches)
 
@@ -572,10 +616,13 @@
 - [X360-0413 — feat(android): choose the recommended gpu driver by default](categorias/android-base/X360-0413-shiftglue-android-choose-recommended-gpu-driver/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0430 — perf(primitive): convert quad lists to triangle lists on](categorias/performance/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists/LEIAME.md) (`performance`, `validado`, base 465f9ef: `aplica limpo`)
 
-### Turnip MrPurple T19 (2 patches)
+### Turnip MrPurple T19 (5 patches)
 
 - [X360-0181 — Project SwordMan: o som que some (issues #3, #5, #8, #9, #11). Uma linha de audio por segund...](categorias/audio/X360-0181-audio-watchdog-1s-stats/LEIAME.md) (`audio`, `validado`, base 465f9ef: `depende de X360-0180, X360-0006, X360-0150, X360-0014, `)
 - [X360-0310 — Zandatsu (27/10): a GPU reinicia sem o jogo fechar.](categorias/vulkan/X360-0310-plume-android-gpu-reset-gate/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ### Turnip R6/R8 (2 patches)
 

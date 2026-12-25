@@ -9,7 +9,7 @@
 2. [Texturas pretas, HUD ausente ou `VK_ERROR_DEVICE_LOST` no Adreno 6xx / 7xx com Mesa Turnip](#texturas-pretas-hud-ausente-ou-vkerrordevicelost-no-adreno-6xx-7xx-com-mesa-turnip)
 3. [Crash ou erro ao trocar driver Vulkan / driver Qualcomm importado / cache de pipelines](#crash-ou-erro-ao-trocar-driver-vulkan-driver-qualcomm-importado-cache-de-pipelines)
 4. [Gargalo na fila Vulkan (`VkQueue` / `vkQueuePresentKHR`), engasgos (hitches) e compilação de pipelines](#gargalo-na-fila-vulkan-vkqueue-vkqueuepresentkhr-engasgos-hitches-e-compilacao-de-pipelines)
-5. [Frame Generation e Interpolação de Quadros (ZeroFG v1.1.0, FSR 3.1, LSFG 3.1, 120 Hz)](#frame-generation-e-interpolacao-de-quadros-zerofg-v110-fsr-31-lsfg-31-120-hz)
+5. [Frame Generation e Interpolação de Quadros (ZeroFG v1.1.0/v1.3.0, FSR 3.1, LSFG 3.1, 120 Hz)](#frame-generation-e-interpolacao-de-quadros-zerofg-v110v130-fsr-31-lsfg-31-120-hz)
 6. [Limitador de FPS, VSync, pacing irregular (33/50/67 ms), cutscenes travando ou jogo preso a 20 FPS](#limitador-de-fps-vsync-pacing-irregular-335067-ms-cutscenes-travando-ou-jogo-preso-a-20-fps)
 7. [Estalos de áudio, underruns / xruns no AAudio, música sumindo ou vozes XMA cortando](#estalos-de-audio-underruns-xruns-no-aaudio-musica-sumindo-ou-vozes-xma-cortando)
 8. [Crash `SIGILL` em CPUs ARMv8.0-a (ex.: SD665 / Mi A3), FTZ e otimizações de CPU/NEON](#crash-sigill-em-cpus-armv80-a-ex-sd665-mi-a3-ftz-e-otimizacoes-de-cpuneon)
@@ -26,7 +26,7 @@
 
 Erros específicos de drivers Mali (vertex stores, shader features opcionais, `0 × inf = NaN` no céu/nevoeiro da Mali-G615, scissor/cutoff em Mali-G710/G720, dynamic rendering, ASTC/AFRC, compilação paralela de pipelines, geometry shaders de point sprites e robustez com ZeroFG).
 
-**Total de patches relacionados:** 30
+**Total de patches relacionados:** 31
 
 - [X360-0037 — mali no vertex stores](categorias/mali/X360-0037-mali-no-vertex-stores/LEIAME.md) (`mali`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0038 — mali optional features](categorias/mali/X360-0038-mali-optional-features/LEIAME.md) (`mali`, `validado`, base 465f9ef: `aplica limpo`)
@@ -58,6 +58,7 @@ Erros específicos de drivers Mali (vertex stores, shader features opcionais, `0
 - [X360-0376 — rect lists on cpu mali](categorias/mali/X360-0376-rect-lists-on-cpu-mali/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0396 — Dragon Blast (2026-11-19): Zandatsu's renut/0032 (Mali parts only, without MGR's widescreen...](categorias/mali/X360-0396-mali-scissor-pass/LEIAME.md) (`mali`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0411 — diff -ruN a/include/rex/graphics/vulkan/fh1_native_executor.h b/include/rex/graphics/vulkan/...](categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/LEIAME.md) (`mali`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0469 — Renut: layout mesclado de 4 descriptor sets em qualquer GPU não-Turnip com maxBoundDescriptorSets < 5 (Mali-G52/G57)](categorias/mali/X360-0469-mali-four-descriptor-sets/LEIAME.md) (`mali`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ## Texturas pretas, HUD ausente ou `VK_ERROR_DEVICE_LOST` no Adreno 6xx / 7xx com Mesa Turnip
 
@@ -104,7 +105,7 @@ Workarounds e correções para Turnip (Adreno 650/610/7xx/8xx): carga de textura
 
 Carregamento via `libadrenotools`, renomeação de SONAMEs únicos para pacotes Qualcomm importados, cache de pipelines isolado por driver, lock ao salvar pipeline cache, leitura persistente e preflight de driver.
 
-**Total de patches relacionados:** 17
+**Total de patches relacionados:** 18
 
 - [X360-0009 — vulkan driver pipeline cache](categorias/vulkan/X360-0009-vulkan-driver-pipeline-cache/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0010 — custom vulkan driver](categorias/android-base/X360-0010-custom-vulkan-driver/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `aplica limpo`)
@@ -123,6 +124,7 @@ Carregamento via `libadrenotools`, renomeação de SONAMEs únicos para pacotes 
 - [X360-0413 — feat(android): choose the recommended gpu driver by default](categorias/android-base/X360-0413-shiftglue-android-choose-recommended-gpu-driver/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0420 — fix(android): load imported qualcomm drivers under unique](categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/LEIAME.md) (`adreno-turnip`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0439 — perf(vulkan): create stored android pipelines from the driver](categorias/performance/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver/LEIAME.md) (`performance`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0474 — Android 14+ W^X (libgame.so somente leitura), detecção de fallback silencioso do Turnip e fallback de SoC por placa](categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md) (`android-base`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ## Gargalo na fila Vulkan (`VkQueue` / `vkQueuePresentKHR`), engasgos (hitches) e compilação de pipelines
 
@@ -144,11 +146,11 @@ Instrumentação de contenção do lock da fila Vulkan (WIP 0199), compilação 
 - [X360-0433 — perf(vulkan): allocate android texture memory at startup](categorias/performance/X360-0433-shiftglue-vulkan-allocate-android-texture-memory/LEIAME.md) (`performance`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0436 — fix(vulkan): read the pipeline's pending flag before its](categorias/vulkan/X360-0436-shiftglue-vulkan-pipeline-pending-flag-order/LEIAME.md) (`vulkan`, `experimental`, base 465f9ef: `precisa de ajuste`)
 
-## Frame Generation e Interpolação de Quadros (ZeroFG v1.1.0, FSR 3.1, LSFG 3.1, 120 Hz)
+## Frame Generation e Interpolação de Quadros (ZeroFG v1.1.0/v1.3.0, FSR 3.1, LSFG 3.1, 120 Hz)
 
 Integração de ZeroFG no Renut/Plume (Vulkan 1.3 + sync2 + correção Mali/cutscenes), interpolação 60→120 Hz no Vulkan presenter, voto de refresh rate, FSR 3.1 e LSFG 3.1 no ShiftGlue (incluindo exclusão do HUD e suporte HDR).
 
-**Total de patches relacionados:** 13
+**Total de patches relacionados:** 14
 
 - [X360-0093 — frame interpolation](categorias/frame-gen/X360-0093-frame-interpolation/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
 - [X360-0253 — frame generation display refresh vote](categorias/frame-gen/X360-0253-frame-generation-display-refresh-vote/LEIAME.md) (`frame-gen`, `experimental`, base 465f9ef: `precisa de ajuste`)
@@ -163,12 +165,13 @@ Integração de ZeroFG no Renut/Plume (Vulkan 1.3 + sync2 + correção Mali/cuts
 - [X360-0424 — feat(ui): generate frames with fsr 3.1 in the vulkan](categorias/frame-gen/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0425 — feat(ui): keep the hud out of frame generation and allow hdr](categorias/frame-gen/X360-0425-shiftglue-keep-hud-out-of-frame-generation-hdr/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0427 — feat(ui): run lsfg 3.1 frame generation from the player's dll](categorias/frame-gen/X360-0427-shiftglue-lsfg31-frame-generation-dll/LEIAME.md) (`frame-gen`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0471 — Renut / Plume: ZeroFG v1.3.0 (ReallyZero/Zero) com guarda de preempção Adreno 8xx/Turnip e fix sync_fd Mali](categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md) (`frame-gen`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ## Limitador de FPS, VSync, pacing irregular (33/50/67 ms), cutscenes travando ou jogo preso a 20 FPS
 
 Frameskip 30 FPS, sincronização de vblank com display (`AChoreographer`, `VK_GOOGLE_display_timing`, `VK_PRESENT_MODE_MAILBOX_KHR`), pacing seguindo taxa do jogo, envio de tempo de GPU real para ADPF (evitando governador preso em 265 MHz / 20 FPS), vblank hold/grid e boot fast-forward.
 
-**Total de patches relacionados:** 18
+**Total de patches relacionados:** 19
 
 - [X360-0024 — frameskip 30fps](categorias/performance/X360-0024-frameskip-30fps/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0001, X360-0011, X360-0014, X360-0017, `)
 - [X360-0168 — boot fast forward until title](categorias/performance/X360-0168-boot-fast-forward-until-title/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0166, X360-0167`)
@@ -188,6 +191,7 @@ Frameskip 30 FPS, sincronização de vblank com display (`AChoreographer`, `VK_G
 - [X360-0337 — Zandatsu (Android, Phase 5B): default swordman_present_timing = 0 to prevent cutscene slow-m...](categorias/performance/X360-0337-cutscene-present-timing-default-off/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0353 — fix mali robustness zerofg cutscene pacing](categorias/frame-gen/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing/LEIAME.md) (`frame-gen`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0369 — Dragon Burst renut 0117: the Swap pacing follows the frame rate the game asked for](categorias/performance/X360-0369-renut-pacing-follows-frame-rate/LEIAME.md) (`performance`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0475 — Renut Glue: remover duplo pacing VBlank, liberar afinidade big.LITTLE, handshake 2 ms e turbo KGSL genérico no Turnip](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ## Estalos de áudio, underruns / xruns no AAudio, música sumindo ou vozes XMA cortando
 
@@ -212,13 +216,14 @@ Saída estéreo forçada / downmix 5.1→2.0 em NEON, correção da cauda de ond
 
 Variável `-march` para builds ARMv8.0-a (evitando `SIGILL` em instruções LSE `ldadd`), limpeza de Flush-to-Zero (FTZ) em threads do guest, switch do lock global PPC, conversões NEON e 2 MiB huge pages para código do jogo.
 
-**Total de patches relacionados:** 5
+**Total de patches relacionados:** 6
 
 - [X360-0190 — Zandatsu (12/11, POCO X6 Pro): swordman_ppc_global_lock = false tira o mutex global das zona...](categorias/cpu-armv8.0/X360-0190-ppc-global-lock-switch/LEIAME.md) (`cpu-armv8.0`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0280 — android march variable](categorias/cpu-armv8.0/X360-0280-android-march-variable/LEIAME.md) (`cpu-armv8.0`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0333 — Zandatsu (22/11, Fase 3A NEON): vetoriza em ARM64 NEON:](categorias/cpu-armv8.0/X360-0333-neon-format-and-constants/LEIAME.md) (`cpu-armv8.0`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0426 — perf(core): back linux game code with 2 MiB pages](categorias/cpu-armv8.0/X360-0426-shiftglue-linux-game-code-2mib-huge-pages/LEIAME.md) (`cpu-armv8.0`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0429 — fix(ppc): clear flush-to-zero host code leaves on guest](categorias/cpu-armv8.0/X360-0429-shiftglue-ppc-clear-flush-to-zero-guest-threads/LEIAME.md) (`cpu-armv8.0`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0468 — SDK CMake: respeitar REXGLUE_OUTPUT_DIR para isolar libs estáticas ARMv8.2 e ARMv8.0](categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/LEIAME.md) (`cpu-armv8.0`, `validado`, base 465f9ef: `aplica limpo`)
 
 ## Crash ou congelamento ao voltar do segundo plano (background / superfície Android)
 
@@ -272,7 +277,7 @@ Eliminação de polling em `WaitMultiple` / `TimerQueue` / `NtYieldExecution` / 
 
 Resolve direto para textura, `rt-direct` (sem transferências desnecessárias), elisão de restauros e transferências sobrescritas, `clear-to-1x`, `skip-msaa-prepass`, `render-into-texture`, upload hoisting, FP16 relaxed precision, `tight-render-area`, resolução abaixo de 1x e upscalers FSR1 / CAS / SGSR1.
 
-**Total de patches relacionados:** 54
+**Total de patches relacionados:** 57
 
 - [X360-0016 — android fsr1 cas](categorias/vulkan/X360-0016-android-fsr1-cas/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0021 — direct resolve to texture](categorias/performance/X360-0021-direct-resolve-to-texture/LEIAME.md) (`performance`, `validado`, base 465f9ef: `depende de X360-0018, X360-0019, X360-0009, X360-0011, `)
@@ -328,6 +333,9 @@ Resolve direto para textura, `rt-direct` (sem transferências desnecessárias), 
 - [X360-0375 — depth restore through colour](categorias/vulkan/X360-0375-depth-restore-through-colour/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0384 — Dragon Fury renut/0211: on Android, setFramebuffer of the framebuffer whose render pass is o...](categorias/performance/X360-0384-keep-open-render-pass/LEIAME.md) (`performance`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0404 — shiftglue rth 0002 hoist scene uploads](categorias/performance/X360-0404-shiftglue-rth-0002-hoist-scene-uploads/LEIAME.md) (`performance`, `experimental`, base 465f9ef: `precisa de ajuste`)
+- [X360-0470 — Renut: escala nativa de resolução 900p (1600x900, fator 5/4 = 1.25x, código 7)](categorias/vulkan/X360-0470-renut-900p-resolution-scale/LEIAME.md) (`vulkan`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0472 — Renut: otimizações genéricas mobile (triple buffering, DepthHandOver D24S8, native present, salto de dead resolves e sombras mobile)](categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0473 — Renut: SPIR-V FP16 full-chain (RelaxedPrecision), LOAD_OP_CLEAR em pós-processamento fullscreen e bilinear < 720p](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) (`performance`, `validado`, base 465f9ef: `precisa de ajuste`)
 
 ## Controles, toque, vibração presa e teclado virtual Android
 
@@ -349,7 +357,7 @@ Mapeamento de toque como jogador 1, limite de duração da vibração (evitando 
 
 Tratamento de cadeia STFS corrompida sem fechar o jogo, `getsockopt`/sockets POSIX, idioma do usuário em `XGetLanguage`, tabela AFS virtual com mid-insert para mods, padding de blocos XMem no `libmspack` e suporte a imagem de disco/descritor Android.
 
-**Total de patches relacionados:** 11
+**Total de patches relacionados:** 12
 
 - [X360-0052 — posix online sockets](categorias/xam-stfs-rede/X360-0052-posix-online-sockets/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `aplica limpo`)
 - [X360-0179 — disc image game root](categorias/xam-stfs-rede/X360-0179-disc-image-game-root/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `aplica limpo`)
@@ -362,6 +370,7 @@ Tratamento de cadeia STFS corrompida sem fechar o jogo, `getsockopt`/sockets POS
 - [X360-0449 — libmspack xmem block padding](categorias/xam-stfs-rede/X360-0449-libmspack-xmem-block-padding/LEIAME.md) (`xam-stfs-rede`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0452 — dragonfury unlock all characters](categorias/xam-stfs-rede/X360-0452-dragonfury-unlock-all-characters/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `precisa de ajuste`)
 - [X360-0456 — dragonfury online android identity](categorias/xam-stfs-rede/X360-0456-dragonfury-online-android-identity/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `precisa de ajuste`)
+- [X360-0467 — POSIX ListFiles: usar S_ISDIR(st.st_mode) quando Android FUSE devolve DT_UNKNOWN (saves)](categorias/xam-stfs-rede/X360-0467-posix-listfiles-dt-unknown/LEIAME.md) (`xam-stfs-rede`, `validado`, base 465f9ef: `aplica limpo`)
 
 ## Pulos de proporção em widescreen/ultrawide e emendas em menus 2D
 

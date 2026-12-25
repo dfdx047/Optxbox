@@ -26,6 +26,7 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3) *(refs: DragonFury/CHANGELOG.md
 ## De onde veio
 
 - **DragonFury**: `patches/renut/0212-android-gpu-compat-and-tuning.patch` (nº original `0212`, commit `5596475`, 2026-11-28)
+- **Dragon-Burst**: `patches/renut/0133-android-gpu-compat-dynamic-descriptors.patch` (nº original `0133`, commit `4f7afa9`, 2026-12-25 — reduz o piso `kMinTextureDescriptorCount` de `2048` para `1024` para melhor compatibilidade com GPUs Mali-G52 e drivers móveis com menos descritores)
 
 ## Base
 
