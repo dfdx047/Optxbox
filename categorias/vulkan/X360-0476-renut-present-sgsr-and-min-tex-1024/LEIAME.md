@@ -15,7 +15,9 @@
 
 ## Onde funcionou
 
-não documentado *(em validação de bancada no DragonFury v0.9.0)*
+- **AYN Odin 3** (Snapdragon 8 Elite / Adreno 830, Android 15): 1080p SGSR HQ a **60.00 FPS** (GPU 3.16 ms/frame) e **120.00 FPS** com ZeroFG v1.3.0.
+- **POCO X6 Pro** (Dimensity 8300-Ultra / Mali-G615 MC6, Android 16): 720p SGSR **59.6–60.0 FPS**, 900p SGSR Ultrawide **57.8–59.6 FPS**, 1080p SGSR **53.5–60.0 FPS**.
+- **Xiaomi Mi A3** (Snapdragon 665 / Adreno 610 / ARMv8.0 + Turnip MrPurple T31v2, Android 17): 540p SGSR **26.2–34.6 FPS** em combate 3D completo e **53–60 FPS** em menus.
 
 ## Jogos
 
@@ -49,7 +51,7 @@ Recompilar os shaders de host do Renut, selecionar `present_effect = sgsr` ou `s
 
 ## Status
 
-`experimental`
+`validado`
 
 ## Riscos
 

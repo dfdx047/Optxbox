@@ -13,7 +13,8 @@
 
 ## Onde funcionou
 
-não documentado *(em validação de bancada no DragonFury v0.9.0)*
+- **AYN Odin 3** (Snapdragon 8 Elite / Adreno 830, Android 15): tabuleiro 3D Dragon World (Budokai 2 PS2) e overlays ImGui do Dragon HUB sem corrupção de vértices/UVs a **60.00 FPS**.
+- **POCO X6 Pro** (Dimensity 8300-Ultra / Mali-G615 MC6, Android 16): Dragon HUB e Tag Team em PT-BR a **60.00 FPS**.
 
 ## Jogos
 
@@ -47,7 +48,7 @@ Desenhar uma `ImDrawList` com mais de 65.535 vértices (usando `VtxOffset > 0`) 
 
 ## Status
 
-`experimental`
+`validado`
 
 ## Riscos
 
