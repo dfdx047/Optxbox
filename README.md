@@ -13,8 +13,8 @@ Catálogo centralizado, deduplicado e verificado com `git apply --check` de patc
 
 ## Resumo do Catálogo
 
-- **Total de patches deduplicados:** **475** (a partir de 1.100 instâncias brutas escaneadas, incluindo 32 commits/overlays exportados diretamente de forks do SDK)
-- **Status:** `284` `validado` · `188` `experimental` · `3` `obsoleto`
+- **Total de patches deduplicados:** **478** (a partir de 1.100 instâncias brutas escaneadas, incluindo 32 commits/overlays exportados diretamente de forks do SDK)
+- **Status:** `284` `validado` · `191` `experimental` · `3` `obsoleto`
 - **Verificação `git apply --check` sobre `rexglue-sdk` `465f9ef502f96c3652b85daa223608920faf451a`:**
   - `aplica limpo` (standalone): **91**
   - `depende de X` (aplica limpo em ordem sequencial / checkpoint `b769fa4`): **139**
@@ -34,9 +34,9 @@ Catálogo centralizado, deduplicado e verificado com `git apply --check` de patc
 | [`categorias/frame-gen/`](categorias/frame-gen/) | 14 | ZeroFG v1.1.0/v1.3.0, interpolação 120 Hz, voto de refresh rate, FSR 3.1 e LSFG 3.1 |
 | [`categorias/mali/`](categorias/mali/) | 21 | Correções para ARM Mali (G57/G615/G710/G720) e PanVK: céu preto NaN, scissor, ASTC/AFRC, vertex stores |
 | [`categorias/performance/`](categorias/performance/) | 103 | Pacing, VSync, eliminação de polling, resolves diretos, render targets, hoisting e ADPF |
-| [`categorias/vulkan/`](categorias/vulkan/) | 128 | Renderer Vulkan, pipeline cache, swapchain, SPIR-V, texturas, upscalers FSR1/CAS/SGSR1 e Renut/Plume |
+| [`categorias/vulkan/`](categorias/vulkan/) | 131 | Renderer Vulkan, pipeline cache, swapchain, SPIR-V, texturas, upscalers FSR1/CAS/SGSR1 e Renut/Plume |
 | [`categorias/xam-stfs-rede/`](categorias/xam-stfs-rede/) | 12 | XAM, STFS (DLC corrompido), sockets POSIX, idioma, AFS virtual mid-insert e `libmspack` XMem |
-| **Total** | **475** | |
+| **Total** | **478** | |
 
 ## Repositórios de Origem Escaneados
 
@@ -85,7 +85,7 @@ Todos os repositórios de origem foram lidos em modo estritamente somente-leitur
 
 ## Índice Principal por Categoria
 
-Para a lista tabular completa dos 475 patches com todas as colunas, veja [INDICE.tsv](INDICE.tsv).
+Para a lista tabular completa dos 478 patches com todas as colunas, veja [INDICE.tsv](INDICE.tsv).
 
 ### `adreno-turnip` (34)
 
@@ -452,7 +452,7 @@ Para a lista tabular completa dos 475 patches com todas as colunas, veja [INDICE
 - [X360-0473](categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md) — `renut-ps-fp16-discard-load-and-triple-buffer` (`validado`)
 - [X360-0475](categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md) — `renut-glue-vblank-pacing-cores-handshake-kgsl-turbo` (`validado`)
 
-### `vulkan` (128)
+### `vulkan` (131)
 
 - [X360-0009](categorias/vulkan/X360-0009-vulkan-driver-pipeline-cache/LEIAME.md) — `vulkan-driver-pipeline-cache` (`validado`)
 - [X360-0016](categorias/vulkan/X360-0016-android-fsr1-cas/LEIAME.md) — `android-fsr1-cas` (`validado`)
@@ -582,6 +582,9 @@ Para a lista tabular completa dos 475 patches com todas as colunas, veja [INDICE
 - [X360-0435](categorias/vulkan/X360-0435-shiftglue-vulkan-end-disabled-occlusion-query-on/LEIAME.md) — `shiftglue-vulkan-end-disabled-occlusion-query-on` (`experimental`)
 - [X360-0436](categorias/vulkan/X360-0436-shiftglue-vulkan-pipeline-pending-flag-order/LEIAME.md) — `shiftglue-vulkan-pipeline-pending-flag-order` (`experimental`)
 - [X360-0470](categorias/vulkan/X360-0470-renut-900p-resolution-scale/LEIAME.md) — `renut-900p-resolution-scale` (`validado`)
+- [X360-0476](categorias/vulkan/X360-0476-renut-present-sgsr-and-min-tex-1024/LEIAME.md) — `renut-present-sgsr-and-min-tex-1024` (`experimental`)
+- [X360-0477](categorias/vulkan/X360-0477-renut-overlay-drawer-additive-and-wrap/LEIAME.md) — `renut-overlay-drawer-additive-and-wrap` (`experimental`)
+- [X360-0478](categorias/vulkan/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive/LEIAME.md) — `sdk-imgui-drawer-vtxoffset-and-additive` (`experimental`)
 
 ### `xam-stfs-rede` (12)
 

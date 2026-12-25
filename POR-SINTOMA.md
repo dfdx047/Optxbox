@@ -484,3 +484,9 @@ Telemetria `dbz3:` / perf por categoria, `VK_EXT_device_fault`, registro de regi
 - [X360-0441 — non renderer io profile](categorias/diagnostico/X360-0441-non-renderer-io-profile/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `precisa de ajuste`)
 - [X360-0444 — non renderer wait profile](categorias/diagnostico/X360-0444-non-renderer-wait-profile/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `aplica limpo`)
 - [X360-0466 — Dragon Burst game 0009: v7.3's sign-in with any controller and latency probe on Android too](categorias/diagnostico/X360-0466-dragon-burst-pc-signin-latency-probe/LEIAME.md) (`diagnostico`, `experimental`, base 465f9ef: `precisa de ajuste`)
+
+## Upscaler SGSR 1.0 e Overlays ImGui 3D / Repetição de Texturas (Renut & SDK)
+
+- [X360-0476 — Renut: upscaler Qualcomm SGSR 1.0 (Fast/HQ) + min-tex 1024](categorias/vulkan/X360-0476-renut-present-sgsr-and-min-tex-1024/LEIAME.md) (`vulkan`, `experimental`)
+- [X360-0477 — Renut: OverlayDrawer additive blend e samplers WRAP](categorias/vulkan/X360-0477-renut-overlay-drawer-additive-and-wrap/LEIAME.md) (`vulkan`, `experimental`)
+- [X360-0478 — SDK ImGuiDrawer: suporte a VtxOffset (>65.535 vértices) e blend aditivo](categorias/vulkan/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive/LEIAME.md) (`vulkan`, `experimental`)
