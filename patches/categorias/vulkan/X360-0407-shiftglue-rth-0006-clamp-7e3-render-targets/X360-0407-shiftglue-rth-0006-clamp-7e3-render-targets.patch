@@ -1,0 +1,81 @@
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -94,6 +94,11 @@
+                     "IssueDraw instead of after its shaders, primitives, samplers and textures "
+                     "were set up (NN-2.1)")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
++REXCVAR_DEFINE_BOOL(clamp_7e3_render_targets, true, "GPU",
++                    "Clamp what shaders write to 7e3 (2_10_10_10_FLOAT) render targets kept as "
++                    "16-bit float to the Xenos range, 0 to 31.875, with NaN as 0 (host render "
++                    "target path)")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ REXCVAR_DEFINE_INT32(fh1_untile_height, 720, "GPU",
+                      "The screen height in guest pixels the untiled first tile renders "
+                      "(fh1_untile_predicated_tiling)")
+@@ -9606,6 +9611,17 @@
+     float color_exp_bias_scale;
+     *reinterpret_cast<int32_t*>(&color_exp_bias_scale) =
+         UINT32_C(0x3F800000) + (color_exp_bias << 23);
++    // A 7e3 target kept as 16-bit float on the host stores what the Xenos
++    // would clamp to 0...31.875 (and NaN as 0): the negative scale tells the
++    // shader to clamp (bright speculars otherwise reach 65504 or infinity and
++    // bloom into blocks that persist across frames).
++    if (render_target_cache_->GetPath() == RenderTargetCache::Path::kHostRenderTargets &&
++        REXCVAR_GET(clamp_7e3_render_targets) &&
++        (color_info.color_format == xenos::ColorRenderTargetFormat::k_2_10_10_10_FLOAT ||
++         color_info.color_format ==
++             xenos::ColorRenderTargetFormat::k_2_10_10_10_FLOAT_AS_16_16_16_16)) {
++      color_exp_bias_scale = -color_exp_bias_scale;
++    }
+     dirty |= system_constants_.color_exp_bias[i] != color_exp_bias_scale;
+     system_constants_.color_exp_bias[i] = color_exp_bias_scale;
+     if (edram_fragment_shader_interlock) {
+--- a/src/graphics/pipeline/shader/spirv_translator_rb.cpp
++++ b/src/graphics/pipeline/shader/spirv_translator_rb.cpp
+@@ -931,12 +931,30 @@
+       id_vector_temp_.clear();
+       id_vector_temp_.push_back(builder_->makeIntConstant(kSystemConstantColorExpBias));
+       id_vector_temp_.push_back(builder_->makeIntConstant(int32_t(color_target_index)));
++      // A negative scale marks a 7e3 target kept as 16-bit float on the host:
++      // clamp to what the Xenos stores, 0...31.875 (NClamp makes NaN 0).
++      spv::Id exp_bias_scale = builder_->createLoad(
++          builder_->createAccessChain(spv::StorageClassUniform, uniform_system_constants_,
++                                      id_vector_temp_),
++          spv::NoPrecision);
+       color = builder_->createNoContractionBinOp(
+           spv::OpVectorTimesScalar, type_float4_, color,
+-          builder_->createLoad(
+-              builder_->createAccessChain(spv::StorageClassUniform, uniform_system_constants_,
+-                                          id_vector_temp_),
+-              spv::NoPrecision));
++          builder_->createUnaryBuiltinCall(type_float_, ext_inst_glsl_std_450_, GLSLstd450FAbs,
++                                           exp_bias_scale));
++      if (!edram_fragment_shader_interlock_) {
++        id_vector_temp_.clear();
++        id_vector_temp_.push_back(builder_->makeFloatConstant(31.875f));
++        id_vector_temp_.push_back(builder_->makeFloatConstant(31.875f));
++        id_vector_temp_.push_back(builder_->makeFloatConstant(31.875f));
++        id_vector_temp_.push_back(const_float_1_);
++        spv::Id color_7e3_max = builder_->makeCompositeConstant(type_float4_, id_vector_temp_);
++        spv::Id color_7e3 = builder_->createTriBuiltinCall(
++            type_float4_, ext_inst_glsl_std_450_, GLSLstd450NClamp, color, const_float4_0_,
++            color_7e3_max);
++        spv::Id is_7e3 = builder_->createBinOp(spv::OpFOrdLessThan, type_bool_, exp_bias_scale,
++                                               const_float_0_);
++        color = builder_->createTriOp(spv::OpSelect, type_float4_, is_7e3, color_7e3, color);
++      }
+ 
+       if (edram_fragment_shader_interlock_) {
+         // Write the color to the target in the EDRAM only it was written on the
+--- a/src/graphics/vulkan/pipeline_cache.cpp
++++ b/src/graphics/vulkan/pipeline_cache.cpp
+@@ -1956,7 +1956,8 @@
+   Fh1ShaderPack::Config config;
+   config.translator_version = SpirvShaderTranslator::Modification::kVersion;
+   config.backend = Fh1ShaderPack::Backend::kVulkan;
+-  config.device_features = uint32_t(XXH3_64bits(words, sizeof(words)));
++  // Packs translated before the 7e3 output clamp (clamp_7e3_render_targets) do not match.
++  config.device_features = uint32_t(XXH3_64bits(words, sizeof(words))) ^ 0x7E3u;
+   // As the capture manifest's flags: bit 1 EDRAM through fragment shader
+   // interlock, bit 2 gamma as 8-bit, bit 3 native 2x MSAA.
+   config.flags = (fsi ? 2u : 0u) | (!render_target_cache_.gamma_render_target_as_unorm16() ? 4u : 0u) |

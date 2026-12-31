@@ -1,0 +1,66 @@
+diff --git a/src/burstlimit_app.h b/src/burstlimit_app.h
+index 48a9358294bb3b72060e9e279f64dced778c7ed3..d543454658b57b46f46553b2599b46c7994ecd5d 100644
+--- a/src/burstlimit_app.h
++++ b/src/burstlimit_app.h
+@@ -261,6 +261,13 @@ class BurstlimitApp : public rex::ReXApp {
+ 
+   // The settings menu (F1 or Back + Start on the controller).
+   void OnConfigureQuickMenu(rex::ui::QuickMenuConfig& menu) override {
++#if REX_PLATFORM_ANDROID
++    // Dragon Burst (Android): o menu e o do app (InGameMenu.kt, por toque e por comando,
++    // aberto com Back + Start ou o botao de pausa). O menu do PC nao existe aqui: sem
++    // secoes, nem Back + Start nem F1 o abrem.
++    (void)menu;
++  }
++#else
+     using Item = rex::ui::QuickMenuItem;
+     using Choices = std::vector<std::pair<std::string, std::string>>;
+     auto toggle = [](std::string label, std::string cvar, std::string help) {
+@@ -816,39 +823,6 @@ class BurstlimitApp : public rex::ReXApp {
+         "(Super Saiyan Goku, Final Form Frieza, Perfect Cell...) - online and offline. Online, "
+         "the host's setting is used by both players."));
+ 
+-#if REX_PLATFORM_ANDROID
+-    // Dragon Burst (Android): sem janela, Discord, teclado nem as opcoes que so
+-    // existem no renderizador D3D12 do PC (DLSS, FSR 4/3 da cena, FSR 2/3 do
+-    // presenter, nitidez das texturas). Ver docs/COMPATIBILIDADE.md: o que for
+-    // portado para o Vulkan volta a aparecer aqui.
+-    {
+-      static const std::vector<std::string> kPcOnly = {
+-          "fullscreen",       "window_size",      "dlss_mode",        "dlss_preset",
+-          "fsr_mode",         "fsr_sharpness",    "texture_lod_bias", "discord_presence",
+-          "bind_free_camera", "bind_freeze_game", "start_screen",     "draw_resolution_percent"};
+-      for (rex::ui::QuickMenuSection& section : menu.sections) {
+-        auto& items = section.items;
+-        items.erase(std::remove_if(items.begin(), items.end(),
+-                                   [](const Item& item) {
+-                                     return std::find(kPcOnly.begin(), kPcOnly.end(),
+-                                                      item.cvar) != kPcOnly.end();
+-                                   }),
+-                    items.end());
+-        for (Item& item : items) {
+-          auto& choices = item.choices;
+-          choices.erase(std::remove_if(choices.begin(), choices.end(),
+-                                       [&item](const auto& choice) {
+-                                         return (item.cvar == "present_effect" &&
+-                                                 (choice.first == "fsr2" ||
+-                                                  choice.first == "fsr3")) ||
+-                                                (item.cvar == "draw_resolution_scale_x" &&
+-                                                 choice.first == "4");
+-                                       }),
+-                        choices.end());
+-        }
+-      }
+-    }
+-#endif
+ 
+     // Online rankings + your ranked line (burstlimit_ranked.cpp).
+     BurstLimitRankedMenu(menu);
+@@ -856,6 +830,7 @@ class BurstlimitApp : public rex::ReXApp {
+     // Export / import of the save (burstlimit_saves.cpp).
+     BurstLimitSavesMenu(menu);
+   }
++#endif
+ 
+   static std::filesystem::path ExeDirectory() {
+ #ifdef _WIN32

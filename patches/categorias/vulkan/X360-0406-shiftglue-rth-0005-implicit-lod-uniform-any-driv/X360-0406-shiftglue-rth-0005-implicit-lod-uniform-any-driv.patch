@@ -1,0 +1,43 @@
+--- a/src/graphics/pipeline/shader/spirv_translator.cpp
++++ b/src/graphics/pipeline/shader/spirv_translator.cpp
+@@ -94,6 +94,14 @@
+                     "loop or jump around it), as spirv_implicit_lod_2d does everywhere")
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+ 
++// Road to Horizons: the same quad-uniform rule on every driver. Mali's explicit-gradient sampling runs at a fraction
++// of the rate of implicit LOD (Poco X6 Pro, Mali-G615, 480p race: 21.1 -> 22.2 FPS, 2026-11-15).
++REXCVAR_DEFINE_BOOL(spirv_implicit_lod_2d_uniform, REX_PLATFORM_ANDROID, "GPU",
++                    "Vulkan: on any driver, sample 2D textures in pixel shaders with implicit LOD where "
++                    "every pixel of the quad runs the fetch, as spirv_implicit_lod_2d_uniform_turnip "
++                    "does on Mesa Turnip")
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++
+ REXCVAR_DEFINE_BOOL(spirv_implicit_lod_2d, false, "GPU",
+                     "Vulkan: sample 2D textures whose level the pixel shader computes with "
+                     "implicit level of detail plus the bias, as cube maps already are, "
+@@ -175,9 +183,10 @@
+       implicit_lod_2d(REXCVAR_GET(spirv_implicit_lod_2d) ||
+                       (REXCVAR_GET(spirv_implicit_lod_2d_turnip) &&
+                        vulkan_device->properties().driverID == VK_DRIVER_ID_MESA_TURNIP)),
+-      implicit_lod_2d_uniform(REXCVAR_GET(spirv_implicit_lod_2d_uniform_turnip) &&
+-                              vulkan_device->properties().driverID ==
+-                                  VK_DRIVER_ID_MESA_TURNIP) {
++      implicit_lod_2d_uniform(REXCVAR_GET(spirv_implicit_lod_2d_uniform) ||
++                              (REXCVAR_GET(spirv_implicit_lod_2d_uniform_turnip) &&
++                               vulkan_device->properties().driverID ==
++                                   VK_DRIVER_ID_MESA_TURNIP)) {
+   const uint32_t vulkan_api_version = vulkan_device->properties().apiVersion;
+   if (vulkan_api_version >= VK_MAKE_API_VERSION(0, 1, 2, 0)) {
+     spirv_version = spv::Spv_1_5;
+--- a/src/graphics/vulkan/pipeline_cache.cpp
++++ b/src/graphics/vulkan/pipeline_cache.cpp
+@@ -1951,7 +1951,8 @@
+           (uint32_t(features.sample_rate_shading) << 11) |
+           (uint32_t(render_target_cache_.msaa_2x_no_attachments_supported()) << 12) |
+           (uint32_t(features.bindless_textures) << 13) |
+-          (uint32_t(features.shared_memory_texel_buffer) << 14)};
++          (uint32_t(features.shared_memory_texel_buffer) << 14) |
++          (uint32_t(features.implicit_lod_2d) << 15) | (uint32_t(features.implicit_lod_2d_uniform) << 16)};
+   Fh1ShaderPack::Config config;
+   config.translator_version = SpirvShaderTranslator::Modification::kVersion;
+   config.backend = Fh1ShaderPack::Backend::kVulkan;

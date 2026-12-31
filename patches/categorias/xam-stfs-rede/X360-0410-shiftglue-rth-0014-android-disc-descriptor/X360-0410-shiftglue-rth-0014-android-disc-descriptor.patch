@@ -1,0 +1,96 @@
+--- a/src/core/mapped_memory_posix.cpp
++++ b/src/core/mapped_memory_posix.cpp
+@@ -9,7 +9,12 @@
+  * @modified    Tom Clay & Rien Gupta, 2026 - Adapted for ReXGlue runtime (POSIX + macOS)
+  */
+ 
++#include <cerrno>
++#include <cstdlib>
++#include <cstring>
+ #include <memory>
++#include <string>
++#include <string_view>
+ 
+ #include <fcntl.h>
+ #include <sys/mman.h>
+@@ -17,6 +22,7 @@
+ #include <unistd.h>
+ 
+ #include <rex/filesystem.h>
++#include <rex/logging.h>
+ #include <rex/memory/mapped_memory.h>
+ #include <rex/platform.h>
+ 
+@@ -114,11 +120,37 @@
+       open_flags |= O_RDWR;
+       break;
+   }
+-  int file_descriptor = open(path.c_str(), open_flags);
++  int file_descriptor = -1;
++#if REX_PLATFORM_ANDROID
++  // A descriptor the app opened through the storage framework (a disc image picked with SAF) arrives as
++  // /proc/self/fd/N. Reopening that path asks the storage daemon again, by file path, and Android 16+ refuses it
++  // for files in shared storage the app doesn't own: duplicate the open descriptor instead.
++  const std::string text = path.string();
++  constexpr std::string_view kProcFd = "/proc/self/fd/";
++  if (text.rfind(kProcFd, 0) == 0) {
++    char* end = nullptr;
++    const long fd = std::strtol(text.c_str() + kProcFd.size(), &end, 10);
++    if (end && *end == '\0' && fd >= 0) {
++      file_descriptor = fcntl(int(fd), F_DUPFD_CLOEXEC, 0);
++      if (file_descriptor < 0) {
++        REXLOG_ERROR("MappedMemory: duplicating descriptor {} failed: {}", fd, std::strerror(errno));
++        return nullptr;
++      }
++    }
++  }
++#endif
++  if (file_descriptor < 0) {
++    file_descriptor = open(path.c_str(), open_flags);
++  }
+   if (file_descriptor < 0) {
++    REXLOG_ERROR("MappedMemory: opening {} failed: {}", path.string(), std::strerror(errno));
+     return nullptr;
+   }
+-  return PosixMappedMemory::WrapFileDescriptor(file_descriptor, mode, offset, length);
++  auto mapped = PosixMappedMemory::WrapFileDescriptor(file_descriptor, mode, offset, length);
++  if (!mapped) {
++    REXLOG_ERROR("MappedMemory: mapping {} failed: {}", path.string(), std::strerror(errno));
++  }
++  return mapped;
+ }
+ 
+ #if REX_PLATFORM_ANDROID
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -49,6 +49,9 @@
+ 
+ #include <fmt/format.h>
+ #include <imgui.h>
++#if defined(__ANDROID__)
++#include <SDL3/SDL_messagebox.h>
++#endif
+ 
+ #include <algorithm>
+ #include <filesystem>
+@@ -251,6 +254,20 @@
+   auto status = runtime_->Setup(ppc_info_, std::move(config_));
+   if (XFAILED(status)) {
+     REXLOG_ERROR("Runtime setup failed: {:08X}", status);
++#if defined(__ANDROID__)
++    // Runtime::Setup's failure path already shut the graphics system down, and with it the Vulkan device that the
++    // overlay drawers' textures and the presenter live on: the regular teardown in OnDestroy would call into it and
++    // crash. Tell the player what happened and leave; the process holds nothing that needs saving yet.
++    rex::FlushLogging();
++    SDL_ShowSimpleMessageBox(
++        SDL_MESSAGEBOX_ERROR, "Road to Horizons",
++        fmt::format("The game could not start (status {:08X}).\n\nMost often the disc image could not be read: import the ISO "
++                    "again in Road to Horizons. Details are in the log (More > Diagnostics > Export logs).",
++                    status)
++            .c_str(),
++        nullptr);
++    std::_Exit(1);
++#endif
+     return false;
+   }
+ 

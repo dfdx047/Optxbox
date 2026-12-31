@@ -1,0 +1,338 @@
+From bc28642793e07407f6ac8ca963bc81ece6b5f88f Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Thu, 1 Oct 2026 14:08:37 -0600
+Subject: [PATCH] feat(ui): load custom vulkan drivers and gpu turbo through
+ adrenotools
+
+libadrenotools (BSD-2) becomes a submodule, built on Android. With
+android_gpu_driver the runtime copies a driver package (Mesa Turnip, as
+emulators ship it: meta.json and the .so) from REX_ANDROID_DRIVERS_DIR
+into internal storage and opens it in place of the system libvulkan,
+falling back to the system driver on any failure;
+android_gpu_driver_env passes settings such as TU_DEBUG to it.
+android_gpu_turbo holds the Adreno GPU at its highest clocks while the
+app is shown. DynamicLibrary can adopt a handle opened elsewhere.
+
+Tests: android-arm64 and win-amd64 builds; on a Snapdragon 8 Elite the
+race route runs with turbo
+---
+ include/rex/platform/dynlib.h              |   5 +
+ include/rex/ui/vulkan/android_gpu_driver.h |  26 ++++
+ src/ui/CMakeLists.txt                      |   4 +
+ src/ui/rex_app.cpp                         |   9 ++
+ src/ui/vulkan/android_gpu_driver.cpp       | 145 +++++++++++++++++++++
+ src/ui/vulkan/vulkan_instance.cpp          |  14 ++
+ thirdparty/CMakeLists.txt                  |  11 ++
+ 7 files changed, 214 insertions(+)
+ create mode 100644 include/rex/ui/vulkan/android_gpu_driver.h
+ create mode 100644 src/ui/vulkan/android_gpu_driver.cpp
+
+diff --git a/include/rex/platform/dynlib.h b/include/rex/platform/dynlib.h
+index e3fc40dc..3add8a0d 100644
+--- a/include/rex/platform/dynlib.h
++++ b/include/rex/platform/dynlib.h
+@@ -31,6 +31,11 @@ class DynamicLibrary {
+   DynamicLibrary& operator=(DynamicLibrary&& other) noexcept;
+ 
+   bool Load(const std::filesystem::path& path, SymbolResolution mode = SymbolResolution::kLazy);
++  // Takes ownership of a handle opened elsewhere (such as by libadrenotools).
++  void Adopt(void* handle) {
++    Close();
++    handle_ = handle;
++  }
+   void Close();
+   explicit operator bool() const { return handle_ != nullptr; }
+ 
+diff --git a/include/rex/ui/vulkan/android_gpu_driver.h b/include/rex/ui/vulkan/android_gpu_driver.h
+new file mode 100644
+index 00000000..d87d822f
+--- /dev/null
++++ b/include/rex/ui/vulkan/android_gpu_driver.h
+@@ -0,0 +1,26 @@
++/**
++ * @file        rex/ui/vulkan/android_gpu_driver.h
++ * @brief       Custom Vulkan drivers and GPU clocks on Android (libadrenotools)
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ */
++
++#pragma once
++
++#include <filesystem>
++
++namespace rex::ui::vulkan {
++
++// With android_gpu_driver set, loads that driver (such as Mesa Turnip) from
++// drivers_root/<name> through libadrenotools and returns the handle to use as
++// libvulkan.so, or nullptr to use the system driver.
++void* OpenAndroidCustomVulkanDriver(const std::filesystem::path& drivers_root);
++
++// The highest Adreno GPU clocks while the game is shown and android_gpu_turbo
++// is on; the driver's own power control otherwise.
++void SetAndroidGpuTurbo(bool shown);
++
++}  // namespace rex::ui::vulkan
+diff --git a/src/ui/CMakeLists.txt b/src/ui/CMakeLists.txt
+index 6ee6059d..df893651 100644
+--- a/src/ui/CMakeLists.txt
++++ b/src/ui/CMakeLists.txt
+@@ -41,6 +41,7 @@ set(REXUI_VULKAN_SOURCES
+     vulkan/vulkan_device.cpp
+     vulkan/vulkan_immediate_drawer.cpp
+     vulkan/vulkan_instance.cpp
++    $<$<BOOL:${ANDROID}>:vulkan/android_gpu_driver.cpp>
+     vulkan/vulkan_mem_alloc.cpp
+     vulkan/vulkan_presenter.cpp
+     vulkan/vulkan_provider.cpp
+@@ -157,6 +158,9 @@ endif()
+ # Platform-specific dependencies
+ if(ANDROID)
+     target_link_libraries(rexui PUBLIC android)
++    target_link_libraries(rexui PRIVATE adrenotools)
++    # Loaded from the native library folder at run time, not linked.
++    add_dependencies(rexui main_hook file_redirect_hook gsl_alloc_hook hook_impl)
+ elseif(UNIX AND NOT APPLE)
+     find_package(PkgConfig REQUIRED)
+     pkg_check_modules(X11_XCB REQUIRED x11-xcb)
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index f069d3ba..bf0d3a29 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -42,6 +42,9 @@
+ #include <rex/ui/graphics_provider.h>
+ #include <rex/ui/keybinds.h>
+ #include <rex/version.h>
++#if REX_PLATFORM_ANDROID
++#include <rex/ui/vulkan/android_gpu_driver.h>
++#endif
+ 
+ #include <fmt/format.h>
+ #include <imgui.h>
+@@ -325,10 +328,16 @@ bool ReXApp::ConstructRuntime(const PathConfig& paths) {
+         if (audio) audio->Pause();
+         if (graphics) graphics->Pause();
+         rex::chrono::Clock::set_guest_time_paused(true);
++#if REX_PLATFORM_ANDROID
++        rex::ui::vulkan::SetAndroidGpuTurbo(false);
++#endif
+         break;
+       case rex::ui::WindowedAppContext::LifecycleEvent::kDidEnterForeground:
+         REXLOG_INFO("App back in the foreground: resuming guest time, GPU and audio");
+         rex::chrono::Clock::set_guest_time_paused(false);
++#if REX_PLATFORM_ANDROID
++        rex::ui::vulkan::SetAndroidGpuTurbo(true);
++#endif
+         if (graphics) graphics->Resume();
+         if (audio) audio->Resume();
+         break;
+diff --git a/src/ui/vulkan/android_gpu_driver.cpp b/src/ui/vulkan/android_gpu_driver.cpp
+new file mode 100644
+index 00000000..4fefa812
+--- /dev/null
++++ b/src/ui/vulkan/android_gpu_driver.cpp
+@@ -0,0 +1,145 @@
++/**
++ * @file        ui/vulkan/android_gpu_driver.cpp
++ * @brief       Custom Vulkan drivers and GPU clocks on Android (libadrenotools)
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ */
++
++#include <rex/ui/vulkan/android_gpu_driver.h>
++
++#include <dlfcn.h>
++#include <cstdlib>
++#include <fstream>
++#include <regex>
++#include <sstream>
++#include <system_error>
++
++#include <SDL3/SDL_system.h>
++#include <adrenotools/driver.h>
++
++#include <rex/cvar.h>
++#include <rex/logging.h>
++
++REXCVAR_DEFINE_STRING(android_gpu_driver, "", "UI/Vulkan",
++                      "A custom Vulkan driver (such as Mesa Turnip) to load instead of the "
++                      "system's: the name of a folder under REX_ANDROID_DRIVERS_DIR, holding "
++                      "an adrenotools driver package (meta.json and the .so) or a lone .so. "
++                      "Empty uses the system driver")
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++REXCVAR_DEFINE_STRING(android_gpu_driver_env, "", "UI/Vulkan",
++                      "Environment for the custom driver, as NAME=value pairs separated by "
++                      "semicolons (Mesa Turnip reads TU_DEBUG, for one: TU_DEBUG=sysmem)")
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++REXCVAR_DEFINE_BOOL(android_gpu_turbo, false, "UI/Vulkan",
++                    "Run the Adreno GPU at its highest clocks while the game is shown (thermal "
++                    "limits still apply); restored in the background and at exit")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
++
++namespace rex::ui::vulkan {
++
++namespace {
++
++// The folder the packaged native libraries were extracted to, where the
++// adrenotools hooks are: the folder holding this library.
++std::filesystem::path NativeLibraryFolder() {
++  Dl_info info{};
++  if (!dladdr(reinterpret_cast<void*>(&NativeLibraryFolder), &info) || !info.dli_fname) {
++    return {};
++  }
++  return std::filesystem::path(info.dli_fname).parent_path();
++}
++
++// The driver's .so: meta.json's libraryName, or the folder's only .so.
++std::string DriverLibraryName(const std::filesystem::path& folder) {
++  std::ifstream meta(folder / "meta.json");
++  if (meta) {
++    std::stringstream text;
++    text << meta.rdbuf();
++    std::smatch match;
++    const std::string json = text.str();
++    if (std::regex_search(json, match, std::regex(R"("libraryName"\s*:\s*"([^"]+)\")"))) {
++      return match[1].str();
++    }
++  }
++  std::string found;
++  std::error_code error;
++  for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
++    if (entry.path().extension() == ".so") {
++      if (!found.empty()) {
++        return {};  // more than one: meta.json must say
++      }
++      found = entry.path().filename().string();
++    }
++  }
++  return found;
++}
++
++}  // namespace
++
++void* OpenAndroidCustomVulkanDriver(const std::filesystem::path& drivers_root) {
++  const std::string name = REXCVAR_GET(android_gpu_driver);
++  if (name.empty()) {
++    return nullptr;
++  }
++  const std::filesystem::path source = drivers_root / name;
++  const char* internal = SDL_GetAndroidInternalStoragePath();
++  const std::filesystem::path hooks = NativeLibraryFolder();
++  if (!internal || hooks.empty()) {
++    REXLOG_ERROR("Custom GPU driver {}: no internal storage or library folder", name);
++    return nullptr;
++  }
++  // dlopen refuses libraries on shared storage: copy the package into the
++  // app's internal storage, where only the app can write.
++  const std::filesystem::path target = std::filesystem::path(internal) / "gpu_drivers" / name;
++  std::error_code error;
++  std::filesystem::remove_all(target, error);
++  std::filesystem::create_directories(target, error);
++  std::filesystem::copy(source, target, std::filesystem::copy_options::recursive, error);
++  if (error) {
++    REXLOG_ERROR("Custom GPU driver {}: cannot copy {} ({})", name, source.string(),
++                 error.message());
++    return nullptr;
++  }
++  const std::string library = DriverLibraryName(target);
++  if (library.empty()) {
++    REXLOG_ERROR("Custom GPU driver {}: no driver library in {}", name, source.string());
++    return nullptr;
++  }
++  // Settings the driver reads from the environment when it loads.
++  std::stringstream pairs(REXCVAR_GET(android_gpu_driver_env));
++  for (std::string pair; std::getline(pairs, pair, ';');) {
++    const size_t equals = pair.find('=');
++    if (equals != std::string::npos && equals > 0) {
++      setenv(pair.substr(0, equals).c_str(), pair.substr(equals + 1).c_str(), 1);
++      REXLOG_INFO("Custom GPU driver {}: {}", name, pair);
++    }
++  }
++  const std::string target_dir = target.string() + "/";
++  const std::string hook_dir = hooks.string() + "/";
++  void* handle = adrenotools_open_libvulkan(RTLD_NOW, ADRENOTOOLS_DRIVER_CUSTOM, nullptr,
++                                            hook_dir.c_str(), target_dir.c_str(),
++                                            library.c_str(), nullptr, nullptr);
++  if (!handle) {
++    REXLOG_ERROR("Custom GPU driver {}: adrenotools could not load {} ({})", name, library,
++                 dlerror() ? dlerror() : "no reason given");
++    return nullptr;
++  }
++  REXLOG_INFO("Custom GPU driver {}: loaded {} through adrenotools", name, library);
++  return handle;
++}
++
++void SetAndroidGpuTurbo(bool shown) {
++  const bool turbo = shown && REXCVAR_GET(android_gpu_turbo);
++  static bool applied = false;
++  if (turbo == applied) {
++    return;
++  }
++  adrenotools_set_turbo(turbo);
++  applied = turbo;
++  REXLOG_INFO("Adreno GPU turbo {}", turbo ? "on" : "off");
++}
++
++}  // namespace rex::ui::vulkan
+diff --git a/src/ui/vulkan/vulkan_instance.cpp b/src/ui/vulkan/vulkan_instance.cpp
+index 914b311c..5087cba5 100644
+--- a/src/ui/vulkan/vulkan_instance.cpp
++++ b/src/ui/vulkan/vulkan_instance.cpp
+@@ -20,6 +20,10 @@
+ #include <rex/platform.h>
+ #include <rex/ui/vulkan/instance.h>
+ #include <rex/ui/vulkan/presenter.h>
++#if REX_PLATFORM_ANDROID
++#include <rex/platform/env.h>
++#include <rex/ui/vulkan/android_gpu_driver.h>
++#endif
+ 
+ #if REX_PLATFORM_MAC
+ #include "vulkan_moltenvk.h"
+@@ -75,6 +79,16 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(const bool with_surface,
+     return nullptr;
+   }
+ #else
++#if REX_PLATFORM_ANDROID
++  // A custom driver (Mesa Turnip) through libadrenotools, when one is set.
++  if (const auto drivers = rex::platform::env::get("REX_ANDROID_DRIVERS_DIR")) {
++    if (void* driver = OpenAndroidCustomVulkanDriver(*drivers)) {
++      vulkan_instance->loader_.Adopt(driver);
++      loader_loaded = true;
++    }
++  }
++  if (!loader_loaded)
++#endif
+   loader_loaded = vulkan_instance->loader_.Load(platform::lib_names::kVulkanLoader);
+   if (!loader_loaded) {
+     REXLOG_ERROR("Failed to load {}", platform::lib_names::kVulkanLoader);
+diff --git a/thirdparty/CMakeLists.txt b/thirdparty/CMakeLists.txt
+index 2d6ae973..8c7e67b3 100644
+--- a/thirdparty/CMakeLists.txt
++++ b/thirdparty/CMakeLists.txt
+@@ -303,6 +303,17 @@ endif()
+ 
+ add_subdirectory(sdl3)
+ 
++#=============================================================================
++# libadrenotools (Android): custom Vulkan drivers such as Mesa Turnip, and the
++# Adreno GPU's clocks. Its hooks are shared libraries packaged beside the game.
++#=============================================================================
++if(ANDROID)
++    if(NOT CMAKE_ANDROID_ARCH_ABI)
++        set(CMAKE_ANDROID_ARCH_ABI ${ANDROID_ABI})
++    endif()
++    add_subdirectory(libadrenotools EXCLUDE_FROM_ALL)
++endif()
++
+ #=============================================================================
+ # DXC API headers (vendored from DirectXShaderCompiler, runtime-loaded)
+ #=============================================================================
+-- 
+2.56.1
+

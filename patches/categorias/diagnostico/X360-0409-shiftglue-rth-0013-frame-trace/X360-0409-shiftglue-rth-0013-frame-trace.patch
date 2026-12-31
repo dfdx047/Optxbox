@@ -1,0 +1,191 @@
+diff --git a/include/rex/graphics/vulkan/fh1_native_executor.h b/include/rex/graphics/vulkan/fh1_native_executor.h
+index 956a8d00..76bb9853 100644
+--- a/include/rex/graphics/vulkan/fh1_native_executor.h
++++ b/include/rex/graphics/vulkan/fh1_native_executor.h
+@@ -123,6 +123,11 @@ class Fh1NativeExecutor {
+   bool BoundNothing() const { return bound_bits_ == 0; }
+   void CountDrawSkippedWithoutEffect() { Count("draw_skipped_without_effect"); }
+   void NativeDrawIssued(const Fh1DrawInfo& draw);
++  // FH1 post-processing chain (exposure, bloom, sun shafts) before the final
++  // tone mapping: whether the draw with this pixel shader, or a resolve, is
++  // left out (fh1_native_post).
++  bool PostChainSkipsDraw(const Shader* pixel_shader);
++  bool PostChainSkipsResolve();
+   // In place of the render target cache's resolve.
+   bool NativeResolve(uint32_t& written_address, uint32_t& written_length);
+   // Copies one-off resolve read-backs into guest memory, waiting for the GPU.
+@@ -823,6 +828,13 @@ class Fh1NativeExecutor {
+     kGpuPhases
+   };
+   static constexpr uint32_t kGpuProfileSlots = 16;
++  enum class PostState { kIdle, kChain, kTonemap };
++  PostState post_state_ = PostState::kIdle;
++  uint32_t post_vertical_blurs_ = 0;
++  bool post_trimming_ = false;
++  // The whole chain is left out this frame (mode 1, or mode 3 every other chain).
++  bool post_skip_all_ = false;
++  uint64_t post_chains_ = 0;
+   static constexpr uint32_t kGpuProfileQueries = 32768;
+   struct GpuProfileSlot {
+     uint32_t used = 0;
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 5a4fc1e7..05da512f 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -6016,6 +6016,12 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t
+         std::get<1>(dump_range),
+         fmt::format("{}/texture-{:08X}", REXCVAR_GET(fh1_resolve_dump_dir), std::get<1>(dump_range)));
+   }
++  // Resolves (copy mode draws) are seen by IssueCopy.
++  if (fh1_native_executor_ &&
++      register_file_->Get<reg::RB_MODECONTROL>().edram_mode != xenos::EdramMode::kCopy &&
++      fh1_native_executor_->PostChainSkipsDraw(active_pixel_shader())) {
++    return true;
++  }
+   draw_cost_.enabled = REXCVAR_GET(gpu_draw_cost_model);
+   const uint64_t issue_start = draw_cost_.enabled ? DrawCostNow() : 0;
+   // NA-2.4: what a pilot list's draws cost, in nanoseconds on every host.
+@@ -7783,6 +7789,7 @@ bool VulkanCommandProcessor::IssueCopy() {
+     if (trace_vblank >= 0 && trace_swaps_ == uint32_t(trace_vblank)) {
+       TraceTiling("resolve", *register_file_, bin_select(), bin_mask(), trace_swaps_);
+     }
++    if (fh1_native_executor_->PostChainSkipsResolve()) return true;
+     uint32_t written_address, written_length;
+     return fh1_native_executor_->NativeResolve(written_address, written_length);
+   }
+diff --git a/src/graphics/vulkan/fh1_native_executor.cpp b/src/graphics/vulkan/fh1_native_executor.cpp
+index 28fe774d..1a01a748 100644
+--- a/src/graphics/vulkan/fh1_native_executor.cpp
++++ b/src/graphics/vulkan/fh1_native_executor.cpp
+@@ -5,6 +5,7 @@
+ #include <mutex>
+ #include <cstdio>
+ #include <cstring>
++#include <set>
+ #include <filesystem>
+ #include <fstream>
+ 
+@@ -152,6 +153,11 @@ REXCVAR_DEFINE_BOOL(fh1_resolve_raster_filter, true, "GPU",
+                     "targets bilinearly instead of the nearest host pixel: the bloom's small HDR "
+                     "targets otherwise show as blocks")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
++REXCVAR_DEFINE_INT32(fh1_native_post, 3, "GPU",
++                     "FH1 post-processing chain before the tone mapping: 0 the game's draws, "
++                     "1 left out (measurement: stale exposure and bloom), 2 the bloom blur levels "
++                     "nothing reads left out, 3 as 2 every other frame and left out in between "
++                     "(bloom and exposure kept from the frame before)");
+ REXCVAR_DEFINE_INT32(fh1_debug_attachment_ops, 0, "GPU",
+                      "Diagnostics: draw renderings drop attachment loads (1), stores of "
+                      "MSAA attachments (2) or depth stores (4); wrong image, bounds what "
+@@ -2816,6 +2822,102 @@ void Fh1NativeExecutor::NativeDrawIssued(const Fh1DrawInfo& draw) {
+   ++draws_;
+ }
+ 
++namespace {
++// FH1 post chain pixel shaders (ucode hashes).
++constexpr uint64_t kPostDownsample = 0xE17BECBE8BE65806ull;  // 4x4, squared
++constexpr uint64_t kPostTonemap = 0x1C1BE0F19C0026A9ull;     // final, into the frame
++constexpr uint64_t kPostBlurHorizontal = 0xD6652B8E4866F16Bull;
++constexpr uint64_t kPostBlurVertical = 0x0732AB80912AE1A0ull;
++constexpr uint64_t kPostBloomCombine = 0x0F5712A5F9D13E62ull;
++bool IsPostChainShader(uint64_t hash) {
++  switch (hash) {
++    case kPostDownsample:
++    case 0xAE59F518D522BDD1ull:  // average
++    case 0xED74D20BC7DFB0F7ull:  // exposure adaptation
++    case 0x4D3934F366930540ull:  // bright pass with feedback
++    case 0xD6652B8E4866F16Bull:  // blur, horizontal
++    case 0x0732AB80912AE1A0ull:  // blur, vertical
++    case 0xA4A965C189287B99ull:  // flat color
++    case 0:                      // depth only
++    case 0x0F5712A5F9D13E62ull:  // bloom combine
++    case 0x4768317398AFF2C8ull:  // sun mask
++    case 0x97380D6666B1668Bull:  // sun mask radial
++    case 0xBA7A2909414A6494ull:  // sun shafts
++      return true;
++    default:
++      return false;
++  }
++}
++}  // namespace
++
++bool Fh1NativeExecutor::PostChainSkipsDraw(const Shader* pixel_shader) {
++  const int32_t mode = REXCVAR_GET(fh1_native_post);
++  if (!mode || !initialized_) {
++    post_state_ = PostState::kIdle;
++    return false;
++  }
++  const uint64_t hash = pixel_shader ? pixel_shader->ucode_data_hash() : 0;
++  // Mode 2 leaves out the bloom blur levels below the first: the game blurs
++  // three more, smaller, and nothing reads them.
++  switch (post_state_) {
++    case PostState::kIdle:
++      // The chain begins downsampling the whole scene.
++      if (hash == kPostDownsample &&
++          register_file_.GetTextureFetch(0).size_2d.width + 1 >= 640) {
++        post_state_ = PostState::kChain;
++        post_vertical_blurs_ = 0;
++        post_trimming_ = false;
++        post_skip_all_ = mode == 1 || (mode == 3 && (post_chains_++ & 1));
++        Count(post_skip_all_ ? "post_chain_left_out" : "post_chain");
++        return post_skip_all_;
++      }
++      return false;
++    case PostState::kChain:
++      if (hash == kPostTonemap) {
++        post_state_ = PostState::kTonemap;
++        post_trimming_ = false;
++        return false;
++      }
++      if (IsPostChainShader(hash)) {
++        if (!post_skip_all_) {
++          if (hash == kPostBloomCombine) {
++            post_trimming_ = false;
++          } else if (hash == kPostBlurVertical) {
++            post_trimming_ = ++post_vertical_blurs_ > 1;
++          } else if (hash == kPostBlurHorizontal && post_vertical_blurs_) {
++            post_trimming_ = true;
++          }
++          if (!post_trimming_) return false;
++        }
++        Count("post_chain_draw_skipped");
++        return true;
++      }
++      post_state_ = PostState::kIdle;
++      Count("post_chain_aborted");
++      {
++        static std::set<uint64_t> logged;
++        if (logged.insert(hash).second) {
++          REXGPU_INFO("FH1 post chain: left at pixel shader {:016X}", hash);
++        }
++      }
++      return false;
++    case PostState::kTonemap:
++      if (hash == kPostTonemap) return false;
++      post_state_ = PostState::kIdle;
++      return false;
++  }
++  return false;
++}
++
++bool Fh1NativeExecutor::PostChainSkipsResolve() {
++  if (post_state_ != PostState::kChain ||
++      (!post_skip_all_ && !post_trimming_)) {
++    return false;
++  }
++  Count("post_chain_resolve_skipped");
++  return true;
++}
++
+ void Fh1NativeExecutor::ClearSurfaceRect(Surface& surface, const Rect& guest_rect,
+                                          uint32_t clear_value, uint32_t clear_value_lo) {
+   if (REXCVAR_GET(fh1_debug_skip_clears)) return;
+@@ -3800,6 +3902,8 @@ void Fh1NativeExecutor::OnSwap(uint64_t frame) {
+     }
+   }
+   frame_ = frame;
++  if (post_state_ == PostState::kChain) Count("post_chain_unfinished");
++  post_state_ = PostState::kIdle;
+   PERF_counter_set(kFh1TransferSpecializationEntries, specialized_transfer_pipelines_);
+   PERF_counter_set(kFh1ResolveSpecializationEntries, specialized_resolve_pipelines_.size());
+   if (frame % uint64_t(REXCVAR_GET(fh1_native_stats_frames)) == 0) LogStats(frame);

@@ -1,0 +1,143 @@
+From db56b44ececfd5e293db893ad782f6d3c14df75b Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Wed, 11 Nov 2026 22:21:01 -0600
+Subject: [PATCH] fix(ppc): clear flush-to-zero host code leaves on guest
+ threads
+
+Fixed FP mode (on by default on ARM64) trusts the cached control word
+and never reads the register. Host code that runs on a guest thread,
+such as a driver or a library behind an import, can turn flush-to-zero
+on and leave it, and the scalar FPU would then flush denormals for the
+rest of the session. The kernel's wait, delay and event calls now
+check the register in fixed mode, clear the flush bits and log where
+they were found (the first 20 times, then at powers of two).
+
+After fh2-recompiled (Gabrick75/fh2-recompiled, BSD-3 sdk/, 862ae81),
+where the leak made car parts flicker in the chase cameras on Android.
+
+Tests: Lavender Shift on Windows with --ppc_fixed_fp_mode=true and on
+the Odin 2 Portal (title, then a minute of free roam) logs no leak and
+runs as before.
+---
+ include/rex/ppc/context.h                  | 10 ++++++++++
+ src/kernel/xboxkrnl/xboxkrnl_threading.cpp |  7 +++++++
+ src/system/xthread.cpp                     | 22 ++++++++++++++++++++++
+ 3 files changed, 39 insertions(+)
+
+diff --git a/include/rex/ppc/context.h b/include/rex/ppc/context.h
+index 57dc9d7a..c951869f 100644
+--- a/include/rex/ppc/context.h
++++ b/include/rex/ppc/context.h
+@@ -153,6 +153,16 @@ constexpr uint32_t kRoundMask = 0x03;
+ // register writes are skipped. Read on the toggles' rare path only.
+ extern REX_RUNTIME_DATA std::atomic<bool> g_fixed_fp_mode;
+ 
++// Fixed mode trusts the cached csr: the toggles compare against it and never
++// read the register. Host code that runs on a guest thread (a driver or a
++// library called through an import) can turn flush-to-zero on in the register
++// and leave it, flushing the scalar FPU's denormals for the rest of the
++// session. The kernel's wait and event calls check the register and clear
++// what fixed mode never sets, logging where it was found. After
++// fh2-recompiled (its BSD-3 sdk/, commit 862ae81), where it made car parts
++// flicker in the chase cameras on Android.
++void VerifyHostFpControl(const char* where) noexcept;
++
+ // What db16cyc, the Xenon spin-wait delay hint, does on the host (#601, cvar
+ // ppc_db16cyc_hint): 0 nothing, 1 a CPU pause, 2 yield the thread. Generated
+ // code tests the flag inline and calls Db16cycHint only when it is set.
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_threading.cpp b/src/kernel/xboxkrnl/xboxkrnl_threading.cpp
+index 799c4fb5..bb95c0f7 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_threading.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_threading.cpp
+@@ -395,6 +395,7 @@ u32 KeQueryPerformanceFrequency_entry() {
+ }
+ 
+ u32 KeDelayExecutionThread_entry(u32 processor_mode, u32 alertable, mapped_u64 interval_ptr) {
++  rex::ppc::VerifyHostFpControl("KeDelayExecutionThread");
+   XThread* thread = XThread::GetCurrentThread();
+ 
+   if (alertable) {
+@@ -494,6 +495,7 @@ uint32_t xeKeSetEvent(X_KEVENT* event_ptr, uint32_t increment, uint32_t wait) {
+ }
+ 
+ u32 KeSetEvent_entry(ppc_ptr_t<X_KEVENT> event_ptr, u32 increment, u32 wait) {
++  rex::ppc::VerifyHostFpControl("KeSetEvent");
+   return xeKeSetEvent(event_ptr, increment, wait);
+ }
+ 
+@@ -859,6 +861,7 @@ uint32_t xeKeWaitForSingleObject(void* object_ptr, uint32_t wait_reason, uint32_
+ 
+ u32 KeWaitForSingleObject_entry(mapped_void object_ptr, u32 wait_reason, u32 processor_mode,
+                                 u32 alertable, mapped_u64 timeout_ptr) {
++  rex::ppc::VerifyHostFpControl("KeWaitForSingleObject");
+   uint64_t timeout = timeout_ptr ? static_cast<uint64_t>(*timeout_ptr) : 0u;
+   // REXKRNL_IMPORT_TRACE("KeWaitForSingleObject", "obj={:#x} reason={} mode={} alertable={}
+   // timeout={}",
+@@ -873,6 +876,7 @@ u32 KeWaitForSingleObject_entry(mapped_void object_ptr, u32 wait_reason, u32 pro
+ 
+ u32 NtWaitForSingleObjectEx_entry(u32 object_handle, u32 wait_mode, u32 alertable,
+                                   mapped_u64 timeout_ptr) {
++  rex::ppc::VerifyHostFpControl("NtWaitForSingleObjectEx");
+   X_STATUS result = X_STATUS_SUCCESS;
+ 
+   auto object = REX_KERNEL_OBJECTS()->LookupObject<XObject>(object_handle);
+@@ -892,6 +896,7 @@ u32 NtWaitForSingleObjectEx_entry(u32 object_handle, u32 wait_mode, u32 alertabl
+ u32 KeWaitForMultipleObjects_entry(u32 count, mapped_u32 objects_ptr, u32 wait_type,
+                                    u32 wait_reason, u32 processor_mode, u32 alertable,
+                                    mapped_u64 timeout_ptr, mapped_void wait_block_array_ptr) {
++  rex::ppc::VerifyHostFpControl("KeWaitForMultipleObjects");
+   assert_true(wait_type <= 1);
+ 
+   std::vector<object_ref<XObject>> objects;
+@@ -940,6 +945,7 @@ uint32_t xeNtWaitForMultipleObjectsEx(uint32_t count, rex::be<uint32_t>* handles
+ 
+ u32 NtWaitForMultipleObjectsEx_entry(u32 count, mapped_u32 handles, u32 wait_type, u32 wait_mode,
+                                      u32 alertable, mapped_u64 timeout_ptr) {
++  rex::ppc::VerifyHostFpControl("NtWaitForMultipleObjectsEx");
+   uint64_t timeout = timeout_ptr ? static_cast<uint64_t>(*timeout_ptr) : 0u;
+   return xeNtWaitForMultipleObjectsEx(count, handles, wait_type, wait_mode, alertable,
+                                       timeout_ptr ? &timeout : nullptr);
+@@ -947,6 +953,7 @@ u32 NtWaitForMultipleObjectsEx_entry(u32 count, mapped_u32 handles, u32 wait_typ
+ 
+ u32 NtSignalAndWaitForSingleObjectEx_entry(u32 signal_handle, u32 wait_handle, u32 alertable,
+                                            u32 r6, mapped_u64 timeout_ptr) {
++  rex::ppc::VerifyHostFpControl("NtSignalAndWaitForSingleObjectEx");
+   X_STATUS result = X_STATUS_SUCCESS;
+ 
+   auto signal_object = REX_KERNEL_OBJECTS()->LookupObject<XObject>(signal_handle);
+diff --git a/src/system/xthread.cpp b/src/system/xthread.cpp
+index 242c6650..609a4a02 100644
+--- a/src/system/xthread.cpp
++++ b/src/system/xthread.cpp
+@@ -83,6 +83,28 @@ namespace rex::ppc {
+ std::atomic<bool> g_fixed_fp_mode{REX_FIXED_FP_MODE_DEFAULT};
+ std::atomic<int> g_db16cyc_hint{0};
+ 
++void VerifyHostFpControl(const char* where) noexcept {
++  // Outside fixed mode the guest's own toggles turn flush-to-zero on around
++  // VMX code and the cached csr records it, so there is nothing to check.
++  if (!g_fixed_fp_mode.load(std::memory_order_relaxed)) {
++    return;
++  }
++  using Platform = FPSCRRegister::Platform;
++  const uint32_t raw = Platform::getcsr();
++  const uint32_t unexpected = raw & uint32_t(Platform::FlushMask);
++  if (!unexpected) [[likely]] {
++    return;
++  }
++  Platform::setcsr(raw & ~unexpected);
++  static std::atomic<uint64_t> found{0};
++  const uint64_t n = found.fetch_add(1, std::memory_order_relaxed) + 1;
++  if (n <= 20 || (n & (n - 1)) == 0) {
++    REXLOG_WARN("[fp] flush-to-zero found on a guest thread in fixed FP mode ({}, control {:08X}); "
++                "cleared ({} times)",
++                where, raw, n);
++  }
++}
++
+ void Db16cycHint(int mode) noexcept {
+   if (mode == 2) {
+     std::this_thread::yield();
+-- 
+2.56.1
+

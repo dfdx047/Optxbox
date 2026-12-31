@@ -1,0 +1,252 @@
+From c1f43af1538c5c8a0fcf86cab26804e4a2f26b52 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Sun, 15 Nov 2026 05:18:02 -0600
+Subject: [PATCH] perf(core): back linux game code with 2 MiB pages
+
+The game and its runtime libraries are tens of MiB of code, and on the
+Steam Deck instruction fetches missed the TLB often on 4 KiB pages.
+At start, and after each plugin dlopen, ask the kernel to back the
+2 MiB-aligned interior of every code segment beside the executable
+with huge pages (MADV_HUGEPAGE, then MADV_COLLAPSE per 2 MiB page).
+The consumer must link with -z max-page-size=0x200000 so file offsets
+agree with addresses modulo 2 MiB. The code_huge_pages cvar turns it
+off; it is a no-op off desktop Linux.
+
+Tests: Deck race perf stat, iTLB walks 38-61 vs 153-166 a million
+instructions; 25+1+3 pages collapsed
+---
+ include/rex/platform/huge_page_code.h |  14 +++
+ src/core/CMakeLists.txt               |   1 +
+ src/core/dynlib_posix.cpp             |   4 +
+ src/core/huge_page_code.cpp           | 143 ++++++++++++++++++++++++++
+ src/ui/windowed_app_main_sdl.cpp      |   3 +
+ 5 files changed, 165 insertions(+)
+ create mode 100644 include/rex/platform/huge_page_code.h
+ create mode 100644 src/core/huge_page_code.cpp
+
+diff --git a/include/rex/platform/huge_page_code.h b/include/rex/platform/huge_page_code.h
+new file mode 100644
+index 00000000..847367c3
+--- /dev/null
++++ b/include/rex/platform/huge_page_code.h
+@@ -0,0 +1,14 @@
++#pragma once
++
++namespace rex::platform {
++
++// Asks the kernel to back the executable segments of every loaded object with
++// 2 MiB pages (desktop Linux; a no-op elsewhere). The executable and the plugins are
++// tens of MiB of code, so instruction fetches miss the TLB often with 4 KiB
++// pages. Only the 2 MiB-aligned interior of each segment can be collapsed,
++// and only when the file offset and the address agree modulo 2 MiB (link with
++// -z max-page-size=0x200000). Objects already handled are skipped, so call it
++// again after loading a plugin. Controlled by the code_huge_pages cvar.
++void BackCodeWithHugePages();
++
++}  // namespace rex::platform
+diff --git a/src/core/CMakeLists.txt b/src/core/CMakeLists.txt
+index 0fbfda75..8560b0fa 100644
+--- a/src/core/CMakeLists.txt
++++ b/src/core/CMakeLists.txt
+@@ -12,6 +12,7 @@ add_library(rexcore OBJECT
+     filesystem.cpp
+     filesystem_wildcard.cpp
+     hash.cpp
++    huge_page_code.cpp
+     logging.cpp
+     memory.cpp
+     mutex.cpp
+diff --git a/src/core/dynlib_posix.cpp b/src/core/dynlib_posix.cpp
+index 0ee7e734..26a04ac4 100644
+--- a/src/core/dynlib_posix.cpp
++++ b/src/core/dynlib_posix.cpp
+@@ -1,5 +1,6 @@
+ #include <rex/platform.h>
+ #include <rex/platform/dynlib.h>
++#include <rex/platform/huge_page_code.h>
+ 
+ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC, "This file is POSIX-only");
+ 
+@@ -28,6 +29,9 @@ bool DynamicLibrary::Load(const std::filesystem::path& path, SymbolResolution mo
+   Close();
+   int flags = (mode == SymbolResolution::kImmediate) ? RTLD_NOW : RTLD_LAZY;
+   handle_ = dlopen(path.c_str(), flags);
++  if (handle_) {
++    BackCodeWithHugePages();
++  }
+   return handle_ != nullptr;
+ }
+ 
+diff --git a/src/core/huge_page_code.cpp b/src/core/huge_page_code.cpp
+new file mode 100644
+index 00000000..48aa264d
+--- /dev/null
++++ b/src/core/huge_page_code.cpp
+@@ -0,0 +1,143 @@
++#include <rex/platform/huge_page_code.h>
++
++#include <rex/cvar.h>
++#include <rex/logging.h>
++#include <rex/platform.h>
++
++REXCVAR_DEFINE_BOOL(code_huge_pages, true, "Memory",
++                    "Back the executable code of the game and its libraries with 2 MiB pages "
++                    "(Linux): fewer instruction TLB misses in tens of MiB of code")
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++
++#if REX_PLATFORM_LINUX && !REX_PLATFORM_ANDROID
++
++#include <cerrno>
++#include <cstdint>
++#include <cstring>
++#include <mutex>
++#include <set>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include <link.h>
++#include <unistd.h>
++#include <sys/mman.h>
++
++#ifndef MADV_COLLAPSE
++#define MADV_COLLAPSE 25
++#endif
++
++namespace rex::platform {
++
++namespace {
++
++struct CodeRange {
++  std::string name;
++  uintptr_t base;
++  uintptr_t begin;
++  uintptr_t end;
++};
++
++constexpr uintptr_t kHugePage = uintptr_t(2) << 20;
++
++struct Collect {
++  std::string own_dir;
++  std::vector<CodeRange> ranges;
++};
++
++int CollectCodeRanges(dl_phdr_info* info, size_t, void* data) {
++  auto& collect = *static_cast<Collect*>(data);
++  auto& ranges = collect.ranges;
++  const bool is_main = !info->dlpi_name || !info->dlpi_name[0];
++  const char* name = is_main ? "<main>" : info->dlpi_name;
++  // Only the game and the libraries beside it: system and Steam libraries are
++  // not linked for this and are not ours to change.
++  if (!is_main && (collect.own_dir.empty() || std::strncmp(name, collect.own_dir.c_str(),
++                                                            collect.own_dir.size()) != 0)) {
++    return 0;
++  }
++  for (int i = 0; i < info->dlpi_phnum; ++i) {
++    const ElfW(Phdr)& ph = info->dlpi_phdr[i];
++    if (ph.p_type != PT_LOAD || !(ph.p_flags & PF_X)) {
++      continue;
++    }
++    // The page cache can map a file page as part of a 2 MiB page only where
++    // the address and the file offset agree modulo 2 MiB.
++    const uintptr_t start = info->dlpi_addr + ph.p_vaddr;
++    if ((start - ph.p_offset) & (kHugePage - 1)) {
++      ranges.push_back({name, info->dlpi_addr, 0, 0});
++      continue;
++    }
++    const uintptr_t begin = (start + kHugePage - 1) & ~(kHugePage - 1);
++    const uintptr_t end = (start + ph.p_memsz) & ~(kHugePage - 1);
++    ranges.push_back({name, info->dlpi_addr, begin, end > begin ? end : begin});
++  }
++  return 0;
++}
++
++}  // namespace
++
++void BackCodeWithHugePages() {
++  if (!REXCVAR_GET(code_huge_pages)) {
++    return;
++  }
++  static std::mutex mutex;
++  static std::set<std::pair<uintptr_t, uintptr_t>> done;
++  std::lock_guard<std::mutex> lock(mutex);
++  Collect collect;
++  {
++    char exe[4096];
++    const ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
++    if (n > 0) {
++      std::string path(exe, size_t(n));
++      collect.own_dir = path.substr(0, path.rfind('/') + 1);
++    }
++  }
++  dl_iterate_phdr(CollectCodeRanges, &collect);
++  for (const CodeRange& range : collect.ranges) {
++    if (!done.insert({range.base, range.begin}).second) {
++      continue;
++    }
++    if (range.end == range.begin) {
++      if (!range.begin) {
++        REXLOG_INFO("Huge-page code: {} is not linked 2 MiB-aligned; left on 4 KiB pages",
++                    range.name);
++      }
++      continue;
++    }
++    const size_t length = range.end - range.begin;
++    void* address = reinterpret_cast<void*>(range.begin);
++    if (madvise(address, length, MADV_HUGEPAGE) != 0) {
++      const int error = errno;
++      REXLOG_INFO("Huge-page code: MADV_HUGEPAGE on {} failed ({})", range.name,
++                  std::strerror(error));
++      continue;
++    }
++    // Collapse now, one 2 MiB page at a time, rather than waiting for
++    // khugepaged's scan (which still collapses what is refused here). Needs
++    // a kernel with read-only file THP (6.1+).
++    size_t collapsed = 0;
++    int error = 0;
++    for (uintptr_t page = range.begin; page < range.end; page += kHugePage) {
++      if (madvise(reinterpret_cast<void*>(page), kHugePage, MADV_COLLAPSE) == 0) {
++        ++collapsed;
++      } else if (!error) {
++        error = errno;
++      }
++    }
++    REXLOG_INFO("Huge-page code: {} of {} 2 MiB pages of {} collapsed{}{}", collapsed,
++                length / kHugePage, range.name, error ? ", first refusal: " : "",
++                error ? std::strerror(error) : "");
++  }
++}
++
++}  // namespace rex::platform
++
++#else
++
++namespace rex::platform {
++void BackCodeWithHugePages() {}
++}  // namespace rex::platform
++
++#endif
+diff --git a/src/ui/windowed_app_main_sdl.cpp b/src/ui/windowed_app_main_sdl.cpp
+index 0c7a7cf8..9d1748b2 100644
+--- a/src/ui/windowed_app_main_sdl.cpp
++++ b/src/ui/windowed_app_main_sdl.cpp
+@@ -46,6 +46,8 @@
+ #include <rex/system.h>
+ #endif
+ 
++#include <rex/platform/huge_page_code.h>
++
+ namespace {
+ 
+ int RunWindowedApp(int argc, char** argv) {
+@@ -71,6 +73,7 @@ int RunWindowedApp(int argc, char** argv) {
+   auto remaining = rex::cvar::Init(argc, argv);
+   rex::cvar::ApplyEnvironment();
+   rex::InitLoggingEarly();
++  rex::platform::BackCodeWithHugePages();
+ 
+   int result;
+   {
+-- 
+2.56.1
+

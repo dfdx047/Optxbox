@@ -1,0 +1,41 @@
+From cd5c76c8419df16c0f57d9ca3dea927ebdfd25c5 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Thu, 8 Oct 2026 02:16:16 -0600
+Subject: [PATCH] fix(vulkan): skip sparse shared memory on turnip
+
+Turnip on the Adreno 740 advertises sparse residency buffers, but
+resolves written into the sparse shared memory read back as zeros, so
+every frame came out black. A plain buffer renders correctly and lets
+the Odin 2 Portal run Turnip, which is 11% faster than the stock driver
+at 1x and 16% faster at 4x MSAA, with a much lower p95 frame time.
+
+Tests: Odin 2 Portal drive route with turnip-r8 at 4x and no sparse
+flag renders the correct image; frame median 40.6 ms, p95 49.9 ms
+(stock 48.7 ms, p95 76 ms)
+---
+ src/graphics/vulkan/shared_memory.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/src/graphics/vulkan/shared_memory.cpp b/src/graphics/vulkan/shared_memory.cpp
+index 32b7d30e..19f4fd78 100644
+--- a/src/graphics/vulkan/shared_memory.cpp
++++ b/src/graphics/vulkan/shared_memory.cpp
+@@ -62,7 +62,14 @@ bool VulkanSharedMemory::Initialize() {
+   buffer_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+   buffer_create_info.queueFamilyIndexCount = 0;
+   buffer_create_info.pQueueFamilyIndices = nullptr;
+-  if (REXCVAR_GET(vulkan_sparse_shared_memory) &&
++  // Turnip (Mesa, loaded on Android through android_gpu_driver) advertises
++  // sparse residency, but resolves written into the sparse buffer read back
++  // as zeros on the Adreno 740, so the whole frame came out black.
++  const bool sparse_broken = vulkan_device->properties().driverID == VK_DRIVER_ID_MESA_TURNIP;
++  if (sparse_broken && REXCVAR_GET(vulkan_sparse_shared_memory)) {
++    REXGPU_INFO("Shared memory: not using sparse residency on Turnip");
++  }
++  if (REXCVAR_GET(vulkan_sparse_shared_memory) && !sparse_broken &&
+       vulkan_device->properties().sparseResidencyBuffer) {
+     if (dfn.vkCreateBuffer(device, &buffer_create_info, nullptr, &buffer_) == VK_SUCCESS) {
+       VkMemoryRequirements buffer_memory_requirements;
+-- 
+2.56.1
+

@@ -1,0 +1,94 @@
+From 38f0255380f5a035cf7a97535a62e32eb8190e5b Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Sun, 1 Nov 2026 18:46:29 -0600
+Subject: [PATCH] fix(vulkan): fit the bindless set into maxPerSetDescriptors
+
+Mali-G720 (Tab S10 Ultra) reports 500,000 update-after-bind samplers
+and a per-set limit of the same 500,000. The views plus that many
+samplers went over the set limit; the layout was still created and the
+driver crashed in vkCmdDrawIndexed about 20 s into a race. Read
+maxPerSetDescriptors (maintenance3) and shrink the sampler binding so
+the whole set fits.
+
+Tests: S10 Ultra race route twice, no crash, 7 captures correct
+---
+ include/rex/ui/vulkan/device.h        |  3 +++
+ src/graphics/vulkan/texture_cache.cpp | 13 +++++++++++++
+ src/ui/vulkan/vulkan_device.cpp       |  9 +++++++++
+ 3 files changed, 25 insertions(+)
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 1fa6c186..6714974d 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -206,6 +206,9 @@ class VulkanDevice {
+     uint32_t maxPerStageDescriptorUpdateAfterBindSampledImages = 0;
+     uint32_t maxPerStageDescriptorUpdateAfterBindSamplers = 0;
+     uint32_t maxUpdateAfterBindDescriptorsInAllPools = 0;
++    // Vulkan 1.1 (maintenance3): descriptors one set layout may hold in all;
++    // 0 when not reported (1.0 devices).
++    uint32_t maxPerSetDescriptors = 0;
+   };
+ 
+   // Properties of the core API and enabled extensions, and enabled features.
+diff --git a/src/graphics/vulkan/texture_cache.cpp b/src/graphics/vulkan/texture_cache.cpp
+index f2ff2b79..c2100da1 100644
+--- a/src/graphics/vulkan/texture_cache.cpp
++++ b/src/graphics/vulkan/texture_cache.cpp
+@@ -950,6 +950,19 @@ bool VulkanTextureCache::InitializeBindless() {
+   bindless_.capacity[SpirvShaderTranslator::kBindlessBindingSamplers] =
+       std::min({properties.maxPerStageDescriptorUpdateAfterBindSamplers,
+                 properties.maxDescriptorSetUpdateAfterBindSamplers, sampler_max_count_ + 1});
++  // The whole set must also fit maxPerSetDescriptors. Mali (G720) reports
++  // 500,000 update-after-bind samplers and the same per-set total, so the
++  // views plus that many samplers went over; the layout was still created and
++  // the driver crashed recording draws. The samplers give way.
++  if (properties.maxPerSetDescriptors) {
++    const uint32_t views = bindless_.capacity[SpirvShaderTranslator::kBindlessBindingImages3D] +
++                           bindless_.capacity[SpirvShaderTranslator::kBindlessBindingImagesCube] +
++                           bindless_.capacity[SpirvShaderTranslator::kBindlessBindingImages2DArray];
++    uint32_t& samplers = bindless_.capacity[SpirvShaderTranslator::kBindlessBindingSamplers];
++    samplers = std::min(samplers, properties.maxPerSetDescriptors > views
++                                      ? properties.maxPerSetDescriptors - views
++                                      : 0);
++  }
+   if (bindless_.capacity[SpirvShaderTranslator::kBindlessBindingImages2DArray] < 4096 ||
+       bindless_.capacity[SpirvShaderTranslator::kBindlessBindingSamplers] < 256) {
+     REXGPU_WARN("VulkanTextureCache: Device limits too small for bindless textures");
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index 418f5017..a0089ca1 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -595,6 +595,8 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FLOAT_CONTROLS_PROPERTIES};
+   VkPhysicalDeviceSubgroupProperties properties_1_1_subgroup = {
+       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};
++  VkPhysicalDeviceMaintenance3Properties properties_1_1_maintenance3 = {
++      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES};
+   VulkanFeatures<VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT>
+       features_EXT_fragment_shader_interlock;
+@@ -660,6 +662,8 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 1, 0)) {
+       properties_1_1_subgroup.pNext = properties_2.pNext;
+       properties_2.pNext = &properties_1_1_subgroup;
++      properties_1_1_maintenance3.pNext = properties_2.pNext;
++      properties_2.pNext = &properties_1_1_maintenance3;
+     }
+     if (ext_1_2_KHR_shader_float_controls) {
+       properties_1_2_KHR_shader_float_controls.pNext = properties_2.pNext;
+@@ -1034,6 +1038,11 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+       (properties_1_1_subgroup.supportedOperations & VK_SUBGROUP_FEATURE_QUAD_BIT);
+   REXLOG_INFO("* subgroupQuadFragment: {}", device->properties_.subgroupQuadFragment);
+ 
++  if (get_physical_device_properties2_supported &&
++      properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 1, 0)) {
++    XE_UI_VULKAN_PROPERTY_2(properties_1_1_maintenance3, maxPerSetDescriptors);
++  }
++
+   if (ext_1_2_KHR_shader_float_controls) {
+     XE_UI_VULKAN_PROPERTY_2(properties_1_2_KHR_shader_float_controls,
+                             shaderSignedZeroInfNanPreserveFloat32);
+-- 
+2.56.1
+

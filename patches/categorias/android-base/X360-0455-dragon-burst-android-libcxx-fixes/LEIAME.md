@@ -1,0 +1,55 @@
+# X360-0455 — Dragon burst android libcxx fixes
+
+- **Categoria:** `android-base` (Base Android (build, ciclo de vida, loader, Bionic/libc++))
+- **Camada:** Camada de jogo (port Android ReXGlue)
+- **Arquivo do patch:** [X360-0455-dragon-burst-android-libcxx-fixes.patch](./X360-0455-dragon-burst-android-libcxx-fixes.patch)
+
+## O que corrige
+
+**Notas técnicas presentes no código do patch:**
+- libc++ do Android: file_time_type usa __int128 (to_string nao tem sobrecarga).
+
+**Arquivos alterados (1):** `src/burstlimit_slots.cpp`
+
+## Onde funcionou
+
+não documentado
+
+## Jogos
+
+não documentado
+
+## De onde veio
+
+- **Dragon-Burst**: `patches/game/0003-android-libcxx-fixes.patch` (nº original `0003`, commit `95b620d`, 2026-10-27)
+
+## Base
+
+- **Camada alvo:** Código do port Android do jogo em `Dragon-Burst`; não se aplica diretamente ao `rexglue-sdk`.
+- **Verificação `git apply --check` na base `465f9ef502f96c3652b85daa223608920faf451a`:** `precisa de ajuste`
+  - Standalone em `465f9ef` limpo: falhou (`erro: src/burstlimit_slots.cpp: Arquivo ou diretório inexistente`).
+
+## Relações
+
+- **Dependências diretas detectadas:** nenhuma dependência de hunk obrigatória em `465f9ef` (ou camada própria fora do SDK).
+
+## Como aplicar
+
+```bash
+cd <raiz-do-repositorio-alvo>
+git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0455-dragon-burst-android-libcxx-fixes/X360-0455-dragon-burst-android-libcxx-fixes.patch
+git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0455-dragon-burst-android-libcxx-fixes/X360-0455-dragon-burst-android-libcxx-fixes.patch
+```
+Ordem: aplicar sobre a árvore correspondente (Camada de jogo (port Android ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
+
+## Como verificar
+
+Compilar sem erros e confirmar em execução no aparelho que o comportamento/sintoma corrigido não ocorre mais.
+
+## Status
+
+`experimental`
+
+## Riscos
+
+Não aplica diretamente em `465f9ef` limpo — exige adaptação de contexto ou aplicação na camada/versão correta para evitar regressões silenciosas. Pode depender de hooks ou convenções específicas do projeto de origem; revisar impacto em outros jogos antes de ativar por padrão.

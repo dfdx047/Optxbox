@@ -1,0 +1,51 @@
+diff --git a/src/system/gpu_plugin_loader.cpp b/src/system/gpu_plugin_loader.cpp
+index f6604374..8a7db37a 100644
+--- a/src/system/gpu_plugin_loader.cpp
++++ b/src/system/gpu_plugin_loader.cpp
+@@ -18,6 +18,8 @@
+ 
+ #include <fmt/format.h>
+ 
++#include <cstdlib>
++
+ #include <rex/assert.h>
+ #include <rex/filesystem.h>
+ #include <rex/logging.h>
+@@ -58,7 +60,10 @@ std::string PluginFileName(std::string_view name) {
+ #elif REX_PLATFORM_MAC
+   return fmt::format("librexgpu-{}{}.dylib", name, postfix);
+ #else
+-  return fmt::format("librexgpu-{}{}.so", name, postfix);
++  // The CPU-specific set of an APK that carries two (kernel_state.cpp's
++  // ModuleLibraryPath): librexgpu-<name>_v82.so beside librexgpu-<name>.so.
++  const char* suffix = std::getenv("REX_MODULE_SUFFIX");
++  return fmt::format("librexgpu-{}{}{}.so", name, postfix, suffix ? suffix : "");
+ #endif
+ }
+ 
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index 9ec90847..87d4bb27 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -44,6 +44,8 @@
+ #include <rex/system/xthread.h>
+ #include <rex/system/xtimer.h>
+ 
++#include <cstdlib>
++
+ namespace rex::system {
+ 
+ namespace {
+@@ -59,7 +61,11 @@ std::filesystem::path ModuleLibraryPath(const std::string& name) {
+ #elif REX_PLATFORM_MAC
+   return rex::filesystem::GetExecutableFolder() / ("lib" + name + ".dylib");
+ #else
+-  return rex::filesystem::GetExecutableFolder() / ("lib" + name + ".so");
++  // REX_MODULE_SUFFIX: the CPU-specific set of an APK that carries two (such
++  // as "_v82" beside the ARMv8.0 libraries), named lib<name><suffix>.so.
++  const char* suffix = std::getenv("REX_MODULE_SUFFIX");
++  return rex::filesystem::GetExecutableFolder() /
++         ("lib" + name + (suffix ? suffix : "") + ".so");
+ #endif
+ }
+ 

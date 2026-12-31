@@ -1,0 +1,43 @@
+From 88990216d63ab32b6c24b11684438a3c220f8fe1 Mon Sep 17 00:00:00 2001
+From: "Brandon G. Neri" <arcaniteamp@gmail.com>
+Date: Mon, 2 Nov 2026 01:43:51 -0600
+Subject: [PATCH] fix(vulkan): end a disabled occlusion query only once
+
+DisableHostOcclusionQueries recorded vkCmdEndQuery and then called
+EndSubmission while active_occlusion_query_ was still valid, so the
+submission end recorded a second vkCmdEndQuery for a query that was no
+longer active (VUID-vkCmdEndQuery-None-01923). Adreno, AMD and NVIDIA
+ignored it; Arm's Mali r44p1 driver dereferenced null in vkCmdEndQuery
+in about half the races on a Galaxy Tab S10 Ultra. Clear the state
+before the submission ends.
+
+Tests: S10 Ultra race route 13 of 13 finished (about half crashed
+before); Odin 2 Portal race route 3 of 3
+---
+ src/graphics/vulkan/command_processor.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index a1eefeb8..f9db70f5 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -7994,10 +7994,14 @@ bool VulkanCommandProcessor::AcquireOcclusionQueryIndex(uint32_t& host_index_out
+ 
+ void VulkanCommandProcessor::DisableHostOcclusionQueries() {
+   if (active_occlusion_query_.valid && occlusion_query_pool_ != VK_NULL_HANDLE) {
++    // Cleared before EndSubmission, which otherwise ends the query a second
++    // time: ending a query that is not active crashed Arm's Mali r44p1 driver
++    // in vkCmdEndQuery (VUID-vkCmdEndQuery-None-01923).
++    const uint32_t host_index = active_occlusion_query_.host_index;
++    active_occlusion_query_ = {};
+     if (BeginSubmission(true)) {
+       EndRenderPass();
+-      deferred_command_buffer_.CmdVkEndQuery(occlusion_query_pool_,
+-                                             active_occlusion_query_.host_index);
++      deferred_command_buffer_.CmdVkEndQuery(occlusion_query_pool_, host_index);
+       EndSubmission(false);
+     }
+   }
+-- 
+2.56.1
+
