@@ -47,8 +47,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash/X360-0139-xp-reuse-texture-descriptor-sets-by-content-hash.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0139`).
 

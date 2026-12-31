@@ -48,8 +48,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360) *(refs
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0107-ps-skip-census-gpu-stats/X360-0107-ps-skip-census-gpu-stats.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0107-ps-skip-census-gpu-stats/X360-0107-ps-skip-census-gpu-stats.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0107-ps-skip-census-gpu-stats/X360-0107-ps-skip-census-gpu-stats.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0107-ps-skip-census-gpu-stats/X360-0107-ps-skip-census-gpu-stats.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0107`).
 

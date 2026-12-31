@@ -45,8 +45,8 @@ Dragon Ball Z: Burst Limit, Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3), Dr
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0371-qualcomm-driver-compact-sets/X360-0371-qualcomm-driver-compact-sets.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0371-qualcomm-driver-compact-sets/X360-0371-qualcomm-driver-compact-sets.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0371-qualcomm-driver-compact-sets/X360-0371-qualcomm-driver-compact-sets.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0371-qualcomm-driver-compact-sets/X360-0371-qualcomm-driver-compact-sets.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0119`).
 

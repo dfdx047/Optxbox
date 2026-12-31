@@ -40,8 +40,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3)
 
 ```bash
 cd <raiz-do-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0477-renut-overlay-drawer-additive-and-wrap/X360-0477-renut-overlay-drawer-additive-and-wrap.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0477-renut-overlay-drawer-additive-and-wrap/X360-0477-renut-overlay-drawer-additive-and-wrap.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0477-renut-overlay-drawer-additive-and-wrap/X360-0477-renut-overlay-drawer-additive-and-wrap.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0477-renut-overlay-drawer-additive-and-wrap/X360-0477-renut-overlay-drawer-additive-and-wrap.patch
 ```
 
 ## Como verificar

@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/POCO_X6_PRO_2026-11-
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0330-widescreen-menu-capture-2d/X360-0330-widescreen-menu-capture-2d.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0330-widescreen-menu-capture-2d/X360-0330-widescreen-menu-capture-2d.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0330-widescreen-menu-capture-2d/X360-0330-widescreen-menu-capture-2d.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0330-widescreen-menu-capture-2d/X360-0330-widescreen-menu-capture-2d.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0046`).
 

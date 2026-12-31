@@ -44,8 +44,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0173-driver-quirks-mali-dynamic-rendering/X360-0173-driver-quirks-mali-dynamic-rendering.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0173-driver-quirks-mali-dynamic-rendering/X360-0173-driver-quirks-mali-dynamic-rendering.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/mali/X360-0173-driver-quirks-mali-dynamic-rendering/X360-0173-driver-quirks-mali-dynamic-rendering.patch
+git apply <caminho-do-Optxbox>/patches/categorias/mali/X360-0173-driver-quirks-mali-dynamic-rendering/X360-0173-driver-quirks-mali-dynamic-rendering.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

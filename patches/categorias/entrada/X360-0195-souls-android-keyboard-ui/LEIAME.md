@@ -34,8 +34,8 @@ Dark Souls (DS1) *(refs: DarkSoulsAndroid/README.md#L230, DarkSoulsAndroid/READM
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0195-souls-android-keyboard-ui/X360-0195-souls-android-keyboard-ui.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0195-souls-android-keyboard-ui/X360-0195-souls-android-keyboard-ui.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/entrada/X360-0195-souls-android-keyboard-ui/X360-0195-souls-android-keyboard-ui.patch
+git apply <caminho-do-Optxbox>/patches/categorias/entrada/X360-0195-souls-android-keyboard-ui/X360-0195-souls-android-keyboard-ui.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

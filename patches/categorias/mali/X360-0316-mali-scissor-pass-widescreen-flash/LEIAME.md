@@ -39,8 +39,8 @@ Metal Gear Rising: Revengeance, Banjo-Kazooie / Renut *(refs: ProjectSwordMan/do
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0316-mali-scissor-pass-widescreen-flash/X360-0316-mali-scissor-pass-widescreen-flash.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0316-mali-scissor-pass-widescreen-flash/X360-0316-mali-scissor-pass-widescreen-flash.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/mali/X360-0316-mali-scissor-pass-widescreen-flash/X360-0316-mali-scissor-pass-widescreen-flash.patch
+git apply <caminho-do-Optxbox>/patches/categorias/mali/X360-0316-mali-scissor-pass-widescreen-flash/X360-0316-mali-scissor-pass-widescreen-flash.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0032`).
 

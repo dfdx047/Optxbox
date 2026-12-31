@@ -43,8 +43,8 @@ Forza Horizon (Xbox 360) *(refs: RoadToHorizons/docs/rth/ROADMAP.md#L50)*
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0409-shiftglue-rth-0013-frame-trace/X360-0409-shiftglue-rth-0013-frame-trace.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0409-shiftglue-rth-0013-frame-trace/X360-0409-shiftglue-rth-0013-frame-trace.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0409-shiftglue-rth-0013-frame-trace/X360-0409-shiftglue-rth-0013-frame-trace.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0409-shiftglue-rth-0013-frame-trace/X360-0409-shiftglue-rth-0013-frame-trace.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

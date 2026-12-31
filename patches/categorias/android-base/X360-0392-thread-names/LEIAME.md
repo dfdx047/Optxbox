@@ -41,8 +41,8 @@ não documentado
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0392-thread-names/X360-0392-thread-names.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0392-thread-names/X360-0392-thread-names.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0392-thread-names/X360-0392-thread-names.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0392-thread-names/X360-0392-thread-names.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0206`).
 

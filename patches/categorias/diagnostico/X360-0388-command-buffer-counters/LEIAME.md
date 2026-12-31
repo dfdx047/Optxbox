@@ -41,8 +41,8 @@ Dragon Ball: Raging Blast 2
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0388-command-buffer-counters/X360-0388-command-buffer-counters.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0388-command-buffer-counters/X360-0388-command-buffer-counters.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0388-command-buffer-counters/X360-0388-command-buffer-counters.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0388-command-buffer-counters/X360-0388-command-buffer-counters.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0202`).
 

@@ -46,8 +46,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball: Raging 
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0386-raging-blast-2-layout-and-hooks/X360-0386-raging-blast-2-layout-and-hooks.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0386-raging-blast-2-layout-and-hooks/X360-0386-raging-blast-2-layout-and-hooks.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0386-raging-blast-2-layout-and-hooks/X360-0386-raging-blast-2-layout-and-hooks.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0386-raging-blast-2-layout-and-hooks/X360-0386-raging-blast-2-layout-and-hooks.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0200`).
 

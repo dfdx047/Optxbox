@@ -55,8 +55,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente.patch
+git apply <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente/X360-0424-shiftglue-fsr31-frame-generation-vulkan-presente.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

@@ -36,8 +36,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers.patch
+git apply <caminho-do-Optxbox>/patches/categorias/mali/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers/X360-0411-shiftglue-rth-0015-fast-mali-depth-transfers.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

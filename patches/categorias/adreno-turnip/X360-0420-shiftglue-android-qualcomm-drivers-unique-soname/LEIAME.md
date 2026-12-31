@@ -52,8 +52,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname/X360-0420-shiftglue-android-qualcomm-drivers-unique-soname.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

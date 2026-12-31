@@ -47,8 +47,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0096-draw-copy-to-texture/X360-0096-draw-copy-to-texture.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0096-draw-copy-to-texture/X360-0096-draw-copy-to-texture.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0096-draw-copy-to-texture/X360-0096-draw-copy-to-texture.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0096-draw-copy-to-texture/X360-0096-draw-copy-to-texture.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0095`).
 

@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0054-cvar-gpu-debug-log-draws/X360-0054-cvar-gpu-debug-log-draws.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0054-cvar-gpu-debug-log-draws/X360-0054-cvar-gpu-debug-log-draws.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0054-cvar-gpu-debug-log-draws/X360-0054-cvar-gpu-debug-log-draws.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0054-cvar-gpu-debug-log-draws/X360-0054-cvar-gpu-debug-log-draws.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

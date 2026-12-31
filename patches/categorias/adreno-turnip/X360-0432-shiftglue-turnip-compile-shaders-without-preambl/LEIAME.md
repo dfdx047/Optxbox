@@ -52,8 +52,8 @@ Forza Horizon (Xbox 360) *(refs: RoadToHorizons/docs/ANDROID_ODIN_BACKLOG.md#L83
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0432-shiftglue-turnip-compile-shaders-without-preambl/X360-0432-shiftglue-turnip-compile-shaders-without-preambl.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0432-shiftglue-turnip-compile-shaders-without-preambl/X360-0432-shiftglue-turnip-compile-shaders-without-preambl.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0432-shiftglue-turnip-compile-shaders-without-preambl/X360-0432-shiftglue-turnip-compile-shaders-without-preambl.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0432-shiftglue-turnip-compile-shaders-without-preambl/X360-0432-shiftglue-turnip-compile-shaders-without-preambl.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

@@ -46,8 +46,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited/X360-0145-xp-optionally-bound-fence-polling-to-the-awaited.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0145`).
 

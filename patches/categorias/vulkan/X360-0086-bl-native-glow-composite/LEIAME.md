@@ -48,8 +48,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0086-bl-native-glow-composite/X360-0086-bl-native-glow-composite.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0086-bl-native-glow-composite/X360-0086-bl-native-glow-composite.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0086-bl-native-glow-composite/X360-0086-bl-native-glow-composite.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0086-bl-native-glow-composite/X360-0086-bl-native-glow-composite.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0085`).
 

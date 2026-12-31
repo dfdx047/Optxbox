@@ -45,8 +45,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360) *(refs
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0190-ppc-global-lock-switch/X360-0190-ppc-global-lock-switch.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0190-ppc-global-lock-switch/X360-0190-ppc-global-lock-switch.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0190-ppc-global-lock-switch/X360-0190-ppc-global-lock-switch.patch
+git apply <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0190-ppc-global-lock-switch/X360-0190-ppc-global-lock-switch.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0333-neon-format-and-constants/X360-0333-neon-format-and-constants.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0333-neon-format-and-constants/X360-0333-neon-format-and-constants.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0333-neon-format-and-constants/X360-0333-neon-format-and-constants.patch
+git apply <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0333-neon-format-and-constants/X360-0333-neon-format-and-constants.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0049`).
 

@@ -40,8 +40,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0202-stale-protection-log-limit/X360-0202-stale-protection-log-limit.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0202-stale-protection-log-limit/X360-0202-stale-protection-log-limit.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0202-stale-protection-log-limit/X360-0202-stale-protection-log-limit.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0202-stale-protection-log-limit/X360-0202-stale-protection-log-limit.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

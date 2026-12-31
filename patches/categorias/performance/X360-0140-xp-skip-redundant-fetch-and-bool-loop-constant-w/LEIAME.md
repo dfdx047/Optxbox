@@ -47,8 +47,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w/X360-0140-xp-skip-redundant-fetch-and-bool-loop-constant-w.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0140`).
 

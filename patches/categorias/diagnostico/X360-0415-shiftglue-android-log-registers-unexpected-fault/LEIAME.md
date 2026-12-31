@@ -47,8 +47,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0415-shiftglue-android-log-registers-unexpected-fault/X360-0415-shiftglue-android-log-registers-unexpected-fault.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0415-shiftglue-android-log-registers-unexpected-fault/X360-0415-shiftglue-android-log-registers-unexpected-fault.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0415-shiftglue-android-log-registers-unexpected-fault/X360-0415-shiftglue-android-log-registers-unexpected-fault.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0415-shiftglue-android-log-registers-unexpected-fault/X360-0415-shiftglue-android-log-registers-unexpected-fault.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

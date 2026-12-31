@@ -44,7 +44,7 @@ Dragon Ball Z: Burst Limit *(refs: DragonBlast/CLAUDE.md#L53, DragonBlast/docs/R
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --3way /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0239-thp8-runtime-stack-on-android-base/X360-0239-thp8-runtime-stack-on-android-base.patch
+git apply --3way <caminho-do-Optxbox>/patches/categorias/android-base/X360-0239-thp8-runtime-stack-on-android-base/X360-0239-thp8-runtime-stack-on-android-base.patch
 ```
 Ordem: verificar a base alvo (0.10.0 `f5337cd` ou checkpoint `b769fa4`) e resolver eventuais conflitos de contexto antes de compilar.
 

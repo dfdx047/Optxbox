@@ -45,8 +45,8 @@ não documentado
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0111-freeze-hold-frame-skip-ps-setter/X360-0111-freeze-hold-frame-skip-ps-setter.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0111-freeze-hold-frame-skip-ps-setter/X360-0111-freeze-hold-frame-skip-ps-setter.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0111-freeze-hold-frame-skip-ps-setter/X360-0111-freeze-hold-frame-skip-ps-setter.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0111-freeze-hold-frame-skip-ps-setter/X360-0111-freeze-hold-frame-skip-ps-setter.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0111`).
 

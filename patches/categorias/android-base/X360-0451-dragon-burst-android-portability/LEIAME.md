@@ -44,8 +44,8 @@ Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/docs/COMPATIBILIDADE.md#L16, Dra
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0451-dragon-burst-android-portability/X360-0451-dragon-burst-android-portability.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0451-dragon-burst-android-portability/X360-0451-dragon-burst-android-portability.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0451-dragon-burst-android-portability/X360-0451-dragon-burst-android-portability.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0451-dragon-burst-android-portability/X360-0451-dragon-burst-android-portability.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (Camada de jogo (port Android ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

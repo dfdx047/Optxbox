@@ -51,8 +51,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0093-frame-interpolation/X360-0093-frame-interpolation.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0093-frame-interpolation/X360-0093-frame-interpolation.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0093-frame-interpolation/X360-0093-frame-interpolation.patch
+git apply <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0093-frame-interpolation/X360-0093-frame-interpolation.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0092`).
 

@@ -54,8 +54,8 @@ Forza Horizon (Xbox 360)
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver/X360-0439-shiftglue-vulkan-stored-android-pipelines-driver.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

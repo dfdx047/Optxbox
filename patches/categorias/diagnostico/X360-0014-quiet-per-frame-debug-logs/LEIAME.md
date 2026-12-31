@@ -40,8 +40,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0014-quiet-per-frame-debug-logs/X360-0014-quiet-per-frame-debug-logs.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0014-quiet-per-frame-debug-logs/X360-0014-quiet-per-frame-debug-logs.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0014-quiet-per-frame-debug-logs/X360-0014-quiet-per-frame-debug-logs.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0014-quiet-per-frame-debug-logs/X360-0014-quiet-per-frame-debug-logs.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

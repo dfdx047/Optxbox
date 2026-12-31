@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0349-widescreen-menu-blur-fullwidth/X360-0349-widescreen-menu-blur-fullwidth.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0349-widescreen-menu-blur-fullwidth/X360-0349-widescreen-menu-blur-fullwidth.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0349-widescreen-menu-blur-fullwidth/X360-0349-widescreen-menu-blur-fullwidth.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0349-widescreen-menu-blur-fullwidth/X360-0349-widescreen-menu-blur-fullwidth.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0065`).
 

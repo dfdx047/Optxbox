@@ -38,8 +38,8 @@ Dragon Ball Z: Burst Limit, Dragon Ball: Raging Blast 2
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0469-mali-four-descriptor-sets/X360-0469-mali-four-descriptor-sets.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0469-mali-four-descriptor-sets/X360-0469-mali-four-descriptor-sets.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/mali/X360-0469-mali-four-descriptor-sets/X360-0469-mali-four-descriptor-sets.patch
+git apply <caminho-do-Optxbox>/patches/categorias/mali/X360-0469-mali-four-descriptor-sets/X360-0469-mali-four-descriptor-sets.patch
 ```
 
 ## Como verificar

@@ -4,6 +4,7 @@
 captures/
 capture/
 logs/
+optxbox-logs/
 perf/
 *.xex
 *.iso
@@ -11,6 +12,13 @@ perf/
 *.log
 game/
 generated/
+
+# Chaves / segredos
+*.jks
+*.keystore
+*.pem
+*.key
+keystore.properties
 
 # Python
 __pycache__/

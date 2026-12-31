@@ -38,8 +38,8 @@ não documentado
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0281-gpu-plugin-suffix/X360-0281-gpu-plugin-suffix.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0281-gpu-plugin-suffix/X360-0281-gpu-plugin-suffix.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0281-gpu-plugin-suffix/X360-0281-gpu-plugin-suffix.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0281-gpu-plugin-suffix/X360-0281-gpu-plugin-suffix.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

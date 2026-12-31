@@ -40,8 +40,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-projeto-android>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect.patch
 ```
 
 ## Como verificar

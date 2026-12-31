@@ -42,8 +42,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3)
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0384-keep-open-render-pass/X360-0384-keep-open-render-pass.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0384-keep-open-render-pass/X360-0384-keep-open-render-pass.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0384-keep-open-render-pass/X360-0384-keep-open-render-pass.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0384-keep-open-render-pass/X360-0384-keep-open-render-pass.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0211`).
 

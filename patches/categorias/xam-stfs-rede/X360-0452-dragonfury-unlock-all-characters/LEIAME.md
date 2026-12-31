@@ -42,8 +42,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3), Xenia / XenDroid Plus (título
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0452-dragonfury-unlock-all-characters/X360-0452-dragonfury-unlock-all-characters.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0452-dragonfury-unlock-all-characters/X360-0452-dragonfury-unlock-all-characters.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0452-dragonfury-unlock-all-characters/X360-0452-dragonfury-unlock-all-characters.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0452-dragonfury-unlock-all-characters/X360-0452-dragonfury-unlock-all-characters.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (Camada de jogo (port Android ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

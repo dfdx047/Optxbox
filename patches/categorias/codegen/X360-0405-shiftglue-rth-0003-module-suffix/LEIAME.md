@@ -40,8 +40,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0405-shiftglue-rth-0003-module-suffix/X360-0405-shiftglue-rth-0003-module-suffix.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0405-shiftglue-rth-0003-module-suffix/X360-0405-shiftglue-rth-0003-module-suffix.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/codegen/X360-0405-shiftglue-rth-0003-module-suffix/X360-0405-shiftglue-rth-0003-module-suffix.patch
+git apply <caminho-do-Optxbox>/patches/categorias/codegen/X360-0405-shiftglue-rth-0003-module-suffix/X360-0405-shiftglue-rth-0003-module-suffix.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

@@ -43,8 +43,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use/X360-0125-xp-fix-scalar-alu-swizzle-when-the-vector-op-use.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

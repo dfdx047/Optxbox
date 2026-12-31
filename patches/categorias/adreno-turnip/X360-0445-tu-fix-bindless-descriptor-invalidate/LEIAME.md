@@ -51,8 +51,8 @@ não documentado
 
 ```bash
 cd <raiz-do-mesa>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0445-tu-fix-bindless-descriptor-invalidate/X360-0445-tu-fix-bindless-descriptor-invalidate.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0445-tu-fix-bindless-descriptor-invalidate/X360-0445-tu-fix-bindless-descriptor-invalidate.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0445-tu-fix-bindless-descriptor-invalidate/X360-0445-tu-fix-bindless-descriptor-invalidate.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0445-tu-fix-bindless-descriptor-invalidate/X360-0445-tu-fix-bindless-descriptor-invalidate.patch
 ```
 Ordem: aplicar sobre a árvore Mesa Turnip antes de compilar `libvulkan_freedreno.so`.
 

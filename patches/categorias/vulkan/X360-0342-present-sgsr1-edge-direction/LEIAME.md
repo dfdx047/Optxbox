@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0342-present-sgsr1-edge-direction/X360-0342-present-sgsr1-edge-direction.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0342-present-sgsr1-edge-direction/X360-0342-present-sgsr1-edge-direction.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0342-present-sgsr1-edge-direction/X360-0342-present-sgsr1-edge-direction.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0342-present-sgsr1-edge-direction/X360-0342-present-sgsr1-edge-direction.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0058`).
 

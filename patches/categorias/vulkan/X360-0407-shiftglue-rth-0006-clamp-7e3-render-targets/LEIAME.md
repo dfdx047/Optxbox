@@ -43,8 +43,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets/X360-0407-shiftglue-rth-0006-clamp-7e3-render-targets.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

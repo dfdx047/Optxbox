@@ -43,8 +43,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0051-vulkan-draw-overrides/X360-0051-vulkan-draw-overrides.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0051-vulkan-draw-overrides/X360-0051-vulkan-draw-overrides.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0051-vulkan-draw-overrides/X360-0051-vulkan-draw-overrides.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0051-vulkan-draw-overrides/X360-0051-vulkan-draw-overrides.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

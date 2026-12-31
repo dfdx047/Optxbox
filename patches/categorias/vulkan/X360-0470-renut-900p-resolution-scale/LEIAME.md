@@ -38,8 +38,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0470-renut-900p-resolution-scale/X360-0470-renut-900p-resolution-scale.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0470-renut-900p-resolution-scale/X360-0470-renut-900p-resolution-scale.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0470-renut-900p-resolution-scale/X360-0470-renut-900p-resolution-scale.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0470-renut-900p-resolution-scale/X360-0470-renut-900p-resolution-scale.patch
 ```
 
 ## Como verificar

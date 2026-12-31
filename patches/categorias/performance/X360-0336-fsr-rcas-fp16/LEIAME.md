@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0336-fsr-rcas-fp16/X360-0336-fsr-rcas-fp16.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0336-fsr-rcas-fp16/X360-0336-fsr-rcas-fp16.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0336-fsr-rcas-fp16/X360-0336-fsr-rcas-fp16.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0336-fsr-rcas-fp16/X360-0336-fsr-rcas-fp16.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0052`).
 

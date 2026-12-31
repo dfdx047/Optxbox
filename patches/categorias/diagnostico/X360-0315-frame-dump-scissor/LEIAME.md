@@ -37,8 +37,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/NOITE_2026-11-02.md#
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0315-frame-dump-scissor/X360-0315-frame-dump-scissor.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0315-frame-dump-scissor/X360-0315-frame-dump-scissor.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0315-frame-dump-scissor/X360-0315-frame-dump-scissor.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0315-frame-dump-scissor/X360-0315-frame-dump-scissor.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0031`).
 

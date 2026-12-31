@@ -45,8 +45,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0298-swordman-renut-gpu-markers/X360-0298-swordman-renut-gpu-markers.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0298-swordman-renut-gpu-markers/X360-0298-swordman-renut-gpu-markers.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0298-swordman-renut-gpu-markers/X360-0298-swordman-renut-gpu-markers.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0298-swordman-renut-gpu-markers/X360-0298-swordman-renut-gpu-markers.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0014`).
 

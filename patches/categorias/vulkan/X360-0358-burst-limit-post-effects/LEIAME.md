@@ -47,8 +47,8 @@ Dragon Ball Z: Burst Limit, Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3), Dr
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0358-burst-limit-post-effects/X360-0358-burst-limit-post-effects.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0358-burst-limit-post-effects/X360-0358-burst-limit-post-effects.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0358-burst-limit-post-effects/X360-0358-burst-limit-post-effects.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0358-burst-limit-post-effects/X360-0358-burst-limit-post-effects.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0104`).
 

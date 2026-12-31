@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360)
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0313-plume-state-inside-render-pass/X360-0313-plume-state-inside-render-pass.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0313-plume-state-inside-render-pass/X360-0313-plume-state-inside-render-pass.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0313-plume-state-inside-render-pass/X360-0313-plume-state-inside-render-pass.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0313-plume-state-inside-render-pass/X360-0313-plume-state-inside-render-pass.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0029`).
 

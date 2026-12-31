@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0350-plume-vulkan13-sync2-for-zerofg/X360-0350-plume-vulkan13-sync2-for-zerofg.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0350-plume-vulkan13-sync2-for-zerofg/X360-0350-plume-vulkan13-sync2-for-zerofg.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0350-plume-vulkan13-sync2-for-zerofg/X360-0350-plume-vulkan13-sync2-for-zerofg.patch
+git apply <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0350-plume-vulkan13-sync2-for-zerofg/X360-0350-plume-vulkan13-sync2-for-zerofg.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0066`).
 

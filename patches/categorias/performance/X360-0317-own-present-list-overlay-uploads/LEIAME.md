@@ -37,8 +37,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/NOITE_2026-11-02.md#
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0317-own-present-list-overlay-uploads/X360-0317-own-present-list-overlay-uploads.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0317-own-present-list-overlay-uploads/X360-0317-own-present-list-overlay-uploads.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0317-own-present-list-overlay-uploads/X360-0317-own-present-list-overlay-uploads.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0317-own-present-list-overlay-uploads/X360-0317-own-present-list-overlay-uploads.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0033`).
 

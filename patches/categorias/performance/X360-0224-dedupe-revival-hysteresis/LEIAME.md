@@ -40,7 +40,7 @@ não documentado
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --3way /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0224-dedupe-revival-hysteresis/X360-0224-dedupe-revival-hysteresis.patch
+git apply --3way <caminho-do-Optxbox>/patches/categorias/performance/X360-0224-dedupe-revival-hysteresis/X360-0224-dedupe-revival-hysteresis.patch
 ```
 Ordem: verificar a base alvo (0.10.0 `f5337cd` ou checkpoint `b769fa4`) e resolver eventuais conflitos de contexto antes de compilar.
 

@@ -39,8 +39,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0453-dragon-burst-android-pause-point/X360-0453-dragon-burst-android-pause-point.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0453-dragon-burst-android-pause-point/X360-0453-dragon-burst-android-pause-point.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0453-dragon-burst-android-pause-point/X360-0453-dragon-burst-android-pause-point.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0453-dragon-burst-android-pause-point/X360-0453-dragon-burst-android-pause-point.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (Camada de jogo (port Android ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

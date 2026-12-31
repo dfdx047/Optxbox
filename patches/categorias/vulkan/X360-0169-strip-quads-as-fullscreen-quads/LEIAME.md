@@ -46,8 +46,8 @@ Metal Gear Rising: Revengeance
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0169-strip-quads-as-fullscreen-quads/X360-0169-strip-quads-as-fullscreen-quads.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0169-strip-quads-as-fullscreen-quads/X360-0169-strip-quads-as-fullscreen-quads.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0169-strip-quads-as-fullscreen-quads/X360-0169-strip-quads-as-fullscreen-quads.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0169-strip-quads-as-fullscreen-quads/X360-0169-strip-quads-as-fullscreen-quads.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0169`).
 

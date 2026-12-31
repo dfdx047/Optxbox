@@ -52,8 +52,8 @@ Forza Horizon (Xbox 360) *(refs: RoadToHorizons/docs/ANDROID_ODIN_BACKLOG.md#L10
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists/X360-0430-shiftglue-primitive-quad-lists-to-triangle-lists.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

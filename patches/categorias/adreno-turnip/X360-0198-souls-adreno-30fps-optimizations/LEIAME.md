@@ -47,8 +47,8 @@ Dark Souls (DS1), Dragon Ball Z: Burst Limit, Dragon Ball Z: Budokai HD Collecti
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0198-souls-adreno-30fps-optimizations/X360-0198-souls-adreno-30fps-optimizations.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0198-souls-adreno-30fps-optimizations/X360-0198-souls-adreno-30fps-optimizations.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0198-souls-adreno-30fps-optimizations/X360-0198-souls-adreno-30fps-optimizations.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0198-souls-adreno-30fps-optimizations/X360-0198-souls-adreno-30fps-optimizations.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

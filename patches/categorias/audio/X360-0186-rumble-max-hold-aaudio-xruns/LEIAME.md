@@ -45,7 +45,7 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --3way /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0186-rumble-max-hold-aaudio-xruns/X360-0186-rumble-max-hold-aaudio-xruns.patch
+git apply --3way <caminho-do-Optxbox>/patches/categorias/audio/X360-0186-rumble-max-hold-aaudio-xruns/X360-0186-rumble-max-hold-aaudio-xruns.patch
 ```
 Ordem: verificar a base alvo (0.10.0 `f5337cd` ou checkpoint `b769fa4`) e resolver eventuais conflitos de contexto antes de compilar.
 

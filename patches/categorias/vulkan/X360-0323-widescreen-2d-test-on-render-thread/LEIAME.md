@@ -44,8 +44,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/POCO_X6_PRO_2026-11-
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0323-widescreen-2d-test-on-render-thread/X360-0323-widescreen-2d-test-on-render-thread.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0323-widescreen-2d-test-on-render-thread/X360-0323-widescreen-2d-test-on-render-thread.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0323-widescreen-2d-test-on-render-thread/X360-0323-widescreen-2d-test-on-render-thread.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0323-widescreen-2d-test-on-render-thread/X360-0323-widescreen-2d-test-on-render-thread.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0039`).
 

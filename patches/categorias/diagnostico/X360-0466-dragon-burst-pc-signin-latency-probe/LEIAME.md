@@ -43,8 +43,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0466-dragon-burst-pc-signin-latency-probe/X360-0466-dragon-burst-pc-signin-latency-probe.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0466-dragon-burst-pc-signin-latency-probe/X360-0466-dragon-burst-pc-signin-latency-probe.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0466-dragon-burst-pc-signin-latency-probe/X360-0466-dragon-burst-pc-signin-latency-probe.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0466-dragon-burst-pc-signin-latency-probe/X360-0466-dragon-burst-pc-signin-latency-probe.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (Camada de jogo (port Android ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

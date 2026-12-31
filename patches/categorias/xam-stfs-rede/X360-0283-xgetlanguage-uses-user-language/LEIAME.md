@@ -34,8 +34,8 @@ não documentado
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0283-xgetlanguage-uses-user-language/X360-0283-xgetlanguage-uses-user-language.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0283-xgetlanguage-uses-user-language/X360-0283-xgetlanguage-uses-user-language.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0283-xgetlanguage-uses-user-language/X360-0283-xgetlanguage-uses-user-language.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0283-xgetlanguage-uses-user-language/X360-0283-xgetlanguage-uses-user-language.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

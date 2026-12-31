@@ -42,8 +42,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-projeto-android>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo.patch
 ```
 
 ## Como verificar

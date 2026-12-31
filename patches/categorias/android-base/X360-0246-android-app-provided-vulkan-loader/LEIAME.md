@@ -38,8 +38,8 @@ não documentado
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0246-android-app-provided-vulkan-loader/X360-0246-android-app-provided-vulkan-loader.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0246-android-app-provided-vulkan-loader/X360-0246-android-app-provided-vulkan-loader.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0246-android-app-provided-vulkan-loader/X360-0246-android-app-provided-vulkan-loader.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0246-android-app-provided-vulkan-loader/X360-0246-android-app-provided-vulkan-loader.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

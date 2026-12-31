@@ -40,8 +40,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/X360-0468-sdk-respect-output-dir.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/X360-0468-sdk-respect-output-dir.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/X360-0468-sdk-respect-output-dir.patch
+git apply <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/X360-0468-sdk-respect-output-dir.patch
 ```
 
 ## Como verificar

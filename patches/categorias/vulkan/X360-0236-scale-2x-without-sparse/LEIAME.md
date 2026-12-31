@@ -40,8 +40,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3) *(refs: DragonFury/CHANGELOG.md
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0236-scale-2x-without-sparse/X360-0236-scale-2x-without-sparse.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0236-scale-2x-without-sparse/X360-0236-scale-2x-without-sparse.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0236-scale-2x-without-sparse/X360-0236-scale-2x-without-sparse.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0236-scale-2x-without-sparse/X360-0236-scale-2x-without-sparse.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

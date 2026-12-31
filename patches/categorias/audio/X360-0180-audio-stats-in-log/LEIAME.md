@@ -48,8 +48,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/DAY_2026-10-26.md#L1
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0180-audio-stats-in-log/X360-0180-audio-stats-in-log.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0180-audio-stats-in-log/X360-0180-audio-stats-in-log.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/audio/X360-0180-audio-stats-in-log/X360-0180-audio-stats-in-log.patch
+git apply <caminho-do-Optxbox>/patches/categorias/audio/X360-0180-audio-stats-in-log/X360-0180-audio-stats-in-log.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0180`).
 

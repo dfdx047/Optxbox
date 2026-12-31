@@ -51,8 +51,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0417-shiftglue-android-prerotate-hdr10-swapchain/X360-0417-shiftglue-android-prerotate-hdr10-swapchain.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0417-shiftglue-android-prerotate-hdr10-swapchain/X360-0417-shiftglue-android-prerotate-hdr10-swapchain.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0417-shiftglue-android-prerotate-hdr10-swapchain/X360-0417-shiftglue-android-prerotate-hdr10-swapchain.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0417-shiftglue-android-prerotate-hdr10-swapchain/X360-0417-shiftglue-android-prerotate-hdr10-swapchain.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

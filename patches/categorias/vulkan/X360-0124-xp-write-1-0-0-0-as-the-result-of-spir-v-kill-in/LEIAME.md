@@ -41,8 +41,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in/X360-0124-xp-write-1-0-0-0-as-the-result-of-spir-v-kill-in.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

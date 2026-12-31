@@ -41,8 +41,8 @@ não documentado
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0108-export-swordman-gpu-symbols/X360-0108-export-swordman-gpu-symbols.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0108-export-swordman-gpu-symbols/X360-0108-export-swordman-gpu-symbols.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0108-export-swordman-gpu-symbols/X360-0108-export-swordman-gpu-symbols.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0108-export-swordman-gpu-symbols/X360-0108-export-swordman-gpu-symbols.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0108`).
 

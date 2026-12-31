@@ -1,242 +1,237 @@
-# OptXbox
+<p align="center">
+  <img src="docs/assets/banner.png" alt="OptXbox — Static Recompilation Toolkit, GPU Optimizer & Unified Patch Catalog" width="100%">
+</p>
 
-**English** · [Português (Brasil)](README.pt-BR.md)
+<h1 align="center">OptXbox</h1>
 
-Command-line tool and documentation for the **GPU optimization phase** of Android ports of statically
-recompiled Xbox 360 games (ReXGlue SDK, Xenia-derived GPU emulation over Vulkan), from the emulated GPU
-path to a native renderer.
+<p align="center">
+  <strong>End-to-end engineering toolkit, GPU optimizer, and unified 497-patch catalog for Xbox 360 static recompilation ports on Android (ReXGlue, Renut, Vulkan, ARM64).</strong>
+</p>
 
-Porting the code is the easy part. Almost all the time in the **Dragon Ball Z Budokai 3 HD** port
-(Dragon Fury, DBZ3-Android) went into optimizing the GPU on phones with tile-based GPUs (Adreno, Mali).
-The work was always the same manual loop:
+<p align="center">
+  <a href="https://github.com/dfdx047/Optxbox/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/dfdx047/Optxbox?include_prereleases&style=for-the-badge&color=10B981&labelColor=0F172A"></a>
+  <a href="https://github.com/dfdx047/Optxbox/releases"><img alt="Total Downloads" src="https://img.shields.io/github/downloads/dfdx047/Optxbox/total?style=for-the-badge&color=059669&labelColor=0F172A"></a>
+  <a href="https://github.com/dfdx047/Optxbox/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/dfdx047/Optxbox?style=for-the-badge&color=34D399&labelColor=0F172A"></a>
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1E293B?style=for-the-badge&labelColor=0F172A"></a>
+  <img alt="Platform" src="https://img.shields.io/badge/Platform-Android%20ARM64%20%7C%20Vulkan-047857?style=for-the-badge&labelColor=0F172A">
+</p>
 
-> capture → read the frame timeline → recognize a pattern → write a switch → measure
+<p align="center">
+  <a href="https://discord.gg/nXSANX9V6k"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://www.youtube.com/@DFDX47"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-DFDX47-FF0000?style=for-the-badge&logo=youtube&logoColor=white"></a>
+  <a href="https://ko-fi.com/dfdx047"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white"></a>
+  <a href="https://github.com/dfdx047"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-dfdx047-181717?style=for-the-badge&logo=github&logoColor=white"></a>
+</p>
 
-OptXbox turns that loop into a few commands. Its output is Markdown (to read, or to paste into a
-conversation with an AI assistant such as Claude) and JSON (for scripts), and it is deterministic: the
-same capture always produces the same report. The report labels are in Portuguese.
+<p align="center">
+  <strong>English</strong> | <a href="README.pt-BR.md">Português (Brasil)</a> | <a href="README.es.md">Español</a>
+</p>
 
-Pure Python 3, no dependencies. Runs on the development PC (Linux/fish) and in AI sandboxes.
+---
 
-## Start here
+## 1. Overview and Unified Architecture
 
-**Follow the [Port Roadmap](docs/en/ROADMAP.md).** It lists the phases of a port in order —
-pin the inputs, recompile, base port, diagnostics, correct image on every driver, measure, optimize,
-native renderer, release — and, for each phase, what to read, what to do and when it is done.
+**OptXbox** is now the single unified repository combining:
 
-Short version:
+1. **The OptXbox CLI & Methodology (`optxbox/`, `docs/`, `sdk/`, `maps/`, `templates/`):** pure-Python 3 (zero external dependencies) tooling for XEX2 inspection, Direct3D hook mapping, `.dfc` frame capture analysis, render-pass/resolve pattern recognition, cvar generation, and ADB multi-device round reporting.
+2. **The Complete `Xbox360-Patches` Catalog (`patches/`):** all **497 deduplicated, verified patches** (formerly hosted in the standalone `Xbox360-Patches` repository, plus newly ported generic fixes from Bonfire and DragonBlast) organized across 12 technical categories with symptom, device/GPU, and TSV indexes.
 
-1. Phases 0–2: [Recompilation guide](docs/en/RECOMPILATION.md) and [Porting Guide](docs/en/PORTING_GUIDE.md).
-2. Phase 3: [Diagnostics](docs/en/DIAGNOSTICS.md); optionally the [unattended autotest loop](docs/en/AUTOTEST.md).
-3. Phase 4: correct image first — [TURNIP.md](docs/en/TURNIP.md) and the driver fixes already proven
-   by the XenDroid emulators ([EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md)).
-4. Phases 5–6: [Tool guide](docs/en/TOOL.md), [Pattern Catalog](docs/en/PATTERNS.md), the ranked
-   optimizations in [EMULATOR_LESSONS.md §2](docs/en/EMULATOR_LESSONS.md).
-5. Phase 7: [Native Renderer method](docs/en/NATIVE_RENDERER.md).
-6. Phase 8: [Frame rate](docs/en/FRAME_RATE.md) and the release checklist.
+> **Legal Notice:** This repository contains exclusively source code, scripts, text patches, hook maps, and engineering documentation. No copyrighted game binaries, ISOs, XEX executables, or extracted game assets are distributed here.
 
-## Documentation
-
-| Document | English | Português (Brasil) |
-|---|---|---|
-| **Port roadmap: every phase in order, with entry and exit criteria (start here)** | [ROADMAP.md](docs/en/ROADMAP.md) | [ROTEIRO.md](docs/pt-BR/ROTEIRO.md) |
-| Lessons from field logs: unregistered code sweep, driver quirks by driverID, layout switching by game mode, stuck rumble, touch aim mode, controller mapper, audio telemetry | [FIELD_LOG_LESSONS.md](docs/en/FIELD_LOG_LESSONS.md) | [LICOES_LOGS_DE_CAMPO.md](docs/pt-BR/LICOES_LOGS_DE_CAMPO.md) |
-| Lessons from the XenDroid / XenDroid Plus emulators: Turnip fixes, ranked GPU optimizations, test tooling | [EMULATOR_LESSONS.md](docs/en/EMULATOR_LESSONS.md) | [LICOES_EMULADORES.md](docs/pt-BR/LICOES_EMULADORES.md) |
-| Unattended autotest loop (optional): devices on the PC test every commit and publish results to a git branch | [AUTOTEST.md](docs/en/AUTOTEST.md) | [AUTOTESTE.md](docs/pt-BR/AUTOTESTE.md) |
-| Merging XenDroid Plus into our SDK: plan, lots in order, ledger per port; the shared patches are in `sdk-patches/` | [SDK_MERGE.md](docs/en/SDK_MERGE.md) | [FUSAO_SDK.md](docs/pt-BR/FUSAO_SDK.md) |
-| Porting guide: Xbox 360 → Android, from project setup to the native renderer | [PORTING_GUIDE.md](docs/en/PORTING_GUIDE.md) | [GUIA_DE_PORT.md](docs/pt-BR/GUIA_DE_PORT.md) |
-| Decompiling and recompiling the game for Android: XEX analysis, ReXGlue codegen, SDK patches, missing functions, NDK build, APK | [RECOMPILATION.md](docs/en/RECOMPILATION.md) | [RECOMPILACAO.md](docs/pt-BR/RECOMPILACAO.md) |
-| Native renderer: step-by-step method, with the Burst Limit steps 1–4 | [NATIVE_RENDERER.md](docs/en/NATIVE_RENDERER.md) | [RENDER_NATIVO.md](docs/pt-BR/RENDER_NATIVO.md) |
-| Direct3D-level renderer (Renut, from mgr-nx-deko): the game's Direct3D hooked, no EDRAM or resolves; steps M1–M3 | [D3D_RENDERER.md](docs/en/D3D_RENDERER.md) | [RENDERIZADOR_D3D.md](docs/pt-BR/RENDERIZADOR_D3D.md) |
-| Diagnostics: logs, captures, in-game render self-test, Export logs | [DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md) | [DIAGNOSTICO.md](docs/pt-BR/DIAGNOSTICO.md) |
-| GPU test the player runs from the launcher: one test per process, crash-proof, zip + analyzer (model for every port) | [GPU_TEST.md](docs/en/GPU_TEST.md) | [TESTE_DE_GPU.md](docs/pt-BR/TESTE_DE_GPU.md) |
-| Using OptXbox: test rounds and the optimization loop | [TOOL.md](docs/en/TOOL.md) | [FERRAMENTA.md](docs/pt-BR/FERRAMENTA.md) |
-| Pattern catalog: A–D (XDK) and E–F (native renderer) | [PATTERNS.md](docs/en/PATTERNS.md) | [PADROES.md](docs/pt-BR/PADROES.md) |
-| Turnip (Mesa) on Android: supported Snapdragons, loading, env variables, limits, what Dragon Burst does | [TURNIP.md](docs/en/TURNIP.md) | [TURNIP.md](docs/pt-BR/TURNIP.md) |
-| 120 FPS: native and interpolated (frame generation in the Vulkan presenter), display mode on Android, how to port | [FRAME_RATE.md](docs/en/FRAME_RATE.md) | [TAXA_DE_QUADROS.md](docs/pt-BR/TAXA_DE_QUADROS.md) |
-| Dragon Burst summary for Dragon Fury: what Burst Limit taught (self-test, logs, shadow, resolution, 120 FPS, Turnip) and the order for Budokai 3 | [BURST_LIMIT_SUMMARY.md](docs/en/BURST_LIMIT_SUMMARY.md) | [RESUMO_BURST_LIMIT.md](docs/pt-BR/RESUMO_BURST_LIMIT.md) |
-
-## Why: the results
-
-**Dragon Fury (Budokai 3 HD):**
-
-- **Snapdragon 865 (Adreno 650), system driver:** from ~37 fps in a fight to **60 fps** (GPU ~14.5 ms
-  per frame).
-- **Unisoc T770 (Mali-G57), system driver:** from **13 to 22–24 fps** in a fight.
-
-Most of it came from **cutting render pass breaks**, not from shaders: on a tile-based GPU each pass
-end stores and reloads the screen color and depth (~0.5 ms each time on the Mali-G57 at 1280x720), and
-the emulation of the Xenos EDRAM produces dozens of them per frame. On the Mali, pass ends fell from 73
-to 28 per frame. The patterns that caused them (XDK `Clear()` at 4x MSAA, depth and color restores,
-resolves without a reader) come from the XDK D3D library, which is what the tool looks for.
-
-**Dragon Burst (Burst Limit):** the same optimizations carried over (Snapdragon 865: 12–16 → 41–57 fps
-in a fight with effects on), and the first native renderer steps took the Mali-G57 to a 43.6 ms /
-22.4 fps reference in the render self-test of 2026-10-16.
-
-## Quick use: one test round in one command
-
-After playing and tapping **Export logs** on each device (with the devices connected over USB):
-
-```
-cd ~/Optxbox && python3 -m optxbox report --adb
+```mermaid
+flowchart LR
+    A["Xbox 360 Title (.iso / .xex)"] --> B["Phase 1-2: XEX Inspect & ReXGlue Recomp"]
+    B --> C["Phase 3: Android Runtime, Audio, Controls & ARMv8.0/8.2"]
+    C --> D["Phase 4: Vulkan / Renut & GPU Quirks (Adreno, Turnip, Mali)"]
+    D --> E["Phase 5: OptXbox CLI Capture, Pass Reduction, DRS & ZeroFG"]
+    E --> F["Phase 6: Apply Verified Fixes from patches/ (497 Patches)"]
 ```
 
-The command pulls the most recent zip from each device into `optxbox-logs/<serial>/`, summarizes each
-device in a few dozen lines, and compares with the previous round stored in the same folder. That text
-is what you paste into the conversation; the full zips are needed only when the summary is not enough to
-explain a problem.
+### Proven Real-Hardware Gains
 
-With zips already on the PC: `python3 -m optxbox report zip1.zip zip2.zip` (and `--previous old.zip` to
-compare with a chosen round). For Dragon Burst add `--adb-pattern "DragonBurst-logs-*.zip"`.
+- **Dragon Fury (DBZ Budokai 3 HD):** Snapdragon 865 (Adreno 650, stock driver) raised from **~37 FPS to 60 FPS** (~14.5 ms GPU); Unisoc T770 (Mali-G57) raised from **13 FPS to 22–24 FPS** by cutting render pass breaks from **73 to 28 per frame**.
+- **Dragon Burst (DBZ Burst Limit):** Snapdragon 865 raised from **12–16 FPS to 41–57 FPS** with effects enabled; generic Renut optimizations (FP16 full-chain, DepthHandOver, triple buffering, native present) validated across Adreno 610, Adreno 830, and Mali-G615.
+- **Bonfire & DragonBlast:** ZeroFG v1.3.0 / 4x chained midpoints, Dynamic Resolution Scaling (DRS), ARMv8.0 LSE isolation, Android 14+ W^X read-only `.so` compliance, and FUSE `DT_UNKNOWN` save directory fixes — all cataloged in [`patches/`](patches/README.md).
 
-## Installation
+---
 
-```fish
-git clone https://github.com/dfdx047/Optxbox.git optxbox
-cd optxbox
-python3 -m optxbox --help          # without installing
-pip install -e .                   # optional: installs the `optxbox` command
-```
+## 2. Complete Repository Map
 
-Requires Python 3.8 or later. External and optional: the ucode disassembler `xdisasm` (built from the
-SDK's `shader.cpp` + `translator_disasm.cpp`; usage `xdisasm s <file.bin>`) for the `shaders` command.
-
-## Workflow in steps
-
-1. **Baseline:** play the fixed scene for a few minutes and export the log.
-   `optxbox perf dragonfury_last.log --min-draws 200`
-2. **Capture:** "Capture 2 frames" in the app, in the same scene.
-   `optxbox timeline capture.dfc --frame 0`
-3. **Analyze:** `optxbox analyze capture.dfc --device mali` → "O que tentar" (what to try) table.
-4. **Switch:** `optxbox analyze capture.dfc --json -o a.json && optxbox cvars --from-analysis a.json`
-   → copy one line into the app's `cvars.txt` (or write the switch in the runtime if the pattern is new).
-5. **Measure:** `optxbox compare base.log after.log --min-draws 200`, and check the image.
-6. Repeat from step 2.
-
-Details in [TOOL.md](docs/en/TOOL.md).
-
-## Commands
-
-| Command | What it does |
+| Path | Role |
 |---|---|
-| `optxbox report [zips…] [--adb]` | short summary of Export logs zips (one per device), compared with the previous round |
-| `optxbox timeline <capture.dfc> [--frame N] [--draws]` | timeline per frame: passes per render target configuration, resolves (source, size, destination, readers), swap |
-| `optxbox analyze <capture.dfc> [--device mali\|adreno6xx\|generic] [--json]` | patterns A–D, EDRAM aliasing, resolves by size, full-screen passes, shaders by draws, post-processing candidates, ordered "what to try" list |
-| `optxbox perf <log> [--min-draws N] [--max-draws N] [--device NAME]` | avg/p50/p95 of fps, GPU ms and each category, pass ends and causes, resolves by size |
-| `optxbox compare <logA> <logB> [filters]` | difference B − A of the same metrics, marked better/worse |
-| `optxbox cvars (--from-analysis a.json \| <capture.dfc>) [--include-optional] [--min-ms X]` | `cvars.txt` block with comments; effects that change the image come out commented |
-| `optxbox shaders <capture.dfc> --dump DIR [--disasm xdisasm]` | extracts each shader's ucode (`vs_<hash>.bin` / `ps_<hash>.bin`) and disassembles it if `xdisasm` exists |
-| `optxbox d3dmap --generated <generated/> [--sdk SDK] [--anchor sub_X]` | static map of the XDK D3D functions in ReXGlue generated code (included copy of DBZ3-Android's `tools/d3d_map.py`) |
-| `optxbox profile` | prints the default profile (DBZ3) as JSON, to adapt to another game with `--profile` |
+| [`optxbox/`](optxbox/) | Python 3 CLI package (`python3 -m optxbox` / `optxbox`): capture parser, pattern analyzer, log comparator, XEX2 reader, D3D hook mapper, and ADB round reporter |
+| [`patches/`](patches/README.md) | Unified **497-patch** Xbox 360 / ReXGlue / Renut / ShiftGlue / Turnip catalog (migrated from `Xbox360-Patches` + latest generic ports) |
+| [`patches/INDICE.tsv`](patches/INDICE.tsv) | Master tab-separated index of all 497 patches (`id`, `title`, `category`, `symptom`, `devices`, `games`, `origin`, `status`) |
+| [`patches/POR-SINTOMA.md`](patches/POR-SINTOMA.md) | Fast lookup index organized by visible bug or performance symptom |
+| [`patches/POR-APARELHO.md`](patches/POR-APARELHO.md) | Hardware-verified index organized by device, GPU, and Vulkan driver |
+| [`patches/CLAUDE.md`](patches/CLAUDE.md) | Mandatory workflow rules for searching existing patches before authoring new fixes |
+| [`sdk/`](sdk/README.md) | Reproducible ReXGlue SDK bootstrap ([`setup.sh`](sdk/setup.sh), [`versions.env`](sdk/versions.env), sequential base series [`sdk/patches/`](sdk/patches/)) |
+| [`sdk-patches/`](sdk-patches/README.md) | Shared XenDroid Plus SDK backports ([`sdk-patches/xendroid-plus/`](sdk-patches/xendroid-plus/)) |
+| [`docs/en/`](docs/en/) | Full English technical manuals ([`ROADMAP.md`](docs/en/ROADMAP.md), [`PORTING_GUIDE.md`](docs/en/PORTING_GUIDE.md), [`RECOMPILATION.md`](docs/en/RECOMPILATION.md), [`D3D_RENDERER.md`](docs/en/D3D_RENDERER.md), etc.) |
+| [`docs/pt-BR/`](docs/pt-BR/) | Full Brazilian Portuguese technical manuals ([`ROTEIRO.md`](docs/pt-BR/ROTEIRO.md), [`GUIA_DE_PORT.md`](docs/pt-BR/GUIA_DE_PORT.md), [`RECOMPILACAO.md`](docs/pt-BR/RECOMPILACAO.md), [`RENDERIZADOR_D3D.md`](docs/pt-BR/RENDERIZADOR_D3D.md), etc.) |
+| [`maps/`](maps/README.md) | Direct3D / Renut hook maps and static D3D function inventories ([`dbz-budokai-hd/`](maps/dbz-budokai-hd/), [`dbz-burst-limit/`](maps/dbz-burst-limit/)) |
+| [`templates/`](templates/port/CLAUDE.md) | Reusable port workspace instructions template ([`templates/port/CLAUDE.md`](templates/port/CLAUDE.md)) |
+| [`tests/`](tests/) | Deterministic unit test suite covering `.dfc` parsing, pattern detection, perf log comparison, D3D mapping, and zip bundling |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release and milestone history |
 
-Common options: `--json`, `-o/--out FILE`, `--profile profile.json`; `timeline` and `analyze` read
-`<capture>.timing.txt` automatically if it exists (`--timing` for another path).
+---
 
-### Examples (real DBZ3 data, output trimmed)
+## 3. End-to-End Engineering Manual: Porting an Xbox 360 Game to Android
 
-`optxbox timeline 20261014-002630.dfc --frame 0` (Mali-G57, fight):
+Follow the master phase sequence in [`docs/en/ROADMAP.md`](docs/en/ROADMAP.md) (Portuguese: [`docs/pt-BR/ROTEIRO.md`](docs/pt-BR/ROTEIRO.md)). Every step below links directly to the real tools, guides, and patches in this repository.
 
-```text
-P1   p640 4x C@0 D@1328          2 draws  vs=1 ps=1 tex=0  scissor 0,0-8192,8192  ms 10.78  @draw 0 [A]
-P2   p1280 1x C@0 D@1328       136 draws  vs=9 ps=5 tex=38  scissor 0,0-1280,720  ms 132.46  @draw 2
- R   depth  1280x720  -> 1EC2F000 8_8_8_8  de p1280 1x C@0 D@1328  leitores: 162,163 [D*]
- R   color0 1280x720  -> 1F35F000 8_8_8_8  de p1280 1x C@0 D@1328  leitores: 161 [D*]
-P3   p560 1x C@0 D@1328         20 draws  vs=3 ps=2 tex=0  scissor 0,0-512,512  ms 2.54  @draw 140
- R   color0  512x512  -> 1E2D3000 8_8_8_8  de p560 1x C@0 D@1328  leitores: 164
-P4   p1280 1x C@0 D@1328         1 draws  vs=1 ps=1 tex=1  scissor 0,0-1280,720  ms 1.25  @draw 161 [C]
-P5   p1280 1x C@1328 D@1328      2 draws  vs=1 ps=1 tex=1  scissor 0,0-1280,720  ms 0.49  @draw 162 [B]
-P6   p1280 1x C@0 D@1328        47 draws  vs=7 ps=4 tex=22  scissor 0,0-1280,720  ms 25.08  @draw 164
-...
-P26  p1280 1x C@0 D@1328         1 draws  vs=1 ps=1 tex=1  scissor 0,0-1280,720  ms 5.35  @draw 396 [fx:fxaa]
- R   color0 1280x720  -> 1F6F8000 8_8_8_8  de p1280 1x C@0 D@1328  leitores: swap
- S   swap frontbuffer=1F6F8000 1280x720
+### Phase 1 — Preparation and Extraction
+
+1. **Install OptXbox (zero external dependencies, Python 3.8+):**
+   ```bash
+   git clone https://github.com/dfdx047/Optxbox.git
+   cd Optxbox
+   python3 -m optxbox --help
+   # Optional editable install for global `optxbox` CLI:
+   pip install -e .
+   ```
+2. **Validate the legally dumped `.iso` / `default.xex`:**
+   Inspect Title ID, Media ID, XDK build version, entry point, imports, and decrypted PE sections directly using [`optxbox/xex.py`](optxbox/xex.py):
+   ```bash
+   python3 -m optxbox xex info /path/to/default.xex
+   # Extract decrypted PE image locally for static analysis (never commit it):
+   python3 -m optxbox xex image /path/to/default.xex -o work/default.pe
+   ```
+3. **Pin the workspace structure and SDK base:**
+   Use [`templates/port/CLAUDE.md`](templates/port/CLAUDE.md) as the project handbook and keep game binaries strictly outside Git. See [`docs/en/PORTING_GUIDE.md`](docs/en/PORTING_GUIDE.md) and [`docs/en/RECOMPILATION.md`](docs/en/RECOMPILATION.md).
+
+---
+
+### Phase 2 — Static Recompilation and First Boot
+
+1. **Bootstrap the patched ReXGlue SDK:**
+   Run [`sdk/setup.sh`](sdk/setup.sh) to clone the pinned commit in [`sdk/versions.env`](sdk/versions.env) and apply the clean base series [`sdk/patches/`](sdk/patches/):
+   ```bash
+   bash sdk/setup.sh /path/to/your-port/external/rexglue-sdk
+   ```
+2. **Configure ReXGlue TOML and discover missing functions:**
+   - Generate the initial PPC-to-C++ codegen and track indirect branches (`bctr`), vtables, jump tables, and data function pointers.
+   - Check [`patches/categorias/codegen/`](patches/categorias/codegen/) for ReXGlue codegen and XenosRecomp patches (e.g., [`X360-0178`](patches/categorias/codegen/X360-0178-codegen-options-from-mgr-nx-deko/LEIAME.md) and [`X360-0497`](patches/categorias/codegen/X360-0497-dragonblast-xenosrecomp-semantic-interpolators/LEIAME.md)).
+3. **Kernel, XAM, VFS, and initial boot crashes:**
+   - Consult [`docs/en/RECOMPILATION.md`](docs/en/RECOMPILATION.md) and [`docs/en/FIELD_LOG_LESSONS.md`](docs/en/FIELD_LOG_LESSONS.md) for unregistered code sweeps and early crash triage.
+   - Apply POSIX exception logging without spin hangs ([`X360-0493`](patches/categorias/diagnostico/X360-0493-dragonblast-exception-handler-no-spin-log-pc/LEIAME.md)) and browse [`patches/categorias/xam-stfs-rede/`](patches/categorias/xam-stfs-rede/) for XAM/STFS/DLC and VFS fixes.
+
+---
+
+### Phase 3 — Android Layer, Controls, Audio, Saves, and ARMv8.0/v8.2
+
+1. **Dual-ABI ARMv8.2 + ARMv8.0 Compatibility (Zero `SIGILL` on older Snapdragon/Cortex-A53/A73):**
+   - Never let ARMv8.2 static libraries with LSE atomics leak into the ARMv8.0 `.so`. Apply [`X360-0468`](patches/categorias/cpu-armv8.0/X360-0468-sdk-respect-output-dir/LEIAME.md) (`REXGLUE_OUTPUT_DIR` isolation) and check [`patches/categorias/cpu-armv8.0/`](patches/categorias/cpu-armv8.0/) (including SIMDe AltiVec shift fix [`X360-0482`](patches/categorias/cpu-armv8.0/X360-0482-bonfire-ppc-fix-simde-vsl-vsr-bit-shift-intrinsics/LEIAME.md)).
+2. **Android 14+ W^X Compliance & Lifecycle:**
+   - On Android 14/15 (`targetSdk 35`), `System.load()` rejects writable shared libraries. Apply read-only (`0444`) staging and Turnip fallback detection via [`X360-0474`](patches/categorias/android-base/X360-0474-android-wx-readonly-so-turnip-fallback-soc-detect/LEIAME.md).
+   - Prevent background hangs and exit `pthread_gettid_np` aborts using [`X360-0485`](patches/categorias/android-base/X360-0485-bonfire-android-exit-pthread-gettid-abort-apc-deadlock/LEIAME.md) and [`patches/categorias/android-base/`](patches/categorias/android-base/).
+3. **Android FUSE Saves (`DT_UNKNOWN`):**
+   - On Android FUSE/sdcardfs, `readdir()` returns `d_type == DT_UNKNOWN`, causing save enumeration to return 0 saves. Apply [`X360-0467`](patches/categorias/xam-stfs-rede/X360-0467-posix-listfiles-dt-unknown/LEIAME.md).
+4. **Audio (AAudio / SDL / XMA) & Input:**
+   - Fix XMA spam, audio thread pacing, and underruns via [`X360-0488`](patches/categorias/audio/X360-0488-bonfire-audio-pace-callbacks-thread-nice/LEIAME.md), [`X360-0494`](patches/categorias/audio/X360-0494-dragonblast-logging-antispam-tag-xma-quiet/LEIAME.md), and [`patches/categorias/audio/`](patches/categorias/audio/).
+   - Fix Android L2/R2 analog triggers, virtual touch player-1 binding, and stuck rumble via [`X360-0496`](patches/categorias/entrada/X360-0496-dragonblast-android-l2-r2-triggers/LEIAME.md) and [`patches/categorias/entrada/`](patches/categorias/entrada/).
+
+---
+
+### Phase 4 — Vulkan / Renut Rendering and GPU Compatibility
+
+1. **Choose or transition the rendering path:**
+   - **Emulated Xenos over Vulkan (ReXGlue):** fastest path to first image; optimize render passes using OptXbox.
+   - **Direct3D-level Native Renderer (Renut / Plume):** hooks Xbox 360 D3D calls directly to eliminate EDRAM/resolve overhead. Follow [`docs/en/D3D_RENDERER.md`](docs/en/D3D_RENDERER.md), [`docs/en/NATIVE_RENDERER.md`](docs/en/NATIVE_RENDERER.md), and generate static hook maps with:
+     ```bash
+     python3 -m optxbox d3dmap /path/to/generated_dir -o d3d_map.md
+     python3 -m optxbox hookmap /path/to/pe_or_map ...
+     ```
+2. **Adreno (Qualcomm Stock + Mesa Turnip):**
+   - Follow [`docs/en/TURNIP.md`](docs/en/TURNIP.md) and [`docs/en/EMULATOR_LESSONS.md`](docs/en/EMULATOR_LESSONS.md).
+   - Consult [`patches/categorias/adreno-turnip/`](patches/categorias/adreno-turnip/) for Adreno 6xx/7xx/8xx Turnip fixes, custom Vulkan loader SONAME isolation, and Qualcomm descriptor set limits.
+3. **ARM Mali (Stock + PanVK):**
+   - Always isolate driver-specific workarounds cleanly (driver quirks by `driverID`), never breaking generic paths.
+   - Key Mali fixes in [`patches/categorias/mali/`](patches/categorias/mali/): 4 merged descriptor sets for `maxBoundDescriptorSets < 5` ([`X360-0469`](patches/categorias/mali/X360-0469-mali-four-descriptor-sets/LEIAME.md)), avoiding geometry shaders / separate depth-stencil ([`X360-0481`](patches/categorias/mali/X360-0481-bonfire-mali-avoid-geometry-shaders-no-separate-ds/LEIAME.md)), finite shader constants (NaN sky fix), scissor passes, and `noafbc` / depth format handling.
+4. **Crash-Proof GPU Diagnostics:**
+   - Integrate the launcher GPU self-test model documented in [`docs/en/GPU_TEST.md`](docs/en/GPU_TEST.md) and [`docs/en/DIAGNOSTICS.md`](docs/en/DIAGNOSTICS.md).
+
+---
+
+### Phase 5 — Deep Performance Optimization
+
+OptXbox automates the measurement-driven optimization loop (`capture -> timeline -> pattern -> cvar/patch -> compare`):
+
+```bash
+# 1. Pull latest exported log zips from all USB-connected Android devices and compare with previous round
+python3 -m optxbox report --adb
+
+# 2. Summarize frame times, GPU ms, draws, and render pass ends from a log
+python3 -m optxbox perf game_last.log --min-draws 200
+
+# 3. Inspect a captured .dfc frame timeline (render passes, resolves, swap)
+python3 -m optxbox timeline capture.dfc --frame 0
+
+# 4. Detect XDK D3D bottleneck patterns (A-D, effects) ranked by impact for target GPU
+python3 -m optxbox analyze capture.dfc --device mali --json -o analysis.json
+
+# 5. Generate ready-to-paste cvars.txt switches from the analysis
+python3 -m optxbox cvars --from-analysis analysis.json
+
+# 6. Measure before vs. after objectively
+python3 -m optxbox compare before.log after.log --min-draws 200
 ```
 
-`optxbox analyze 20261014-002630.dfc --device mali`:
+Key deep optimization levers documented in [`docs/en/PATTERNS.md`](docs/en/PATTERNS.md), [`docs/en/FRAME_RATE.md`](docs/en/FRAME_RATE.md), and [`patches/categorias/performance/`](patches/categorias/performance/):
 
-```text
-| draws | resolves | passes (min) | trocas de RT | configs de RT | draws de ecra inteiro |
-| 377.0 | 21.0     | 26.0         | 19.0         | 12.0          | 27.0                  |
+- **CPU Busy-Wait & Threading:** eliminate polling spinlocks, double VBlank pacing, and bad core affinity ([`X360-0475`](patches/categorias/performance/X360-0475-renut-glue-vblank-pacing-cores-handshake-kgsl-turbo/LEIAME.md), [`X360-0487`](patches/categorias/performance/X360-0487-bonfire-thread-cores-big-cluster-pipeline-nice/LEIAME.md)).
+- **GPU Bandwidth & Shaders:** FP16 full-chain (`RelaxedPrecision`), `LOAD_OP_CLEAR` on opaque fullscreen passes, DepthHandOver, dead-resolve skipping, triple buffering ([`X360-0472`](patches/categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/LEIAME.md), [`X360-0473`](patches/categorias/performance/X360-0473-renut-ps-fp16-discard-load-and-triple-buffer/LEIAME.md)).
+- **Stutter Elimination & Caching:** persistent driver-keyed pipeline cache, async shader translation ring, and texture preallocation ([`X360-0483`](patches/categorias/vulkan/X360-0483-bonfire-vulkan-preallocate-texture-eliminate-stutters/LEIAME.md), [`X360-0492`](patches/categorias/performance/X360-0492-bonfire-async-shader-translation-ring-wait-object-lock/LEIAME.md)).
+- **Dynamic Resolution (DRS), Upscaling & Frame Generation:** DRS percentage scaling ([`X360-0491`](patches/categorias/performance/X360-0491-bonfire-drs-dynamic-draw-resolution-percent/LEIAME.md)), Qualcomm SGSR 1.0 ([`X360-0476`](patches/categorias/vulkan/X360-0476-renut-present-sgsr-and-min-tex-1024/LEIAME.md)), ZeroFG v1.3.0 with Adreno 8xx preemption guard ([`X360-0471`](patches/categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/LEIAME.md)), and ZeroFG 4x chained midpoints ([`X360-0490`](patches/categorias/frame-gen/X360-0490-bonfire-zerofg-4x-chained-midpoints/LEIAME.md)).
 
-| # | achado                                              | ms/f est. | passes/f poupados | ms/f captura | interruptores |
-| 1 | Trocas entre configuracoes de RT que partilham EDRAM | 5.16 | 0.00 | -     | dbz3_rt_direct = true |
-| 2 | Restauro da profundidade desenhado como cor (B)      | 2.53 | 6.00 | 2.87  | dbz3_skip_depth_restore = true |
-| 3 | Resolves lidos so por restauros (B/C)                | 2.03 | 5.00 | 5.24  | dbz3_rt_elide_restores = true |
-| 4 | Custo base dos resolves                              | 1.37 | 0.00 | 16.63 | dbz3_direct_resolve_texture = 1, ... |
-| 5 | Clear() do XDK como retangulo 4x MSAA (A)            | 1.25 | 3.00 | 11.25 | dbz3_clear_to_1x = true |
-| 6 | Copia da cor + restauro identidade (C)               | 1.00 | 2.00 | 1.78  | dbz3_rt_elide_restores = true, dbz3_rt_restore_identity_only = true |
-...
-Cadeia de resolves a descer de tamanho (provavel brilho): 320x184 -> 160x96 -> 80x48
+---
+
+### Phase 6 — Applying and Contributing to the Patch Catalog
+
+Before writing any workaround from scratch, search the unified **497-patch** catalog in [`patches/`](patches/README.md):
+
+1. **Search by symptom:** [`patches/POR-SINTOMA.md`](patches/POR-SINTOMA.md)
+2. **Search by device / GPU / driver:** [`patches/POR-APARELHO.md`](patches/POR-APARELHO.md)
+3. **Instant CLI grep over the TSV index:**
+   ```bash
+   grep -iE "mali|turnip|zerofg|pipeline|xma|armv8" patches/INDICE.tsv
+   ```
+4. **Always dry-run with `git apply --check` before applying:**
+   ```bash
+   cd /path/to/rexglue-sdk
+   git apply --check /path/to/Optxbox/patches/categorias/<category>/X360-NNNN-<slug>/X360-NNNN-<slug>.patch
+   git apply /path/to/Optxbox/patches/categorias/<category>/X360-NNNN-<slug>/X360-NNNN-<slug>.patch
+   ```
+5. **Contributing new patches:** Follow the strict factual-evidence rules in [`patches/CLAUDE.md`](patches/CLAUDE.md) (check for duplicates first, never fabricate hardware test results, include `LEIAME.md`, update `INDICE.tsv`, `POR-SINTOMA.md`, `POR-APARELHO.md`, and `patches/README.md`).
+
+---
+
+## 4. OptXbox CLI Command Reference
+
+All commands run via `python3 -m optxbox <command>` (or `optxbox <command>` after `pip install -e .`). Full guide in [`docs/en/TOOL.md`](docs/en/TOOL.md).
+
+| Command | Purpose |
+|---|---|
+| `timeline` | Print per-frame timeline of render passes, EDRAM resolves, and swap events from a `.dfc` capture |
+| `analyze` | Detect XDK D3D bottleneck patterns (A–D, effects) and rank recommended switches by device |
+| `perf` | Summarize FPS, frame/GPU ms, draws, and render-pass counts from exported runtime logs |
+| `compare` | Compute objective before/after deltas between two runtime logs |
+| `cvars` | Generate a ready-to-paste `cvars.txt` block from an `analyze --json` report |
+| `shaders` | Extract shader microcode from `.dfc` captures (and disassemble via external `xdisasm` if present) |
+| `hookmap` | Generate Direct3D hook maps for the Renut native renderer path |
+| `xex` | Inspect Xbox 360 `XEX2` headers (Title ID, Media ID, XDK version) and extract decrypted PE image |
+| `d3dmap` | Statically map XDK Direct3D functions across ReXGlue-generated C++ listings |
+| `report` | Pull latest log zips via ADB (`--adb`) or local files and generate concise round-over-round reports |
+| `profile` | Print default game analysis profile JSON for cloning and customizing |
+
+### Running the Test Suite
+
+```bash
+python3 -m unittest discover -s tests -t . -v
 ```
 
-`optxbox perf dragonfury_last.log --min-draws 200` (Mali-G57, fight windows only):
+---
 
-```text
-GPU: Mali-G57 (Vulkan 1.3.225) | janelas de 5 s com gpu_ms: 13 de 40 | filtro: min_draws=200.0
-| fps                 | 23.25 | p50 22.9 | p95 25.6 |
-| gpu ms/frame        | 42.29 | p50 42.6 | p95 46.0 |
-| fins de passe/frame | 22.35 |
-| desenho  | 22.19 ms | 20.7 passes/f |
-| resolve  | 12.79 ms |
-| transfer |  2.24 ms |  5.0 passes/f |
-Causas de fim de passe: barreira de imagem (amostrar) 12.4, mudanca_de_render_target 4.7,
-barreira de imagem (render target) 3.2, command_processor.cpp:6103 1.8, ...
-```
+## 5. License
 
-`optxbox cvars --from-analysis a.json` (excerpt):
-
-```text
-# [B_depth_restore_as_color] Restauro da profundidade desenhado como cor (color base = depth base): 4.00 ocorr./frame, ~6.00 fins de passe/f poupados, ~2.53 ms/f estimados; tempo por draw 2.87 ms/f
-#   salta o restauro da profundidade desenhado como cor (color base = depth base) (0045)
-dbz3_skip_depth_restore = true
-...
-# [fx_bloom] Efeito de ecra conhecido: bloom: ...
-#   desliga o brilho (perde qualidade; so para GPUs fracos)
-# dbz3_fx_bloom = false
-```
-
-### Reading the estimates
-
-"ms/f est." = pass ends saved × the cost of one pass end on the device (`--device`), scaled by the target
-area. It is a heuristic to **order** findings, not a prediction: it underestimates 4x → 1x transfers
-(pattern A gave ~8 ms/f of real gain on the Mali) and findings do not add up. "ms/f captura" adds the
-time per draw of the capture, where each draw runs in its own pass (inflated). The measure that counts
-is always `compare` before/after.
-
-## Instrumentation contract
-
-OptXbox does not talk to the device: it reads what the port's runtime writes. The port must implement
-the perf and pass-end log lines every 5 s, the two-frame `.dfc` capture, optionally the per-draw timing
-file, and an Export logs zip. The reference implementation is the set of patches from DBZ3-Android and
-Dragon Burst to ReXGlue SDK v0.10 (0016/0017/0018/0022 `perf` line, 0027 capture, 0033/0043 pass ends by
-cause, 0034 time per draw, 0032 `rt_direct`; Dragon Burst 0058/0061/0062 for capture records 8–10).
-
-The full formats (capture records 1–10, every log line, the Export logs zip) are in
-[DIAGNOSTICS.md](docs/en/DIAGNOSTICS.md). The default log prefix is `dbz3: ` (`--prefix` for another).
-The GPU name comes from the SDK line `Vulkan device '<name>': API …`.
-
-## Known limitations
-
-- The capture sees registers, draws, resolves and memory, **not** uploads, barriers or the extra passes
-  the runtime creates. The capture pass model is the minimum; the real pass ends come from `perf`.
-- Vertices are read only in draws with ≤ 6 vertices and 32-bit float formats (enough for full-screen
-  rectangles). MRT (`RB_COLOR1..3`) is not considered.
-- The patterns and switch names were validated in DBZ3 and carried over to Burst Limit. The XDK
-  `Clear()` hashes differ between XDK versions (Burst Limit uses another pair); the default profile
-  lists only the DBZ3 pair, and without a matching hash the detection uses the shape of the draw.
-- The native renderer patterns E and F are documented but not yet detected by `analyze`.
-
-## Roadmap
-
-- Generate the native renderer hooks and switches automatically from the `d3dmap` map and the patterns
-  found.
-- Automatic detection of the native renderer patterns E and F.
-- HTML report with a navigable timeline.
-- Pattern library growing per game; next targets: **Dragon Ball Raging Blast** and the Xbox 360
-  **Naruto** games.
-- Pass-end costs measured for more GPUs (Adreno 7xx/8xx, Mali G610/G710).
-
-## License
-
-MIT, © 2026 dfdx047.
+Released under the [MIT License](LICENSE). Individual patches in [`patches/`](patches/README.md) preserve their original upstream attributions and open-source licenses (ReXGlue, Xenia, XenDroid, Renut/Plume, Mesa Turnip, FidelityFX FSR, lsfg-vk).

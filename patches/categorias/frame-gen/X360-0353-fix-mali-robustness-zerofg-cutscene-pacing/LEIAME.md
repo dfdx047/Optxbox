@@ -43,8 +43,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing.patch
+git apply <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing/X360-0353-fix-mali-robustness-zerofg-cutscene-pacing.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0069`).
 

@@ -34,8 +34,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0403-shiftglue-fh4droid-zz-validation/X360-0403-shiftglue-fh4droid-zz-validation.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0403-shiftglue-fh4droid-zz-validation/X360-0403-shiftglue-fh4droid-zz-validation.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0403-shiftglue-fh4droid-zz-validation/X360-0403-shiftglue-fh4droid-zz-validation.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0403-shiftglue-fh4droid-zz-validation/X360-0403-shiftglue-fh4droid-zz-validation.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

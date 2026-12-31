@@ -46,8 +46,8 @@ Dragon Ball Z: Burst Limit, Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3), Dr
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0359-burst-limit-quiet-diagnostics/X360-0359-burst-limit-quiet-diagnostics.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0359-burst-limit-quiet-diagnostics/X360-0359-burst-limit-quiet-diagnostics.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0359-burst-limit-quiet-diagnostics/X360-0359-burst-limit-quiet-diagnostics.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0359-burst-limit-quiet-diagnostics/X360-0359-burst-limit-quiet-diagnostics.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0105`).
 

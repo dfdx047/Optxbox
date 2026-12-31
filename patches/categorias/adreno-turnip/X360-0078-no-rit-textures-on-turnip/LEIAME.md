@@ -46,8 +46,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Xenia / XenDroid Plu
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0078-no-rit-textures-on-turnip/X360-0078-no-rit-textures-on-turnip.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0078-no-rit-textures-on-turnip/X360-0078-no-rit-textures-on-turnip.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0078-no-rit-textures-on-turnip/X360-0078-no-rit-textures-on-turnip.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0078-no-rit-textures-on-turnip/X360-0078-no-rit-textures-on-turnip.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0077`).
 

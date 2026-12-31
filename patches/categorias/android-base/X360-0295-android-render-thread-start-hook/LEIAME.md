@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0295-android-render-thread-start-hook/X360-0295-android-render-thread-start-hook.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0295-android-render-thread-start-hook/X360-0295-android-render-thread-start-hook.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0295-android-render-thread-start-hook/X360-0295-android-render-thread-start-hook.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0295-android-render-thread-start-hook/X360-0295-android-render-thread-start-hook.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0011`).
 

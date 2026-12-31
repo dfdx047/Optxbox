@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0112-overlay-drawn-frame-times/X360-0112-overlay-drawn-frame-times.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0112-overlay-drawn-frame-times/X360-0112-overlay-drawn-frame-times.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0112-overlay-drawn-frame-times/X360-0112-overlay-drawn-frame-times.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0112-overlay-drawn-frame-times/X360-0112-overlay-drawn-frame-times.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

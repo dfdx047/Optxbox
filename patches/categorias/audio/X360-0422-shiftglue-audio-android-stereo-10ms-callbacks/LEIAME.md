@@ -51,8 +51,8 @@ Forza Horizon (Xbox 360)
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/audio/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks.patch
+git apply <caminho-do-Optxbox>/patches/categorias/audio/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks/X360-0422-shiftglue-audio-android-stereo-10ms-callbacks.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

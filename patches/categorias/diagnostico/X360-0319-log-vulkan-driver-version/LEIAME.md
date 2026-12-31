@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360) *(refs
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0319-log-vulkan-driver-version/X360-0319-log-vulkan-driver-version.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0319-log-vulkan-driver-version/X360-0319-log-vulkan-driver-version.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0319-log-vulkan-driver-version/X360-0319-log-vulkan-driver-version.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0319-log-vulkan-driver-version/X360-0319-log-vulkan-driver-version.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0035`).
 

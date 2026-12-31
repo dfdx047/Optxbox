@@ -42,8 +42,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3) *(refs: DragonFury/CHANGELOG.md
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0230-turnip-a6xx-no-isam-compute/X360-0230-turnip-a6xx-no-isam-compute.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0230-turnip-a6xx-no-isam-compute/X360-0230-turnip-a6xx-no-isam-compute.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0230-turnip-a6xx-no-isam-compute/X360-0230-turnip-a6xx-no-isam-compute.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0230-turnip-a6xx-no-isam-compute/X360-0230-turnip-a6xx-no-isam-compute.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

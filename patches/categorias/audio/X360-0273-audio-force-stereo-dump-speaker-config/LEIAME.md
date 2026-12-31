@@ -39,8 +39,8 @@ Dragon Ball: Raging Blast 2 *(refs: DragonBlast/PROGRESS.md#L71, DragonBlast/PRO
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0273-audio-force-stereo-dump-speaker-config/X360-0273-audio-force-stereo-dump-speaker-config.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/audio/X360-0273-audio-force-stereo-dump-speaker-config/X360-0273-audio-force-stereo-dump-speaker-config.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/audio/X360-0273-audio-force-stereo-dump-speaker-config/X360-0273-audio-force-stereo-dump-speaker-config.patch
+git apply <caminho-do-Optxbox>/patches/categorias/audio/X360-0273-audio-force-stereo-dump-speaker-config/X360-0273-audio-force-stereo-dump-speaker-config.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

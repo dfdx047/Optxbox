@@ -46,8 +46,8 @@ Dragon Ball: Raging Blast 2
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0387-xenosrecomp-raging-blast-2-shaders/X360-0387-xenosrecomp-raging-blast-2-shaders.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0387-xenosrecomp-raging-blast-2-shaders/X360-0387-xenosrecomp-raging-blast-2-shaders.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/codegen/X360-0387-xenosrecomp-raging-blast-2-shaders/X360-0387-xenosrecomp-raging-blast-2-shaders.patch
+git apply <caminho-do-Optxbox>/patches/categorias/codegen/X360-0387-xenosrecomp-raging-blast-2-shaders/X360-0387-xenosrecomp-raging-blast-2-shaders.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0201`).
 

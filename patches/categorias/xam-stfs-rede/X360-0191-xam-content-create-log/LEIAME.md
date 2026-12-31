@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0191-xam-content-create-log/X360-0191-xam-content-create-log.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0191-xam-content-create-log/X360-0191-xam-content-create-log.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0191-xam-content-create-log/X360-0191-xam-content-create-log.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0191-xam-content-create-log/X360-0191-xam-content-create-log.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

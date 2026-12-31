@@ -46,8 +46,8 @@ Dark Souls (DS1), Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dr
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0197-souls-tight-render-area-and-pass-profiler/X360-0197-souls-tight-render-area-and-pass-profiler.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0197-souls-tight-render-area-and-pass-profiler/X360-0197-souls-tight-render-area-and-pass-profiler.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0197-souls-tight-render-area-and-pass-profiler/X360-0197-souls-tight-render-area-and-pass-profiler.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0197-souls-tight-render-area-and-pass-profiler/X360-0197-souls-tight-render-area-and-pass-profiler.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

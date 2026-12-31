@@ -46,8 +46,8 @@ Dragon Ball Z: Burst Limit, Xenia / XenDroid Plus (títulos Xbox 360)
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0209-background-wait-after-timeout/X360-0209-background-wait-after-timeout.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0209-background-wait-after-timeout/X360-0209-background-wait-after-timeout.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0209-background-wait-after-timeout/X360-0209-background-wait-after-timeout.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0209-background-wait-after-timeout/X360-0209-background-wait-after-timeout.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

@@ -41,8 +41,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0402-shiftglue-fh4droid-z-driver-preflight/X360-0402-shiftglue-fh4droid-z-driver-preflight.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0402-shiftglue-fh4droid-z-driver-preflight/X360-0402-shiftglue-fh4droid-z-driver-preflight.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0402-shiftglue-fh4droid-z-driver-preflight/X360-0402-shiftglue-fh4droid-z-driver-preflight.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0402-shiftglue-fh4droid-z-driver-preflight/X360-0402-shiftglue-fh4droid-z-driver-preflight.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

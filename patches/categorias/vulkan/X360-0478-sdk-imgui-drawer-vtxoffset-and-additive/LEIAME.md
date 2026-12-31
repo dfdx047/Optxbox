@@ -38,8 +38,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3)
 
 ```bash
 cd <raiz-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive/X360-0478-sdk-imgui-drawer-vtxoffset-and-additive.patch
 ```
 
 ## Como verificar

@@ -39,8 +39,8 @@ Dark Souls (DS1) *(refs: DarkSoulsAndroid/README.md#L293)*
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0194-souls-xsocket-getsockopt-posix/X360-0194-souls-xsocket-getsockopt-posix.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0194-souls-xsocket-getsockopt-posix/X360-0194-souls-xsocket-getsockopt-posix.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0194-souls-xsocket-getsockopt-posix/X360-0194-souls-xsocket-getsockopt-posix.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0194-souls-xsocket-getsockopt-posix/X360-0194-souls-xsocket-getsockopt-posix.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0194`).
 

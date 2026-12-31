@@ -49,8 +49,8 @@ Forza Horizon (Xbox 360)
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0414-shiftglue-android-deliver-queued-apcs/X360-0414-shiftglue-android-deliver-queued-apcs.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0414-shiftglue-android-deliver-queued-apcs/X360-0414-shiftglue-android-deliver-queued-apcs.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0414-shiftglue-android-deliver-queued-apcs/X360-0414-shiftglue-android-deliver-queued-apcs.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0414-shiftglue-android-deliver-queued-apcs/X360-0414-shiftglue-android-deliver-queued-apcs.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

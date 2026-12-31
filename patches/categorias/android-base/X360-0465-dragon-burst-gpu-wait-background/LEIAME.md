@@ -43,8 +43,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0465-dragon-burst-gpu-wait-background/X360-0465-dragon-burst-gpu-wait-background.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0465-dragon-burst-gpu-wait-background/X360-0465-dragon-burst-gpu-wait-background.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0465-dragon-burst-gpu-wait-background/X360-0465-dragon-burst-gpu-wait-background.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0465-dragon-burst-gpu-wait-background/X360-0465-dragon-burst-gpu-wait-background.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (Camada de jogo (port Android ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

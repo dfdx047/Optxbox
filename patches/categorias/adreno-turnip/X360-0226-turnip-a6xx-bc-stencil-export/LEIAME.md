@@ -41,7 +41,7 @@ Xenia / XenDroid Plus (títulos Xbox 360) *(refs: DragonFury/CHANGELOG.md#L273, 
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --3way /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0226-turnip-a6xx-bc-stencil-export/X360-0226-turnip-a6xx-bc-stencil-export.patch
+git apply --3way <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0226-turnip-a6xx-bc-stencil-export/X360-0226-turnip-a6xx-bc-stencil-export.patch
 ```
 Ordem: verificar a base alvo (0.10.0 `f5337cd` ou checkpoint `b769fa4`) e resolver eventuais conflitos de contexto antes de compilar.
 

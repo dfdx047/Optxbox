@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/POCO_X6_PRO_2026-11-
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0192-stfs-broken-chain-error/X360-0192-stfs-broken-chain-error.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0192-stfs-broken-chain-error/X360-0192-stfs-broken-chain-error.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0192-stfs-broken-chain-error/X360-0192-stfs-broken-chain-error.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0192-stfs-broken-chain-error/X360-0192-stfs-broken-chain-error.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

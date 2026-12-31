@@ -43,8 +43,8 @@ Metal Gear Rising: Revengeance
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0106-freeze-replay-in-waits/X360-0106-freeze-replay-in-waits.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0106-freeze-replay-in-waits/X360-0106-freeze-replay-in-waits.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0106-freeze-replay-in-waits/X360-0106-freeze-replay-in-waits.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0106-freeze-replay-in-waits/X360-0106-freeze-replay-in-waits.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0106`).
 

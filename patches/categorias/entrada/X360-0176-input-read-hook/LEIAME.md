@@ -39,8 +39,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0176-input-read-hook/X360-0176-input-read-hook.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0176-input-read-hook/X360-0176-input-read-hook.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/entrada/X360-0176-input-read-hook/X360-0176-input-read-hook.patch
+git apply <caminho-do-Optxbox>/patches/categorias/entrada/X360-0176-input-read-hook/X360-0176-input-read-hook.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

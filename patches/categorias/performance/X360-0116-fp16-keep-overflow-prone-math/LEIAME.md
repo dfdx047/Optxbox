@@ -43,8 +43,8 @@ Metal Gear Rising: Revengeance
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0116-fp16-keep-overflow-prone-math/X360-0116-fp16-keep-overflow-prone-math.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0116-fp16-keep-overflow-prone-math/X360-0116-fp16-keep-overflow-prone-math.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0116-fp16-keep-overflow-prone-math/X360-0116-fp16-keep-overflow-prone-math.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0116-fp16-keep-overflow-prone-math/X360-0116-fp16-keep-overflow-prone-math.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0116`).
 

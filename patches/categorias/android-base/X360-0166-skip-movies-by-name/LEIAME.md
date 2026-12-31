@@ -45,8 +45,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0166-skip-movies-by-name/X360-0166-skip-movies-by-name.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0166-skip-movies-by-name/X360-0166-skip-movies-by-name.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0166-skip-movies-by-name/X360-0166-skip-movies-by-name.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0166-skip-movies-by-name/X360-0166-skip-movies-by-name.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

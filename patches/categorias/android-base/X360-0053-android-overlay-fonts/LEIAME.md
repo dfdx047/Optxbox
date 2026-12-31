@@ -40,8 +40,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0053-android-overlay-fonts/X360-0053-android-overlay-fonts.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0053-android-overlay-fonts/X360-0053-android-overlay-fonts.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0053-android-overlay-fonts/X360-0053-android-overlay-fonts.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0053-android-overlay-fonts/X360-0053-android-overlay-fonts.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

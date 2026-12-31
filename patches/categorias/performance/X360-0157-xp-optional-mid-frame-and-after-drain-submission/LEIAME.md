@@ -47,8 +47,8 @@ Dragon Ball Z: Burst Limit, Xenia / XenDroid Plus (títulos Xbox 360) *(refs: Da
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0157-xp-optional-mid-frame-and-after-drain-submission/X360-0157-xp-optional-mid-frame-and-after-drain-submission.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0157-xp-optional-mid-frame-and-after-drain-submission/X360-0157-xp-optional-mid-frame-and-after-drain-submission.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0157-xp-optional-mid-frame-and-after-drain-submission/X360-0157-xp-optional-mid-frame-and-after-drain-submission.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0157-xp-optional-mid-frame-and-after-drain-submission/X360-0157-xp-optional-mid-frame-and-after-drain-submission.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0157`).
 

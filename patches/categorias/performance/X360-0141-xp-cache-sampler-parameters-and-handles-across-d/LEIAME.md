@@ -47,8 +47,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0141-xp-cache-sampler-parameters-and-handles-across-d/X360-0141-xp-cache-sampler-parameters-and-handles-across-d.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0141-xp-cache-sampler-parameters-and-handles-across-d/X360-0141-xp-cache-sampler-parameters-and-handles-across-d.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0141-xp-cache-sampler-parameters-and-handles-across-d/X360-0141-xp-cache-sampler-parameters-and-handles-across-d.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0141-xp-cache-sampler-parameters-and-handles-across-d/X360-0141-xp-cache-sampler-parameters-and-handles-across-d.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0141`).
 

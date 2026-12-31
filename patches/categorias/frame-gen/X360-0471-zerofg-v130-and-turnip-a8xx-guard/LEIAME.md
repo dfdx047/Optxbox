@@ -42,8 +42,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/X360-0471-zerofg-v130-and-turnip-a8xx-guard.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/X360-0471-zerofg-v130-and-turnip-a8xx-guard.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/X360-0471-zerofg-v130-and-turnip-a8xx-guard.patch
+git apply <caminho-do-Optxbox>/patches/categorias/frame-gen/X360-0471-zerofg-v130-and-turnip-a8xx-guard/X360-0471-zerofg-v130-and-turnip-a8xx-guard.patch
 ```
 
 ## Como verificar

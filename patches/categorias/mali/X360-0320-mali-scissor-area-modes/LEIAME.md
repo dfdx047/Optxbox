@@ -39,8 +39,8 @@ Metal Gear Rising: Revengeance, Banjo-Kazooie / Renut *(refs: ProjectSwordMan/do
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0320-mali-scissor-area-modes/X360-0320-mali-scissor-area-modes.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0320-mali-scissor-area-modes/X360-0320-mali-scissor-area-modes.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/mali/X360-0320-mali-scissor-area-modes/X360-0320-mali-scissor-area-modes.patch
+git apply <caminho-do-Optxbox>/patches/categorias/mali/X360-0320-mali-scissor-area-modes/X360-0320-mali-scissor-area-modes.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0036`).
 

@@ -43,8 +43,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360) *(refs
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0179-disc-image-game-root/X360-0179-disc-image-game-root.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0179-disc-image-game-root/X360-0179-disc-image-game-root.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0179-disc-image-game-root/X360-0179-disc-image-game-root.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0179-disc-image-game-root/X360-0179-disc-image-game-root.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

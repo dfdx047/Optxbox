@@ -51,8 +51,8 @@ Dark Souls (DS1), Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dr
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0029-rt-direct-depth-resolve/X360-0029-rt-direct-depth-resolve.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0029-rt-direct-depth-resolve/X360-0029-rt-direct-depth-resolve.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0029-rt-direct-depth-resolve/X360-0029-rt-direct-depth-resolve.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0029-rt-direct-depth-resolve/X360-0029-rt-direct-depth-resolve.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0028`).
 

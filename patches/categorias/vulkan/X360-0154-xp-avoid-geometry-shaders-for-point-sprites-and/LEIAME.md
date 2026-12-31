@@ -44,8 +44,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360) *(refs
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and/X360-0154-xp-avoid-geometry-shaders-for-point-sprites-and.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

@@ -48,8 +48,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai/X360-0155-xp-optional-adrenotools-gpu-turbo-requested-agai.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0155`).
 

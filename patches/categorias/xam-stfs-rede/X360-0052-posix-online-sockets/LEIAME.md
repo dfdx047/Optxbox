@@ -42,8 +42,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0052-posix-online-sockets/X360-0052-posix-online-sockets.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0052-posix-online-sockets/X360-0052-posix-online-sockets.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0052-posix-online-sockets/X360-0052-posix-online-sockets.patch
+git apply <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0052-posix-online-sockets/X360-0052-posix-online-sockets.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

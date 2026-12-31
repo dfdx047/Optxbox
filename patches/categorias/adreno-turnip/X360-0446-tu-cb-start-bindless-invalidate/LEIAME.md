@@ -50,8 +50,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 
 ```bash
 cd <raiz-do-mesa>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0446-tu-cb-start-bindless-invalidate/X360-0446-tu-cb-start-bindless-invalidate.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0446-tu-cb-start-bindless-invalidate/X360-0446-tu-cb-start-bindless-invalidate.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0446-tu-cb-start-bindless-invalidate/X360-0446-tu-cb-start-bindless-invalidate.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0446-tu-cb-start-bindless-invalidate/X360-0446-tu-cb-start-bindless-invalidate.patch
 ```
 Ordem: aplicar sobre a árvore Mesa Turnip antes de compilar `libvulkan_freedreno.so`.
 

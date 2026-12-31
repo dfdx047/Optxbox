@@ -54,8 +54,8 @@ Forza Horizon (Xbox 360)
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/codegen/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy.patch
+git apply <caminho-do-Optxbox>/patches/categorias/codegen/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy/X360-0423-shiftglue-codegen-vpkd3d128-vd-equals-vb-copy.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

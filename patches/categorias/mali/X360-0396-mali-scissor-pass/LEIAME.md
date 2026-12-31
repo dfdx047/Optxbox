@@ -45,8 +45,8 @@ Metal Gear Rising: Revengeance, Banjo-Kazooie / Renut, Xenia / XenDroid Plus (t�
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0396-mali-scissor-pass/X360-0396-mali-scissor-pass.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/mali/X360-0396-mali-scissor-pass/X360-0396-mali-scissor-pass.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/mali/X360-0396-mali-scissor-pass/X360-0396-mali-scissor-pass.patch
+git apply <caminho-do-Optxbox>/patches/categorias/mali/X360-0396-mali-scissor-pass/X360-0396-mali-scissor-pass.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0212`).
 

@@ -41,8 +41,8 @@ Metal Gear Rising: Revengeance
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0175-debug-overlay-upscaler-override/X360-0175-debug-overlay-upscaler-override.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0175-debug-overlay-upscaler-override/X360-0175-debug-overlay-upscaler-override.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0175-debug-overlay-upscaler-override/X360-0175-debug-overlay-upscaler-override.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0175-debug-overlay-upscaler-override/X360-0175-debug-overlay-upscaler-override.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

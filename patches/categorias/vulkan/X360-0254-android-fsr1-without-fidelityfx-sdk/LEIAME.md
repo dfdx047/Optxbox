@@ -34,8 +34,8 @@ não documentado
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0254-android-fsr1-without-fidelityfx-sdk/X360-0254-android-fsr1-without-fidelityfx-sdk.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0254-android-fsr1-without-fidelityfx-sdk/X360-0254-android-fsr1-without-fidelityfx-sdk.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0254-android-fsr1-without-fidelityfx-sdk/X360-0254-android-fsr1-without-fidelityfx-sdk.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0254-android-fsr1-without-fidelityfx-sdk/X360-0254-android-fsr1-without-fidelityfx-sdk.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

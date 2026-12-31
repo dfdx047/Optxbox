@@ -45,8 +45,8 @@ Metal Gear Rising: Revengeance, Xenia / XenDroid Plus (títulos Xbox 360) *(refs
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0324-plume-mailbox-when-vsync-off/X360-0324-plume-mailbox-when-vsync-off.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0324-plume-mailbox-when-vsync-off/X360-0324-plume-mailbox-when-vsync-off.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0324-plume-mailbox-when-vsync-off/X360-0324-plume-mailbox-when-vsync-off.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0324-plume-mailbox-when-vsync-off/X360-0324-plume-mailbox-when-vsync-off.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0040`).
 

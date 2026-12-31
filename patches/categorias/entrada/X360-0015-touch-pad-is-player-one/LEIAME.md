@@ -47,8 +47,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0015-touch-pad-is-player-one/X360-0015-touch-pad-is-player-one.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0015-touch-pad-is-player-one/X360-0015-touch-pad-is-player-one.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/entrada/X360-0015-touch-pad-is-player-one/X360-0015-touch-pad-is-player-one.patch
+git apply <caminho-do-Optxbox>/patches/categorias/entrada/X360-0015-touch-pad-is-player-one/X360-0015-touch-pad-is-player-one.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

@@ -35,8 +35,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0443-non-renderer-tooling/X360-0443-non-renderer-tooling.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0443-non-renderer-tooling/X360-0443-non-renderer-tooling.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0443-non-renderer-tooling/X360-0443-non-renderer-tooling.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0443-non-renderer-tooling/X360-0443-non-renderer-tooling.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue / Pinyon Shift (experimento)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

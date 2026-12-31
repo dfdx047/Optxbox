@@ -44,8 +44,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/X360-0472-renut-generic-perf-native-present-handover-triple-buffer.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/X360-0472-renut-generic-perf-native-present-handover-triple-buffer.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/X360-0472-renut-generic-perf-native-present-handover-triple-buffer.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0472-renut-generic-perf-native-present-handover-triple-buffer/X360-0472-renut-generic-perf-native-present-handover-triple-buffer.patch
 ```
 
 ## Como verificar

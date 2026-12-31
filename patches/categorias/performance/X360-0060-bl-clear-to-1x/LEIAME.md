@@ -43,8 +43,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0060-bl-clear-to-1x/X360-0060-bl-clear-to-1x.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0060-bl-clear-to-1x/X360-0060-bl-clear-to-1x.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0060-bl-clear-to-1x/X360-0060-bl-clear-to-1x.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0060-bl-clear-to-1x/X360-0060-bl-clear-to-1x.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0059`).
 

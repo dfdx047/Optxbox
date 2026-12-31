@@ -46,8 +46,8 @@ Metal Gear Rising: Revengeance
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0171-turnip-rit-textures-without-format-list/X360-0171-turnip-rit-textures-without-format-list.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/adreno-turnip/X360-0171-turnip-rit-textures-without-format-list/X360-0171-turnip-rit-textures-without-format-list.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0171-turnip-rit-textures-without-format-list/X360-0171-turnip-rit-textures-without-format-list.patch
+git apply <caminho-do-Optxbox>/patches/categorias/adreno-turnip/X360-0171-turnip-rit-textures-without-format-list/X360-0171-turnip-rit-textures-without-format-list.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0171`).
 

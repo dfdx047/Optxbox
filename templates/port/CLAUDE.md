@@ -17,8 +17,8 @@ roteiro em `docs/pt-BR/ROTEIRO.md` de lá.
 ## Aparelhos (adb, ligados neste PC)
 | Aparelho | Serial | GPU | Meta |
 |---|---|---|---|
-| Retroid Pocket 5 | `611e0fa0` | Adreno 650 (SD865), Turnip | {{META_RP5}} |
-| RG Cube | `RGCUBE13528869` | Mali-G57 | {{META_CUBE}} |
+| Retroid Pocket 5 | `<SERIAL_RP5>` | Adreno 650 (SD865), Turnip | {{META_RP5}} |
+| RG Cube | `<SERIAL_CUBE>` | Mali-G57 | {{META_CUBE}} |
 
 - Pasta do app no aparelho: `/sdcard/Android/data/{{PACOTE}}/files` (jogo em `game/`, `cvars.txt` sobrepõe cvars,
   logs em `logs/`). `cvars.txt`: linhas `nome = valor`; `env:NOME = valor` para variáveis do driver. Repor no fim.

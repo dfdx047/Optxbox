@@ -51,8 +51,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0331-depth-drop-post-passes/X360-0331-depth-drop-post-passes.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0331-depth-drop-post-passes/X360-0331-depth-drop-post-passes.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0331-depth-drop-post-passes/X360-0331-depth-drop-post-passes.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0331-depth-drop-post-passes/X360-0331-depth-drop-post-passes.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0047`).
 

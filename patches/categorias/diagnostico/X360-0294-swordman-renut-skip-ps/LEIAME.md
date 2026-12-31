@@ -47,8 +47,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0294-swordman-renut-skip-ps/X360-0294-swordman-renut-skip-ps.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0294-swordman-renut-skip-ps/X360-0294-swordman-renut-skip-ps.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0294-swordman-renut-skip-ps/X360-0294-swordman-renut-skip-ps.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0294-swordman-renut-skip-ps/X360-0294-swordman-renut-skip-ps.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0010`).
 

@@ -41,8 +41,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3), Xenia / XenDroid Plus (título
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0378-guest-polygon-offset/X360-0378-guest-polygon-offset.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0378-guest-polygon-offset/X360-0378-guest-polygon-offset.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0378-guest-polygon-offset/X360-0378-guest-polygon-offset.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0378-guest-polygon-offset/X360-0378-guest-polygon-offset.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0205`).
 

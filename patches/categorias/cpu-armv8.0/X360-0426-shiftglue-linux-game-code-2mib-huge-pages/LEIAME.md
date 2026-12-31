@@ -53,8 +53,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0426-shiftglue-linux-game-code-2mib-huge-pages/X360-0426-shiftglue-linux-game-code-2mib-huge-pages.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/cpu-armv8.0/X360-0426-shiftglue-linux-game-code-2mib-huge-pages/X360-0426-shiftglue-linux-game-code-2mib-huge-pages.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0426-shiftglue-linux-game-code-2mib-huge-pages/X360-0426-shiftglue-linux-game-code-2mib-huge-pages.patch
+git apply <caminho-do-Optxbox>/patches/categorias/cpu-armv8.0/X360-0426-shiftglue-linux-game-code-2mib-huge-pages/X360-0426-shiftglue-linux-game-code-2mib-huge-pages.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (commit exportado)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

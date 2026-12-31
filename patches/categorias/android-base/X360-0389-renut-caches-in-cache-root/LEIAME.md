@@ -41,8 +41,8 @@ Dragon Ball Z: Burst Limit, Dragon Ball: Raging Blast 2
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0389-renut-caches-in-cache-root/X360-0389-renut-caches-in-cache-root.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0389-renut-caches-in-cache-root/X360-0389-renut-caches-in-cache-root.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0389-renut-caches-in-cache-root/X360-0389-renut-caches-in-cache-root.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0389-renut-caches-in-cache-root/X360-0389-renut-caches-in-cache-root.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0203`).
 

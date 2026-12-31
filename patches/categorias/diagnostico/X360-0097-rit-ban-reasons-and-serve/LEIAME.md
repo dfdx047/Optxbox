@@ -47,8 +47,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit *(refs: Dragon-Burst/
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0097-rit-ban-reasons-and-serve/X360-0097-rit-ban-reasons-and-serve.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0097-rit-ban-reasons-and-serve/X360-0097-rit-ban-reasons-and-serve.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0097-rit-ban-reasons-and-serve/X360-0097-rit-ban-reasons-and-serve.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0097-rit-ban-reasons-and-serve/X360-0097-rit-ban-reasons-and-serve.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0096`).
 

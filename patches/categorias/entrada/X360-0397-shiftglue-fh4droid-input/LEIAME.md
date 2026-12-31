@@ -46,8 +46,8 @@ Forza Horizon (Xbox 360)
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0397-shiftglue-fh4droid-input/X360-0397-shiftglue-fh4droid-input.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/entrada/X360-0397-shiftglue-fh4droid-input/X360-0397-shiftglue-fh4droid-input.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/entrada/X360-0397-shiftglue-fh4droid-input/X360-0397-shiftglue-fh4droid-input.patch
+git apply <caminho-do-Optxbox>/patches/categorias/entrada/X360-0397-shiftglue-fh4droid-input/X360-0397-shiftglue-fh4droid-input.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (ShiftGlue SDK (fork ReXGlue)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

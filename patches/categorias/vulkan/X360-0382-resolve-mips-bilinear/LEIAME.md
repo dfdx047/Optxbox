@@ -44,8 +44,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3)
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0382-resolve-mips-bilinear/X360-0382-resolve-mips-bilinear.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0382-resolve-mips-bilinear/X360-0382-resolve-mips-bilinear.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0382-resolve-mips-bilinear/X360-0382-resolve-mips-bilinear.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0382-resolve-mips-bilinear/X360-0382-resolve-mips-bilinear.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0209`).
 

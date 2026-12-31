@@ -46,8 +46,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/POCO_X6_PRO_2026-11-
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0189-wait-spin-and-skip-idle-wakes/X360-0189-wait-spin-and-skip-idle-wakes.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0189-wait-spin-and-skip-idle-wakes/X360-0189-wait-spin-and-skip-idle-wakes.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0189-wait-spin-and-skip-idle-wakes/X360-0189-wait-spin-and-skip-idle-wakes.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0189-wait-spin-and-skip-idle-wakes/X360-0189-wait-spin-and-skip-idle-wakes.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0189`).
 

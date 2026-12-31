@@ -43,8 +43,8 @@ Dragon Ball Z: Burst Limit
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0205-transport-timer-wait/X360-0205-transport-timer-wait.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0205-transport-timer-wait/X360-0205-transport-timer-wait.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0205-transport-timer-wait/X360-0205-transport-timer-wait.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0205-transport-timer-wait/X360-0205-transport-timer-wait.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

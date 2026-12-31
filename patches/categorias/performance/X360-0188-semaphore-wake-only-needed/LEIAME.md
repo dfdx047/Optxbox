@@ -44,8 +44,8 @@ Metal Gear Rising: Revengeance
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0188-semaphore-wake-only-needed/X360-0188-semaphore-wake-only-needed.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0188-semaphore-wake-only-needed/X360-0188-semaphore-wake-only-needed.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0188-semaphore-wake-only-needed/X360-0188-semaphore-wake-only-needed.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0188-semaphore-wake-only-needed/X360-0188-semaphore-wake-only-needed.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0188`).
 

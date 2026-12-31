@@ -47,8 +47,8 @@ Metal Gear Rising: Revengeance, Dragon Ball Z: Burst Limit, Dragon Ball Z: Budok
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0049-android-fullscreen-window/X360-0049-android-fullscreen-window.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0049-android-fullscreen-window/X360-0049-android-fullscreen-window.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0049-android-fullscreen-window/X360-0049-android-fullscreen-window.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0049-android-fullscreen-window/X360-0049-android-fullscreen-window.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

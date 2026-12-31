@@ -44,8 +44,8 @@ Metal Gear Rising: Revengeance *(refs: ProjectSwordMan/docs/POCO_X6_PRO_2026-11-
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0326-display-sync-android-choreographer/X360-0326-display-sync-android-choreographer.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/performance/X360-0326-display-sync-android-choreographer/X360-0326-display-sync-android-choreographer.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/performance/X360-0326-display-sync-android-choreographer/X360-0326-display-sync-android-choreographer.patch
+git apply <caminho-do-Optxbox>/patches/categorias/performance/X360-0326-display-sync-android-choreographer/X360-0326-display-sync-android-choreographer.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0042`).
 

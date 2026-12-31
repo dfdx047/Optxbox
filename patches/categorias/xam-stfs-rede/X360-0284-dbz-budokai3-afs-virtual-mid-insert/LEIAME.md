@@ -45,7 +45,7 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3) *(refs: DBZ-Budokai-3-HD-Collec
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --3way /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/xam-stfs-rede/X360-0284-dbz-budokai3-afs-virtual-mid-insert/X360-0284-dbz-budokai3-afs-virtual-mid-insert.patch
+git apply --3way <caminho-do-Optxbox>/patches/categorias/xam-stfs-rede/X360-0284-dbz-budokai3-afs-virtual-mid-insert/X360-0284-dbz-budokai3-afs-virtual-mid-insert.patch
 ```
 Ordem: verificar a base alvo (0.10.0 `f5337cd` ou checkpoint `b769fa4`) e resolver eventuais conflitos de contexto antes de compilar.
 

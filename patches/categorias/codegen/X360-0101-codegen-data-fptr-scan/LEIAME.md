@@ -45,8 +45,8 @@ Dark Souls II, Dark Souls (DS1), Metal Gear Rising: Revengeance *(refs: DarkSoul
 
 ```bash
 cd <caminho-do-rexglue-sdk>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0101-codegen-data-fptr-scan/X360-0101-codegen-data-fptr-scan.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0101-codegen-data-fptr-scan/X360-0101-codegen-data-fptr-scan.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/codegen/X360-0101-codegen-data-fptr-scan/X360-0101-codegen-data-fptr-scan.patch
+git apply <caminho-do-Optxbox>/patches/categorias/codegen/X360-0101-codegen-data-fptr-scan/X360-0101-codegen-data-fptr-scan.patch
 ```
 Ordem: aplica de forma independente sobre `465f9ef`.
 

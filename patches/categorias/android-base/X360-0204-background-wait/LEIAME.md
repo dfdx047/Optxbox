@@ -52,8 +52,8 @@ Dragon Ball Z: Burst Limit
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0204-background-wait/X360-0204-background-wait.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/android-base/X360-0204-background-wait/X360-0204-background-wait.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/android-base/X360-0204-background-wait/X360-0204-background-wait.patch
+git apply <caminho-do-Optxbox>/patches/categorias/android-base/X360-0204-background-wait/X360-0204-background-wait.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0189`).
 

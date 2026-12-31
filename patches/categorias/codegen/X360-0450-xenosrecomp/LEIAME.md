@@ -41,8 +41,8 @@ não documentado
 
 ```bash
 cd <raiz-do-repositorio-alvo>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0450-xenosrecomp/X360-0450-xenosrecomp.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0450-xenosrecomp/X360-0450-xenosrecomp.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/codegen/X360-0450-xenosrecomp/X360-0450-xenosrecomp.patch
+git apply <caminho-do-Optxbox>/patches/categorias/codegen/X360-0450-xenosrecomp/X360-0450-xenosrecomp.patch
 ```
 Ordem: aplicar sobre a árvore correspondente (Dependência Xbox 360 (XenosRecomp / libmspack)); se portar para `rexglue-sdk` `465f9ef`, usar `--3way` ou portar manualmente.
 

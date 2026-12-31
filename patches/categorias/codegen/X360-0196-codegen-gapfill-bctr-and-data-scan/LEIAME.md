@@ -43,8 +43,8 @@ Dark Souls (DS1) *(refs: DarkSoulsAndroid/README.md#L295)*
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0196-codegen-gapfill-bctr-and-data-scan/X360-0196-codegen-gapfill-bctr-and-data-scan.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/codegen/X360-0196-codegen-gapfill-bctr-and-data-scan/X360-0196-codegen-gapfill-bctr-and-data-scan.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/codegen/X360-0196-codegen-gapfill-bctr-and-data-scan/X360-0196-codegen-gapfill-bctr-and-data-scan.patch
+git apply <caminho-do-Optxbox>/patches/categorias/codegen/X360-0196-codegen-gapfill-bctr-and-data-scan/X360-0196-codegen-gapfill-bctr-and-data-scan.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0196`).
 

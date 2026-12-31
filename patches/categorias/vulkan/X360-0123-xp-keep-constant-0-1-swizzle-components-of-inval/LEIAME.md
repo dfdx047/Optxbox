@@ -45,8 +45,8 @@ Xenia / XenDroid Plus (títulos Xbox 360)
 ```bash
 cd <caminho-do-rexglue-sdk>
 # Aplicar primeiro os pré-requisitos listados em Relações
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/vulkan/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval.patch
+git apply <caminho-do-Optxbox>/patches/categorias/vulkan/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval/X360-0123-xp-keep-constant-0-1-swizzle-components-of-inval.patch
 ```
 Ordem: aplicar na sequência da série `465f9ef` (número original `0123`).
 

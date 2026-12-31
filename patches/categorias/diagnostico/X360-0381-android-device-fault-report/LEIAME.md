@@ -42,8 +42,8 @@ Dragon Ball Z: Budokai HD Collection (DBZ1/DBZ3)
 
 ```bash
 cd <raiz-do-projeto-android-com-renut>
-git apply --check /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0381-android-device-fault-report/X360-0381-android-device-fault-report.patch
-git apply /home/dfdx047/AndroidStudioProjects/Xbox360-Patches/categorias/diagnostico/X360-0381-android-device-fault-report/X360-0381-android-device-fault-report.patch
+git apply --check <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0381-android-device-fault-report/X360-0381-android-device-fault-report.patch
+git apply <caminho-do-Optxbox>/patches/categorias/diagnostico/X360-0381-android-device-fault-report/X360-0381-android-device-fault-report.patch
 ```
 Ordem: aplicar na sequência `patches/renut/` do projeto (número original `0208`).
 
